@@ -4,6 +4,8 @@ import type { ArtworkId } from '../heritage/heritageStore';
 import { setMuted, sound } from '../heritage/sound';
 import { ArtworkStory, Conservation, Guide, Invitation, Quiz, Timeline } from './Exhibition';
 import { Film } from './Film';
+import { startAmbience } from './ambience';
+import { knowledgeFor, useHeritage } from '../heritage/heritageStore';
 
 // Louvre — Beyond the Frame. A standalone cinematic museum website.
 // It imports nothing from the Louvre Guardian game; the game lives at /play/
@@ -13,6 +15,11 @@ export const GAME_URL = '/play/';
 
 export function Website() {
   const [menu, setMenu] = useState(false);
+  const knowledge = useHeritage(s => s.knowledge);
+  const mona = knowledgeFor('mona-lisa', knowledge);
+  const cana = knowledgeFor('cana', knowledge);
+  const [stopAmbience, setStopAmbience] = useState<(() => void) | null>(null);
+  useEffect(() => () => { stopAmbience?.(); }, [stopAmbience]);
   const [reading, setReading] = useState(0);
   useEffect(() => {
     let frame = 0;
@@ -27,7 +34,7 @@ export function Website() {
   useEffect(() => {
     document.documentElement.classList.toggle('bf-locked', !!inspect);
   }, [inspect]);
-  const toggleSound = () => { const m = !muted; if (!m) sound.prime(); setMuted(m); setMutedState(m); };
+  const toggleSound = () => { const m = !muted; if (!m) { sound.prime(); try { const stop = startAmbience(); setStopAmbience(() => stop); } catch { /* audio effects still available */ } } else { setStopAmbience(null); } setMuted(m); setMutedState(m); };
 
   return (
     <div className="bf">
@@ -46,6 +53,14 @@ export function Website() {
       <main id="top">
         <Film />
         <div id="exhibition" />
+        <section className="bf-collection" aria-labelledby="bf-collection-title">
+          <div className="bf-collection-heading"><p className="bf-room">The collection · Room 711</p><h2 id="bf-collection-title" className="bf-h2">Two masterpieces. A thousand stories.</h2><p className="bf-lede">Look closely, uncover the details and carry your discoveries into the guardian simulation.</p><p className="bf-count" aria-live="polite">Your discoveries: {mona.found + cana.found} / {mona.total + cana.total}</p></div>
+          <div className="bf-collection-grid">
+            <a className="bf-collection-card" href="#mona-story"><span>01 · Leonardo da Vinci</span><strong>Mona Lisa</strong><small>{mona.found} / {mona.total} discovered · Explore →</small></a>
+            <a className="bf-collection-card" href="#cana"><span>02 · Paolo Veronese</span><strong>The Wedding Feast at Cana</strong><small>{cana.found} / {cana.total} discovered · Explore →</small></a>
+          </div>
+        </section>
+        <div id="mona-story" />
         <ArtworkStory id="mona-lisa" onInspect={setInspect} intro="Lisa Gherardini, painted by Leonardo over many years. Behind glass in the middle of the room, she is the most visited painting in the world. Scroll to look closer." />
         <div id="cana" />
         <ArtworkStory id="cana" onInspect={setInspect} intro="Across the room hangs a feast of about 130 figures, almost ten metres wide. Scroll to walk along the table." />

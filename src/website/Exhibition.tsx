@@ -108,6 +108,7 @@ export function Conservation({ onPlay }: { onPlay: string }) {
     <section className="bf-cons" aria-labelledby="bf-cons-title">
       <div className="bf-cons-art">
         <img src={MASTERPIECES.cana.image} alt="The Wedding Feast at Cana, shown as it might age under these settings" style={{ filter: conditionFilter(future) }} />
+        <div className="bf-condition-meter" role="meter" aria-label="Simulated future condition" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(future)}><span style={{width: `${Math.max(0,Math.min(100,future))}%`}} /></div>
         <p className="bf-cons-caption">The Cana in ten years at these settings: simulated condition <strong>{future.toFixed(0)}</strong> / 100</p>
       </div>
       <div className="bf-cons-text">

@@ -277,3 +277,14 @@ a { color: var(--gilt-hi); }
 @media(max-width:760px){.bf-film{height:1050vh}.bf-top{padding:.65rem .8rem}.bf-top-nav button,.bf-top-nav a{padding:.6rem .7rem;min-height:40px;font-size:1rem}.bf-title{bottom:8.5rem}.bf-enter{bottom:5.3rem;left:1.25rem}.bf-cue{bottom:.8rem}.bf-detail-nav{left:1rem;right:1rem;bottom:.65rem;justify-content:center}.bf-story-text,.bf-detail,.bf-story-end{bottom:4.5rem;max-height:43svh;overflow:auto;padding:1rem;background:#070d1aeb}.bf-story-text .bf-lede{font-size:1.1rem}.bf-canvas.tall{top:35%;height:57svh}.bf-canvas.wide{top:32%}.bf-caption{bottom:3rem}.bf-ai{font-size:.8rem;top:3.8rem}.bf-time-track li{width:min(18rem,78vw)}}
 @media(max-height:520px) and (orientation:landscape){.bf-detail-nav{bottom:.4rem;right:.5rem;left:auto}.bf-story-text,.bf-detail,.bf-story-end{max-height:65vh;overflow:auto;bottom:1rem;width:42vw}.bf-detail-nav button{min-height:36px;padding:.35rem .6rem}.bf-enter{bottom:.8rem}.bf-title{bottom:3.8rem}}
 @media(prefers-reduced-motion:reduce){.bf-enter,.bf-index a,.bf-detail-nav button{transition:none}.bf-projection{transform:none}}
+
+/* Collection threshold and conservation experiments */
+.bf-collection{padding:clamp(5rem,12vh,9rem) clamp(1.2rem,7vw,7rem);background:linear-gradient(90deg,#070d1af5,#070d1ac7),url('/images/cinematic/19_grand_gallery.webp') center/cover;min-height:85svh;display:grid;align-content:center;gap:2rem}
+.bf-collection-heading{max-width:48rem}.bf-collection-heading .bf-h2{font-size:clamp(2rem,5vw,4.7rem)}
+.bf-collection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;max-width:64rem}
+.bf-collection-card{display:grid;align-content:end;gap:.8rem;min-height:14rem;padding:clamp(1.2rem,3vw,2rem);text-decoration:none;border:1px solid #c9a24a77;background:linear-gradient(145deg,#15233dbb,#070d1aee);transition:transform .25s,border-color .25s}
+.bf-collection-card:hover{transform:translateY(-4px);border-color:var(--gilt-hi)}.bf-collection-card span,.bf-collection-card small{font-size:1.05rem;color:var(--ivory)}.bf-collection-card strong{font:600 clamp(1.4rem,3vw,2.5rem)/1.2 Cinzel,Georgia,serif;color:var(--gilt-hi)}
+.bf-presets{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}.bf-presets button{font:600 1rem Georgia,serif;background:#15233d;color:var(--ivory);border:1px solid #c9a24a88;padding:.7rem .8rem;cursor:pointer}.bf-presets button:hover{border-color:var(--gilt-hi)}
+.bf-condition-meter{height:5px;background:#ffffff20;margin-top:1.4rem}.bf-condition-meter span{display:block;height:100%;background:var(--gilt-hi);transition:width .3s}.bf-cons-caption{margin-top:.6rem}
+@media(max-width:760px){.bf-collection-grid{grid-template-columns:1fr}.bf-collection-card{min-height:10rem}.bf-collection{padding-top:5rem;padding-bottom:4rem}.bf-collection-card strong{font-size:1.6rem}}
+@media(prefers-reduced-motion:reduce){.bf-collection-card,.bf-condition-meter span{transition:none}.bf-collection-card:hover{transform:none}}
