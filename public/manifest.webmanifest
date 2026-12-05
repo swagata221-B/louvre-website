@@ -1,0 +1,18 @@
+{
+  "name": "Louvre Guardian",
+  "short_name": "Louvre Guardian",
+  "description": "Explore every floor of a Louvre-inspired museum, stop an art heist, survive the night shift and solve a new forgery case every day.",
+  "start_url": "/play/",
+  "scope": "/play/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#05080c",
+  "theme_color": "#07131f",
+  "categories": ["games", "education", "entertainment"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

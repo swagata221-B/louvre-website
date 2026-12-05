@@ -1,0 +1,63 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Louvre — Beyond the Frame: the standalone cinematic website at /.
+const scrollFilm = async (page: Page, p: number) => {
+  await page.evaluate(v => { const el = document.querySelector('.bf-film') as HTMLElement; window.scrollTo(0, el.offsetTop + v * (el.offsetHeight - window.innerHeight)); }, p);
+  await page.waitForTimeout(2500);
+};
+const cssVar = (page: Page, name: string) => page.locator('.bf-stage').evaluate((el, n) => Number(getComputedStyle(el).getPropertyValue(n)), name);
+
+test('the website never loads the game', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', r => requests.push(new URL(r.url()).pathname));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Louvre/ })).toBeVisible();
+  await scrollFilm(page, 0.6);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(1500);
+  const game = requests.filter(p => /three-|\/game-|\/play\/|\/artwork\/collection\/|\/src\/(louvre|engine|world|app|ui|cinematic)\//.test(p));
+  expect(game).toEqual([]);
+});
+
+test('the film plays forward and in reverse, and the doors open with the scroll', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await scrollFilm(page, 0.55);
+  expect(await cssVar(page, '--door-open')).toBeLessThan(0.05);
+  await scrollFilm(page, 0.62);
+  const half = await cssVar(page, '--door-open');
+  expect(half).toBeGreaterThan(0.3); expect(half).toBeLessThan(0.95);
+  await scrollFilm(page, 0.7);
+  expect(await cssVar(page, '--door-open')).toBeGreaterThan(0.95);
+  await scrollFilm(page, 0.55); // reverse closes them again
+  expect(await cssVar(page, '--door-open')).toBeLessThan(0.05);
+  await scrollFilm(page, 0);
+  expect(await cssVar(page, '--title-o')).toBeGreaterThan(0.95);
+});
+
+test('explore the masterpieces: details, inspector, timeline, guide and quiz, then the invitation to play', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await page.evaluate(() => localStorage.clear());
+  const story = page.locator('.bf-story-mona-lisa');
+  await story.scrollIntoViewIfNeeded();
+  await page.evaluate(() => { const el = document.querySelector('.bf-story-mona-lisa') as HTMLElement; window.scrollTo(0, el.offsetTop + window.innerHeight * 1.3); });
+  await expect(page.locator('.bf-detail.show h3')).toHaveText('Sfumato', { timeout: 10_000 });
+  await page.waitForTimeout(1500); // a detail counts once it has been looked at
+  await page.evaluate(() => { const el = document.querySelector('.bf-story-mona-lisa') as HTMLElement; window.scrollTo(0, el.offsetTop + el.offsetHeight - window.innerHeight - 5); });
+  await page.getByRole('button', { name: 'Open the painting' }).first().click();
+  await expect(page.getByRole('dialog', { name: 'Mona Lisa' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Conservation lab' }).click();
+  await expect(page.getByText(/Educational model/)).toBeVisible();
+  await page.getByRole('button', { name: 'Back to the exhibition' }).click();
+  await page.getByRole('heading', { name: 'Ask the museum guide' }).scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'Who stole the Mona Lisa?' }).click();
+  await expect(page.locator('.bf-a').first()).toContainText('Peruggia');
+  await page.getByRole('button', { name: 'A poplar wood panel' }).click();
+  await expect(page.getByText('Right.')).toBeVisible();
+  const play = page.getByRole('link', { name: 'Play the Security Simulation' });
+  await play.scrollIntoViewIfNeeded();
+  await expect(play).toHaveAttribute('href', '/play/');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lg-heritage-v1') || '{}'));
+  expect(saved.knowledge).toContain('mona-sfumato');
+});

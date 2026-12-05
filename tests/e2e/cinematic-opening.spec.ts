@@ -1,0 +1,41 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// The game's own opening (inside /play/): corridor → doors → Room 711 → breach → gameplay.
+const scrollTo = (page: Page, p: number) => page.evaluate(v => { const el = document.querySelector('.ci-scroll')!; el.scrollTop = v * (el.scrollHeight - el.clientHeight); }, p);
+
+test('the game opening plays forward and back, opens a masterpiece and hands over to gameplay', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto('/play/');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.getByRole('button', { name: 'Start playing' }).click();
+  await expect(page.getByRole('heading', { name: 'The night shift' })).toBeVisible({ timeout: 200_000 });
+  await expect(page.getByRole('button', { name: 'Skip intro' })).toBeVisible();
+  await scrollTo(page, 0.34);
+  await expect(page.locator('.ci-c-mona .ci-look')).toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(3000);
+  await page.locator('.ci-c-mona .ci-look').click();
+  await expect(page.getByRole('dialog', { name: 'Mona Lisa' })).toBeVisible();
+  await page.getByRole('button', { name: /Conservation: A panel, not a canvas/ }).click();
+  await expect(page.getByRole('tab', { name: /Details 1\/5/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to the opening' }).click();
+  await scrollTo(page, 0);
+  await expect.poll(async () => Number(await page.locator('.ci').evaluate(el => getComputedStyle(el).getPropertyValue('--title-o'))), { timeout: 30_000 }).toBeGreaterThan(0.95);
+  await scrollTo(page, 1);
+  await page.getByRole('button', { name: 'Take control', exact: true }).click({ timeout: 60_000 });
+  await expect(page.locator('.lv-minimap')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Humidity swing near a canvas').first()).toBeVisible();
+  await expect(page.getByText('Room 711 · Salle des États').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('skip intro goes straight to the first shift', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto('/play/');
+  await page.getByRole('button', { name: 'Start playing' }).click();
+  await page.getByRole('button', { name: 'Skip intro' }).click({ timeout: 200_000 });
+  await expect(page.locator('.lv-minimap')).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByText('Humidity swing near a canvas').first()).toBeVisible();
+});
