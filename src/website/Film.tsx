@@ -16,6 +16,7 @@ export function Film() {
   const stageRef = useRef<HTMLDivElement>(null);
   const [chapter, setChapter] = useState(0);
   const reduced = useRef(reducedMotion());
+  useEffect(() => { const mq = matchMedia('(prefers-reduced-motion: reduce)'); const change = () => { reduced.current = mq.matches; }; mq.addEventListener('change', change); return () => mq.removeEventListener('change', change); }, []);
 
   useEffect(() => {
     let raf = 0;
@@ -49,7 +50,7 @@ export function Film() {
       // II. The approach, pushing into the pyramid's entrance; a wash of light through the glass.
       const l1 = ease(p, ...SHOTS.photoToApproach) * (1 - range(p, SHOTS.pyramidWash[1], SHOTS.pyramidWash[2]));
       set('--l1-o', l1);
-      set('--l1-s', 1.04 + ease(p, SHOTS.approach[0], SHOTS.pyramidWash[2], easeIn) * 2.4 * motion);
+      set('--l1-s', 1.04 + ease(p, SHOTS.approach[0], SHOTS.pyramidWash[2], easeIn) * 1.65 * motion);
       const wash1 = window4(p, ...SHOTS.pyramidWash);
 
       // III. Hall Napoléon: a slow walk forward.
@@ -142,6 +143,7 @@ export function Film() {
           <p className="bf-tagline">Experience the art. Discover its history. Become its protector.</p>
         </div>
         <p className="bf-cue" aria-hidden="true">Scroll to walk in<i /></p>
+        <button type="button" className="bf-enter" onClick={() => jumpTo(0.14)}>Enter the museum <span aria-hidden="true">↓</span></button>
 
         <p className="bf-caption bf-c-approach">The last visitors cross the Cour Napoléon. The glass pyramid glows above the entrance hall.</p>
         <p className="bf-caption bf-c-hall">Hall Napoléon, beneath the pyramid. The galleries wait upstairs.</p>
@@ -151,7 +153,7 @@ export function Film() {
 
         <nav className="bf-chapters" aria-label="Film chapters">
           {FILM_CHAPTERS.map((c, i) => (
-            <button key={c.id} type="button" className={i === chapter ? 'on' : ''} onClick={() => jumpTo(c.at + 0.002)} aria-label={`Chapter ${c.numeral}: ${c.label}`}>
+            <button key={c.id} type="button" className={i === chapter ? 'on' : ''} onClick={() => jumpTo(c.at + 0.002)} aria-current={i === chapter ? 'step' : undefined} aria-label={`Chapter ${c.numeral}: ${c.label}`}>
               <span className="bf-num">{c.numeral}</span><span className="bf-lab">{c.label}</span>
             </button>
           ))}

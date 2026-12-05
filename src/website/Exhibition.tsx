@@ -54,6 +54,7 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
   const zoom = hotspot ? (id === 'cana' ? 2.6 : 2.1) : 1;
   const tx = hotspot ? (50 - hotspot.x) : 0; const ty = hotspot ? (50 - hotspot.y) : 0;
   const wide = id === 'cana';
+  const goToDetail = (index: number) => { const el = ref.current; if (!el) return; const progress = index === 0 ? 0 : (index + 0.25) / steps; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + progress * Math.max(0, el.offsetHeight - window.innerHeight), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 
   return (
     <section ref={ref} className={`bf-story bf-story-${id}`} style={{ height: `${steps * 100}vh` }} aria-labelledby={`bf-${id}-title`}>
@@ -91,7 +92,7 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
             <span className="bf-count">{k.found} of {k.total} details discovered</span>
           </div>
         </div>
-        <ol className="bf-steps" aria-hidden="true">{Array.from({ length: steps }, (_, i) => <li key={i} className={i === step ? 'on' : i < step ? 'done' : ''} />)}</ol>
+        <nav className="bf-detail-nav" aria-label={`${art.title} details`}><button type="button" onClick={() => goToDetail(Math.max(0, step - 1))} disabled={step === 0} aria-label="Previous detail">←</button><span>{step + 1} / {steps}</span><button type="button" onClick={() => goToDetail(Math.min(steps - 1, step + 1))} disabled={step === steps - 1} aria-label="Next detail">→</button><button type="button" onClick={() => onInspect(id)}>Inspect</button></nav>
       </div>
     </section>
   );
@@ -158,9 +159,10 @@ export function Guide() {
   const ask = async (text: string) => {
     const question = text.trim(); if (!question || busy) return;
     setBusy(true); setQ('');
-    const a = await askGuide(question);
-    setLog(l => [...l.slice(-3), { q: question, a }]);
-    setBusy(false);
+    try {
+      const a = await askGuide(question);
+      setLog(l => [...l.slice(-3), { q: question, a }]);
+    } catch { setQ(question); } finally { setBusy(false); }
   };
   return (
     <section className="bf-guide" aria-labelledby="bf-guide-title">
