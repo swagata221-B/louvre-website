@@ -24,7 +24,9 @@ export const SHOTS = {
   photoToApproach: [0.09, 0.14] as const,
   approach: [0.09, 0.36] as const,
   pyramidWash: [0.33, 0.37, 0.375, 0.4] as const,
-  hall: [0.38, 0.53] as const,
+  hall: [0.38, 0.46] as const,
+  corridor: [0.435, 0.535] as const,
+  room: [0.86, 0.94] as const,
   hallCut: [0.515, 0.545] as const,
   doors: [0.53, 0.735] as const,
   doorsOpen: [0.565, 0.665] as const,
@@ -38,7 +40,14 @@ export const FILM_CHAPTERS: Chapter[] = [
   { id: 'arrival', numeral: 'I', label: 'Arrival', at: 0 },
   { id: 'approach', numeral: 'II', label: 'The pyramid', at: 0.14 },
   { id: 'hall', numeral: 'III', label: 'Hall Napoléon', at: 0.4 },
-  { id: 'doors', numeral: 'IV', label: 'The doors', at: 0.545 },
-  { id: 'gallery', numeral: 'V', label: 'The galleries', at: 0.735 },
+  { id: 'corridor', numeral: 'IV', label: 'The passage', at: 0.46 },
+  { id: 'doors', numeral: 'V', label: 'The doors', at: 0.545 },
+  { id: 'gallery', numeral: 'VI', label: 'The galleries', at: 0.75 },
+  { id: 'room', numeral: 'VII', label: 'Salle des États', at: 0.92 },
 ];
 export const chapterAt = (p: number) => FILM_CHAPTERS.reduce((acc, c, i) => (p >= c.at - 1e-4 ? i : acc), 0);
+
+/** Reversible cross-fades between stills; no independent video clock. */
+export function passageAt(p: number) {
+  return { corridor: ease(p, 0.435, 0.46) * (1 - ease(p, 0.515, 0.54)), push: ease(p, 0.445, 0.525), room: ease(p, 0.86, 0.91) };
+}

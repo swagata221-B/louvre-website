@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../heritage/sound';
-import { FILM_CHAPTERS, SHOTS, chapterAt, damp, ease, easeIn, range, window4 } from './motion';
+import { FILM_CHAPTERS, SHOTS, chapterAt, damp, ease, easeIn, range, window4, passageAt } from './motion';
 
 // Louvre — Beyond the Frame: the film.
 // A pinned stage plays a photographic shot list as the page scrolls:
@@ -23,7 +23,7 @@ export function Film() {
     const st = { p: 0, mx: 0, my: 0, tmx: 0, tmy: 0, last: performance.now(), lastStep: 0, creaked: false, shimmered: false };
     const stage = stageRef.current!;
     const set = (k: string, v: number | string) => stage.style.setProperty(k, typeof v === 'number' ? v.toFixed(4) : v);
-    const onPointer = (e: PointerEvent) => { st.tmx = (e.clientX / window.innerWidth - 0.5) * 2; st.tmy = (e.clientY / window.innerHeight - 0.5) * 2; };
+    const onPointer = (e: PointerEvent) => { if (e.pointerType === 'touch') return; st.tmx = (e.clientX / window.innerWidth - 0.5) * 2; st.tmy = (e.clientY / window.innerHeight - 0.5) * 2; };
     window.addEventListener('pointermove', onPointer);
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - st.last) / 1000); st.last = now;
@@ -36,6 +36,13 @@ export function Film() {
       }
       st.mx = damp(st.mx, reduced.current ? 0 : st.tmx, 3, dt); st.my = damp(st.my, reduced.current ? 0 : st.tmy, 3, dt);
       const p = st.p; const motion = reduced.current ? 0 : 1;
+      const passage = passageAt(p);
+      set('--corridor-o', passage.corridor);
+      set('--corridor-s', 1.02 + passage.push * 0.42 * motion);
+      set('--room-o', passage.room);
+      set('--room-s', 1.02 + range(p, 0.86, 1) * 0.18 * motion);
+      set('--c-corridor', window4(p, 0.45, 0.465, 0.50, 0.52));
+      set('--c-room', window4(p, 0.88, 0.91, 0.94, 0.97));
       set('--mx', st.mx); set('--my', st.my);
 
       // I. The real photograph and the title.
@@ -54,7 +61,7 @@ export function Film() {
       const wash1 = window4(p, ...SHOTS.pyramidWash);
 
       // III. Hall Napoléon: a slow walk forward.
-      const l2 = range(p, SHOTS.pyramidWash[2], SHOTS.pyramidWash[3]) * (1 - range(p, SHOTS.hallCut[0], (SHOTS.hallCut[0] + SHOTS.hallCut[1]) / 2));
+      const l2 = range(p, SHOTS.pyramidWash[2], SHOTS.pyramidWash[3]) * (1 - ease(p, 0.435, 0.46));
       set('--l2-o', l2);
       set('--l2-s', 1.03 + range(p, SHOTS.hall[0], SHOTS.hall[1]) * 0.32 * motion);
 
@@ -73,18 +80,18 @@ export function Film() {
       const l4 = range(p, SHOTS.through[1] - 0.015, SHOTS.through[1]);
       set('--l4-o', l4);
       set('--l4-s', 1.08 + range(p, SHOTS.through[1], 1) * 0.42 * motion);
-      set('--outro', ease(p, ...SHOTS.outro));
+      set('--outro', ease(p, 0.965, 1) * 0.55);
 
       set('--wash', Math.max(wash1 * 0.92, wash2));
-      set('--dip', window4(p, SHOTS.hallCut[0], hcMid - 0.003, hcMid + 0.003, SHOTS.hallCut[1]));
-      set('--ai-o', Math.max(l1, l2, l3, l4) * (1 - ease(p, ...SHOTS.outro)));
+      set('--dip', window4(p, 0.515, 0.526, 0.532, 0.548) * 0.92);
+      set('--ai-o', Math.max(l1, l2, l3, l4, passage.corridor, passage.room));
 
       // Captions.
       set('--c-approach', window4(p, 0.15, 0.18, 0.28, 0.32));
-      set('--c-hall', window4(p, 0.41, 0.43, 0.48, 0.505));
+      set('--c-hall', window4(p, 0.40, 0.41, 0.435, 0.45));
       set('--c-doors', window4(p, 0.55, 0.565, 0.61, 0.635));
       set('--c-gallery', window4(p, 0.76, 0.79, 0.86, 0.89));
-      set('--c-outro', ease(p, 0.92, 0.97));
+      set('--c-outro', ease(p, 0.975, 0.995));
       set('--progress', p);
 
       // Environmental sound follows the walk (forward only, after the visitor turns sound on).
@@ -116,6 +123,7 @@ export function Film() {
           <div className="bf-shot bf-shot-photo" />
           <div className="bf-shot bf-shot-approach" />
           <div className="bf-shot bf-shot-hall" />
+          <div className="bf-shot bf-shot-corridor" />
           <div className="bf-doors">
             <div className="bf-door-stage">
               <div className="bf-door-room"><div className="bf-door-room-img" /><div className="bf-door-room-light" /></div>
@@ -128,6 +136,7 @@ export function Film() {
             </div>
           </div>
           <div className="bf-shot bf-shot-gallery" />
+          <div className="bf-shot bf-shot-room" />
           <div className="bf-motes" />
           <div className="bf-wash" />
           <div className="bf-dip" />
@@ -143,13 +152,15 @@ export function Film() {
           <p className="bf-tagline">Experience the art. Discover its history. Become its protector.</p>
         </div>
         <p className="bf-cue" aria-hidden="true">Scroll to walk in<i /></p>
-        <button type="button" className="bf-enter" onClick={() => jumpTo(0.14)}>Enter the museum <span aria-hidden="true">↓</span></button>
+        <button type="button" className="bf-enter" tabIndex={chapter === 0 ? 0 : -1} onClick={() => jumpTo(0.14)}>Enter the museum <span aria-hidden="true">↓</span></button>
 
         <p className="bf-caption bf-c-approach">The last visitors cross the Cour Napoléon. The glass pyramid glows above the entrance hall.</p>
         <p className="bf-caption bf-c-hall">Hall Napoléon, beneath the pyramid. The galleries wait upstairs.</p>
+        <p className="bf-caption bf-c-corridor">Through the quiet passage, the old palace awaits.</p>
+        <p className="bf-caption bf-c-room">Salle des États · Room 711. Two masterpieces, facing one another.</p>
         <p className="bf-caption bf-c-doors">Some doors are opened only after closing time.</p>
         <p className="bf-caption bf-c-gallery">Room after room of paintings — and almost nobody left to see them.</p>
-        <p className="bf-outro-line">In the Salle des États, two masterpieces face each other across the largest room in the Louvre.</p>
+        <p className="bf-outro-line">Every masterpiece has a story. Look closer.</p>
 
         <nav className="bf-chapters" aria-label="Film chapters">
           {FILM_CHAPTERS.map((c, i) => (

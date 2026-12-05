@@ -59,7 +59,7 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
   return (
     <section ref={ref} className={`bf-story bf-story-${id}`} style={{ height: `${steps * 100}vh` }} aria-labelledby={`bf-${id}-title`}>
       <div className="bf-story-stage">
-        <div className="bf-projection" style={{ backgroundImage: `url(${art.image})` }} aria-hidden="true" />
+        <div className="bf-projection" aria-hidden="true" />
         <div className="bf-projection-floor" aria-hidden="true" />
         <figure className={`bf-canvas ${wide ? 'wide' : 'tall'} ${hotspot ? 'zoomed' : ''} ${step === 0 ? 'intro' : ''}`}>
           <div className="bf-canvas-move" style={{ transform: `scale(${zoom}) translate(${tx * (wide ? 0.85 : 0.8)}%, ${ty * 0.8}%)` }}>

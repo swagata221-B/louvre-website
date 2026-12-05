@@ -56,8 +56,8 @@ export function Website() {
         <section className="bf-collection" aria-labelledby="bf-collection-title">
           <div className="bf-collection-heading"><p className="bf-room">The collection · Room 711</p><h2 id="bf-collection-title" className="bf-h2">Two masterpieces. A thousand stories.</h2><p className="bf-lede">Look closely, uncover the details and carry your discoveries into the guardian simulation.</p><p className="bf-count" aria-live="polite">Your discoveries: {mona.found + cana.found} / {mona.total + cana.total}</p></div>
           <div className="bf-collection-grid">
-            <a className="bf-collection-card" href="#mona-story"><span>01 · Leonardo da Vinci</span><strong>Mona Lisa</strong><small>{mona.found} / {mona.total} discovered · Explore →</small></a>
-            <a className="bf-collection-card" href="#cana"><span>02 · Paolo Veronese</span><strong>The Wedding Feast at Cana</strong><small>{cana.found} / {cana.total} discovered · Explore →</small></a>
+            <a className="bf-collection-card" href="#mona-story"><img src="/artwork/mona-lisa.jpg" alt="" loading="lazy" decoding="async" /><span>01 · Leonardo da Vinci</span><strong>Mona Lisa</strong><small>{mona.found} / {mona.total} discovered · Explore →</small></a>
+            <a className="bf-collection-card" href="#cana"><img src="/artwork/wedding-at-cana.jpg" alt="" loading="lazy" decoding="async" /><span>02 · Paolo Veronese</span><strong>The Wedding Feast at Cana</strong><small>{cana.found} / {cana.total} discovered · Explore →</small></a>
           </div>
         </section>
         <div id="mona-story" />
@@ -76,7 +76,7 @@ export function Website() {
         <Invitation href={GAME_URL} />
         <footer className="bf-foot">
           <p><strong>Louvre — Beyond the Frame</strong> is a fan-made educational project by Swagata Mallick, not affiliated with or endorsed by the Musée du Louvre.</p>
-          <p>Louvre photograph: Benh LIEU SONG, <a href="https://commons.wikimedia.org/wiki/File:Louvre_Museum_Wikimedia_Commons.jpg" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>. The approach, the hall, the doors and the galleries are cinematic reconstructions made with AI image generation, not photographs of the museum. Paintings: public-domain reproductions from Wikimedia Commons. Historical notes cite their sources.</p>
+          <p>Louvre photograph: Benh LIEU SONG, <a href="https://commons.wikimedia.org/wiki/File:Louvre_Museum_Wikimedia_Commons.jpg" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>. The approach, the hall, the corridor, the doors and the galleries (including Salle des États) are cinematic reconstructions made with AI image generation, not photographs of the museum. Paintings: public-domain reproductions from Wikimedia Commons. Historical notes cite their sources.</p>
         </footer>
       </main>
       {inspect && <ArtworkInspector id={inspect} onClose={() => setInspect(null)} closeLabel="Back to the exhibition" />}

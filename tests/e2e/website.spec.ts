@@ -61,3 +61,16 @@ test('explore the masterpieces: details, inspector, timeline, guide and quiz, th
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lg-heritage-v1') || '{}'));
   expect(saved.knowledge).toContain('mona-sfumato');
 });
+
+
+test('new cinematic corridor and Salle des États appear and reverse', async ({page}) => {
+  await page.goto('/');
+  await scrollFilm(page, 0.48);
+  expect(await cssVar(page, '--corridor-o')).toBeGreaterThan(0.9);
+  await scrollFilm(page, 0.55);
+  expect(await cssVar(page, '--corridor-o')).toBeLessThan(0.05);
+  await scrollFilm(page, 0.92);
+  expect(await cssVar(page, '--room-o')).toBeGreaterThan(0.9);
+  await scrollFilm(page, 0.78);
+  expect(await cssVar(page, '--room-o')).toBeLessThan(0.05);
+});
