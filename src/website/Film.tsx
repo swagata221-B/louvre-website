@@ -22,6 +22,14 @@ export function Film() {
     let raf = 0;
     const st = { p: 0, mx: 0, my: 0, tmx: 0, tmy: 0, last: performance.now(), lastStep: 0, creaked: false, shimmered: false };
     const stage = stageRef.current!;
+    let previous = -1;
+    const showNear = (p: number) => {
+      const group = p < .07 ? 0 : p < .30 ? 1 : p < .43 ? 2 : p < .54 ? 3 : p < .74 ? 4 : 5;
+      if (previous === group) return;
+      previous = group;
+      // Keep the lightweight shots available; defer the heavy door layers until the visitor approaches them.
+      stage.classList.toggle('bf-door-ready', p > .30 && p < .82);
+    };
     const set = (k: string, v: number | string) => stage.style.setProperty(k, typeof v === 'number' ? v.toFixed(4) : v);
     const onPointer = (e: PointerEvent) => { if (e.pointerType === 'touch') return; st.tmx = (e.clientX / window.innerWidth - 0.5) * 2; st.tmy = (e.clientY / window.innerHeight - 0.5) * 2; };
     window.addEventListener('pointermove', onPointer);
@@ -36,9 +44,12 @@ export function Film() {
       }
       st.mx = damp(st.mx, reduced.current ? 0 : st.tmx, 3, dt); st.my = damp(st.my, reduced.current ? 0 : st.tmy, 3, dt);
       const p = st.p; const motion = reduced.current ? 0 : 1;
+      showNear(p);
       const passage = passageAt(p);
       set('--corridor-o', passage.corridor);
       set('--corridor-s', 1.02 + passage.push * 0.42 * motion);
+      set('--mid-o', passage.corridor * ease(p, 0.48, 0.505));
+      set('--mid-s', 1 + range(p, 0.48, 0.53) * 0.08 * motion);
       set('--room-o', passage.room);
       set('--room-s', 1.02 + range(p, 0.86, 1) * 0.18 * motion);
       set('--c-corridor', window4(p, 0.45, 0.465, 0.50, 0.52));
@@ -124,6 +135,7 @@ export function Film() {
           <div className="bf-shot bf-shot-approach" />
           <div className="bf-shot bf-shot-hall" />
           <div className="bf-shot bf-shot-corridor" />
+          <div className="bf-shot bf-shot-mid" />
           <div className="bf-doors">
             <div className="bf-door-stage">
               <div className="bf-door-room"><div className="bf-door-room-img" /><div className="bf-door-room-light" /></div>
@@ -162,6 +174,7 @@ export function Film() {
         <p className="bf-caption bf-c-gallery">Room after room of paintings — and almost nobody left to see them.</p>
         <p className="bf-outro-line">Every masterpiece has a story. Look closer.</p>
 
+        <a className="bf-skip-film" href="#exhibition">Skip to exhibition <span aria-hidden="true">→</span></a>
         <nav className="bf-chapters" aria-label="Film chapters">
           {FILM_CHAPTERS.map((c, i) => (
             <button key={c.id} type="button" className={i === chapter ? 'on' : ''} onClick={() => jumpTo(c.at + 0.002)} aria-current={i === chapter ? 'step' : undefined} aria-label={`Chapter ${c.numeral}: ${c.label}`}>

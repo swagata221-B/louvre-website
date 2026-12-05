@@ -47,7 +47,7 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
   // A detail counts as discovered once it has been on screen for a moment, not when scrolled past.
   useEffect(() => {
     if (!hotspot) return;
-    const t = window.setTimeout(() => { if (useHeritage.getState().discover(hotspot.id)) sound.chime(); }, 900);
+    const t = window.setTimeout(() => { const r = ref.current?.getBoundingClientRect(); if (!document.hidden && r && r.top <= 2 && r.bottom >= window.innerHeight - 2 && useHeritage.getState().discover(hotspot.id)) sound.chime(); }, 900);
     return () => window.clearTimeout(t);
   }, [hotspot]);
   const k = knowledgeFor(id, knowledge);
@@ -84,11 +84,11 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
             <p>{h.text}</p>
           </div>
         ))}
-        <div className={`bf-story-end ${step === steps - 1 ? 'show' : ''}`}>
+        <div className={`bf-story-end ${step === steps - 1 ? 'show' : ''}`} aria-hidden={step !== steps - 1}>
           <h3>How it is protected</h3>
           <ul>{art.protection.map(t => <li key={t}>{t}</li>)}</ul>
           <div className="bf-row">
-            <button type="button" className="bf-btn" onClick={() => onInspect(id)}>Open the painting</button>
+            <button type="button" className="bf-btn" tabIndex={step === steps - 1 ? 0 : -1} onClick={() => onInspect(id)}>Open the painting</button>
             <span className="bf-count">{k.found} of {k.total} details discovered</span>
           </div>
         </div>

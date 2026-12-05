@@ -74,3 +74,14 @@ test('new cinematic corridor and Salle des États appear and reverse', async ({p
   await scrollFilm(page, 0.78);
   expect(await cssVar(page, '--room-o')).toBeLessThan(0.05);
 });
+
+
+test('mobile visitors can navigate directly to the exhibition', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('link', { name: /Skip to exhibition/ }).click();
+  await expect(page).toHaveURL(/#exhibition$/);
+  await expect(page.getByRole('heading', { name: 'Two masterpieces. A thousand stories.' })).toBeVisible();
+  await expect(page.locator('.bf-collection-card')).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)).toBeTruthy();
+});
