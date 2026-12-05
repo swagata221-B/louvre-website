@@ -80,7 +80,10 @@ export function retrieve(question: string, k = 3): Passage[] {
   // Visitor logistics are outside the curated artwork corpus. A museum-name match is not evidence.
   if (/\b(ticket|tickets|admission|price|cost|opening hours|closing time|restaurant|parking|booking|reservation|weather)\b/i.test(question)) return [];
   const subjects = new Set(['louvre','museum','room','painting','paintings','art','mona','lisa','cana','wedding','feast']);
-  const meaningful = raw.filter(w => !subjects.has(w));
+  // Generic commerce verbs alone are not evidence of the requested item.
+  const generic = new Set(['sell', 'sells', 'buy', 'buys', 'purchase', 'offer', 'offers', 'provide', 'provides']);
+  const meaningful = raw.filter(w => !subjects.has(w) && !generic.has(w));
+  if (raw.some(w => generic.has(w)) && !meaningful.length) return [];
   const q = expand(raw);
   if (!q.length) return [];
   return corpus()
