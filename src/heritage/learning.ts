@@ -76,11 +76,16 @@ function expand(words: string[]) {
 }
 
 export function retrieve(question: string, k = 3): Passage[] {
-  const q = expand(tokens(question));
+  const raw = tokens(question);
+  // Visitor logistics are outside the curated artwork corpus. A museum-name match is not evidence.
+  if (/\b(ticket|tickets|admission|price|cost|opening hours|closing time|restaurant|parking|booking|reservation|weather)\b/i.test(question)) return [];
+  const subjects = new Set(['louvre','museum','room','painting','paintings','art','mona','lisa','cana','wedding','feast']);
+  const meaningful = raw.filter(w => !subjects.has(w));
+  const q = expand(raw);
   if (!q.length) return [];
   return corpus()
     .map(p => { const words = tokens(`${p.title} ${p.text}`); const hits = q.filter(w => words.some(x => x === w || (w.length > 4 && x.startsWith(w.slice(0, 5))))).length; return { p, score: hits / Math.sqrt(words.length + 4) }; })
-    .filter(r => r.score > 0)
+    .filter(r => r.score > 0 && (meaningful.length === 0 || expand(meaningful).some(w => tokens(`${r.p.title} ${r.p.text}`).some(x => x === w || (w.length > 4 && x.startsWith(w.slice(0, 5)))))))
     .sort((a, b) => b.score - a.score)
     .slice(0, k)
     .map(r => r.p);

@@ -26,3 +26,6 @@ describe('Beyond the Frame learning content', () => {
     expect(a.passages[0].source.url).toMatch(/^https?:/);
   });
 });
+
+ it('declines ticket costs even if the Louvre is mentioned', async () => { expect((await askGuide('What does a ticket to the Louvre cost?')).mode).toBe('none'); });
+ it('does not substitute a Louvre note for an unrelated subject', async () => { expect((await askGuide('Does the Louvre sell umbrellas?')).mode).toBe('none'); });

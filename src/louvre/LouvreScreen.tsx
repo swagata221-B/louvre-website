@@ -5,7 +5,7 @@ import { ROOMS, ROOM_BY_ID, STAIRS, describeRoom, findPath, roomsOnLevel, type L
 import { LouvreEngine } from './LouvreEngine';
 import { RESPONSES, SHIFT_SECONDS, TYPE_BY_ID, type LiveIncident } from './securitySim';
 import { FINALE, NIGHT_END_MIN, SEALS, clockLabel } from './story';
-import { currentTourList, multiplier, securityRating, storyScore, useLouvre, type TourFilter } from './store';
+import { currentTourList, multiplier, securityRating, storyScore, useLouvre, pausesSimulation, type TourFilter } from './store';
 import { isMuted, setMuted, sfx } from './sound';
 import { COLLECTION, COLLECTION_BY_ROOM } from './textures';
 import { TouchControls, useTouch } from './TouchControls';
@@ -87,7 +87,7 @@ export function LouvreScreen() {
       if (s.loading || s.intro || s.panel === 'inspect' || s.panel === 'explore') return;
       const k = e.key.toLowerCase();
       if (k === 'escape') { e.preventDefault(); s.setPanel(s.panel ? (s.panel === 'report' || s.panel === 'finale' ? s.panel : null) : 'pause'); return; }
-      if (s.panel === 'pause' || s.panel === 'report') return;
+      if (pausesSimulation(s.panel)) return;
       if (k === ' ' && s.dialogue.length) { e.preventDefault(); s.advanceDialogue(); return; }
       if (k === ' ' && !s.panel) { e.preventDefault(); s.engine?.jump(); }
       if (s.panel === 'finale') return;
@@ -109,7 +109,7 @@ export function LouvreScreen() {
   return (
     <div className={`lv-shell mode-${mode} ${feedRoom ? 'is-feed' : ''} ${touch ? 'touch' : 'desktop'}`}>
       <div className="lv-canvas" ref={mountRef} />
-      {!loading && touch && !feedRoom && <TouchControls />}
+      {!loading && touch && !feedRoom && !panel && <TouchControls />}
       <MusicDirector />
       {mode === 'story' && <div className="lv-vignette" />}
       <CaughtFlash />
@@ -139,9 +139,9 @@ export function LouvreScreen() {
           {!touch && <LookHint />}
           {!touch && <GaitChip />}
           <Minimap />
-          <Dialogue />
+          {!panel && <Dialogue />}
           <NowPlaying />
-          <Toasts />
+          {!panel && <Toasts />}
           {feedRoom && <FeedOverlay />}
           {panel === 'map' && <MapPanel />}
           {panel === 'console' && <ConsolePanel />}

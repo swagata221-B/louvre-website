@@ -1,3 +1,4 @@
+import { RoomView } from './RoomView';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sound } from '../heritage/sound';
 import { DEFAULT_ENV, assess, conditionFilter, project, type Environment } from '../heritage/conservation';
@@ -59,7 +60,7 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
   return (
     <section ref={ref} className={`bf-story bf-story-${id}`} style={{ height: `${steps * 100}vh` }} aria-labelledby={`bf-${id}-title`}>
       <div className="bf-story-stage">
-        <div className="bf-projection" aria-hidden="true" />
+        <div className="bf-projection" aria-hidden="true"><RoomView /></div>
         <div className="bf-projection-floor" aria-hidden="true" />
         <figure className={`bf-canvas ${wide ? 'wide' : 'tall'} ${hotspot ? 'zoomed' : ''} ${step === 0 ? 'intro' : ''}`}>
           <div className="bf-canvas-move" style={{ transform: `scale(${zoom}) translate(${tx * (wide ? 0.85 : 0.8)}%, ${ty * 0.8}%)` }}>

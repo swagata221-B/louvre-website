@@ -1,3 +1,4 @@
+import { RoomView } from './RoomView';
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../heritage/sound';
 import { FILM_CHAPTERS, SHOTS, chapterAt, damp, ease, easeIn, range, window4, passageAt } from './motion';
@@ -66,19 +67,18 @@ export function Film() {
       set('--cue', 1 - range(p, 0.005, 0.03));
 
       // II. The approach, pushing into the pyramid's entrance; a wash of light through the glass.
-      const l1 = ease(p, ...SHOTS.photoToApproach) * (1 - range(p, SHOTS.pyramidWash[1], SHOTS.pyramidWash[2]));
+      const l1 = ease(p, ...SHOTS.photoToApproach) * (1 - ease(p, 0.355, 0.39));
       set('--l1-o', l1);
       set('--l1-s', 1.04 + ease(p, SHOTS.approach[0], SHOTS.pyramidWash[2], easeIn) * 1.65 * motion);
       const wash1 = window4(p, ...SHOTS.pyramidWash);
 
       // III. Hall Napoléon: a slow walk forward.
-      const l2 = range(p, SHOTS.pyramidWash[2], SHOTS.pyramidWash[3]) * (1 - ease(p, 0.435, 0.46));
+      const l2 = ease(p, 0.355, 0.39) * (1 - ease(p, 0.435, 0.46));
       set('--l2-o', l2);
       set('--l2-s', 1.03 + range(p, SHOTS.hall[0], SHOTS.hall[1]) * 0.32 * motion);
 
       // IV. The doors.
-      const hcMid = (SHOTS.hallCut[0] + SHOTS.hallCut[1]) / 2;
-      const l3 = range(p, hcMid, SHOTS.hallCut[1]) * (1 - range(p, SHOTS.through[1] - 0.015, SHOTS.through[1]));
+      const l3 = ease(p, 0.515, SHOTS.hallCut[1]) * (1 - range(p, SHOTS.through[1] - 0.015, SHOTS.through[1]));
       const open = ease(p, ...SHOTS.doorsOpen);
       const through = ease(p, ...SHOTS.through, easeIn);
       set('--l3-o', l3);
@@ -93,8 +93,8 @@ export function Film() {
       set('--l4-s', 1.08 + range(p, SHOTS.through[1], 1) * 0.42 * motion);
       set('--outro', ease(p, 0.965, 1) * 0.55);
 
-      set('--wash', Math.max(wash1 * 0.92, wash2));
-      set('--dip', window4(p, 0.515, 0.526, 0.532, 0.548) * 0.92);
+      set('--wash', Math.max(wash1 * 0.30, wash2 * 0.32));
+      set('--dip', window4(p, 0.518, 0.526, 0.529, 0.541) * 0.12);
       set('--ai-o', Math.max(l1, l2, l3, l4, passage.corridor, passage.room));
 
       // Captions.
@@ -148,7 +148,7 @@ export function Film() {
             </div>
           </div>
           <div className="bf-shot bf-shot-gallery" />
-          <div className="bf-shot bf-shot-room" />
+          <div className="bf-shot bf-shot-room"><RoomView /></div>
           <div className="bf-motes" />
           <div className="bf-wash" />
           <div className="bf-dip" />

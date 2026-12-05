@@ -138,3 +138,6 @@
   .bx-work, .bx-cana { grid-template-columns: 1fr; }
   .bx-frame { max-width: 18rem; }
 }
+
+/* Keep full-screen heritage UI above all simulation HUD. */
+.lv-shell .hr{z-index:70}.lv-shell .hx{z-index:75}

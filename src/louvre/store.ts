@@ -16,6 +16,8 @@ export interface Waypoint { room: string; x?: number; z?: number; label: string;
 export interface Gps { level: Level; points: Array<[number, number]>; next: string; distance: number; rooms: number }
 export type TourFilter = 'all' | 'paintings' | 'antiquities' | 'architecture';
 
+export const pausesSimulation = (panel: LouvrePanel) => panel !== null && ['pause', 'help', 'report', 'credits', 'daily-result', 'inspect', 'heritage', 'explore', 'finale'].includes(panel);
+
 export type LouvrePanel = 'map' | 'console' | 'card' | 'pause' | 'report' | 'help' | 'finale' | 'forensic' | 'daily-result' | 'credits' | 'inspect' | 'heritage' | 'explore' | null;
 
 /** Extension points for the Daily Forgery Hunt (set by dailyStore to avoid an import cycle). */
@@ -316,7 +318,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
 
   tick(dt) {
     const state = get();
-    if (!state.engine || state.loading || state.intro || state.panel === 'pause' || state.panel === 'finale') return;
+    if (!state.engine || state.loading || state.intro || pausesSimulation(state.panel)) return;
     const t = state.time + dt;
     set({ time: t });
     if (state.mode === 'security') tickSecurity(dt, t);
@@ -331,7 +333,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
 
   setPanel(panel) {
     const { engine } = get();
-    engine?.setPaused(panel === 'pause' || panel === 'help' || panel === 'report' || panel === 'credits' || panel === 'daily-result' || panel === 'inspect' || panel === 'heritage' || panel === 'explore');
+    engine?.setPaused(pausesSimulation(panel));
     if (panel) engine?.releaseMouse();
     if (panel !== 'console' && get().feedRoom) get().viewFeed(null);
     set({ panel });

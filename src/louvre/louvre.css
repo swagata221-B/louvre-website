@@ -473,3 +473,6 @@ html, body, #root { height: 100dvh; overscroll-behavior: none; -webkit-tap-highl
 .lv-note { text-align: left; margin: .6rem 0; padding: .7rem .9rem; border-radius: 10px; background: #1b2a3a; border-left: 3px solid #e0c27a; }
 .lv-note strong { font-size: .82rem; color: #f1e3bd; }
 .lv-note p { margin: .35rem 0 0; font-size: .82rem; line-height: 1.5; color: #d6dbe0; }
+
+/* Modal layers must remain above HUD, radio and touch controls. */
+.lv-panel{z-index:40;overscroll-behavior:contain}.lv-pause .lv-controls div{display:grid;grid-template-columns:minmax(7rem,32%) minmax(0,1fr);gap:.65rem;align-items:start}.lv-controls dt,.lv-controls dd{min-width:0;white-space:normal;overflow-wrap:anywhere}.lv-pause{max-height:calc(100dvh - 32px);overflow-y:auto}.lv-shell.touch .lv-controls div{grid-template-columns:minmax(5rem,34%) minmax(0,1fr)}
