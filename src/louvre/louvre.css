@@ -489,3 +489,16 @@ html, body, #root { height: 100dvh; overscroll-behavior: none; -webkit-tap-highl
 
 /* Give mission choices consistent spacing and keep key text readable. */
 .mode-security .lv-inc header span{font-size:.86rem;letter-spacing:0}.mode-security .lv-options button{background:#171c25!important;border-color:#d2b97744!important}.mode-security .lv-options button:hover{background:#2d3037!important;border-color:#d2b977!important}.mode-security .lv-conservator{background:#c9a24a0e;border-left:2px solid #bca163}.mode-security .lv-queued-alert{overflow-wrap:break-word}.mode-security .lv-inc p{color:#e0e0db}.mode-security .lv-dialogue{background:#10141de8}
+/* Lighting moods in the pause panel */
+.lv-lighting{display:grid;gap:.4rem;margin:.2rem 0 .9rem}.lv-lighting>span{font-size:.74rem;letter-spacing:.04em;color:#c9b07a}.lv-lighting>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem}.lv-lighting button{padding:.42rem .3rem;font-size:.78rem;white-space:nowrap;border:1px solid #d4b46e33;background:#ffffff08;color:#e9e4d8;border-radius:6px}.lv-lighting button[aria-pressed="true"]{background:#d4b46e;color:#141a24;border-color:#d4b46e;font-weight:700}
+@media(max-width:420px){.lv-lighting>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lv-mixer{display:grid;gap:.35rem;margin:0 0 .9rem}.lv-mixer label{display:grid;grid-template-columns:max-content minmax(0,1fr) 3.2em;align-items:center;gap:.6rem;font-size:.8rem;color:#e9e4d8}.lv-mixer span{min-width:6.5rem;white-space:nowrap;color:#c9b07a;font-size:.74rem;letter-spacing:.04em}.lv-mixer input{width:100%;accent-color:#d4b46e}.lv-mixer output{text-align:right;font-variant-numeric:tabular-nums;color:#cfd4d8}
+/* Phones held sideways: keep alerts, minimap, radio and thumb buttons apart. */
+@media (max-height:500px){
+  .lv-shell.touch .lv-minimap{left:12px;right:auto;top:104px;width:96px;height:96px}
+  .lv-shell.touch .lv-incidents{max-height:calc(100dvh - 236px);width:min(48vw,300px)}
+  .lv-shell.touch .lv-tbtns{gap:6px}
+  .lv-shell.touch .lv-tbtns .lv-tbtn{width:54px;height:54px;font-size:1.1rem!important}
+  .lv-shell.touch .lv-tbtns .lv-tbtn.sm{width:44px;height:44px;font-size:.95rem!important}
+  .lv-shell.touch .lv-radio-compact{bottom:12px;left:50%;transform:translateX(-50%);max-width:40vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}

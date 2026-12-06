@@ -4,12 +4,15 @@ let master: GainNode | null = null;
 let drone: { gain: GainNode; oscs: OscillatorNode[] } | null = null;
 let heart: { gain: GainNode; timer: number } | null = null;
 let muted = false;
+let effects: GainNode | null = null; // sound-effects bus, separate from the music bus
+let effectsLevel = (() => { try { const v = Number(localStorage.getItem('lg-sfx-volume')); return localStorage.getItem('lg-sfx-volume') !== null && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; } catch { return 1; } })();
 
 function audio() {
   if (typeof AudioContext !== 'function') return null;
   try {
     ctx ??= new AudioContext();
-    if (!master) { master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination); }
+    if (!master) { master = ctx.createGain(); master.gain.value = muted ? 0 : 0.8; master.connect(ctx.destination); }
+    if (!effects) { effects = ctx.createGain(); effects.gain.value = effectsLevel; effects.connect(master); }
     void ctx.resume().catch(() => {});
     return ctx;
   } catch { return null; }
@@ -21,25 +24,33 @@ export function setMuted(value: boolean) {
 }
 export const isMuted = () => muted;
 
+/** Sound-effects volume 0–1 (footsteps, radio, alarms, UI); music has its own control. */
+export function setEffectsVolume(v: number) {
+  effectsLevel = Math.max(0, Math.min(1, v));
+  try { localStorage.setItem('lg-sfx-volume', String(effectsLevel)); } catch { /* optional */ }
+  if (effects && ctx) effects.gain.setTargetAtTime(effectsLevel, ctx.currentTime, 0.05);
+}
+export const effectsVolume = () => effectsLevel;
+
 function tone(freq: number, dur: number, type: OscillatorType, vol: number, delay = 0, slide?: number) {
-  const a = audio(); if (!a || !master) return;
+  const a = audio(); if (!a || !effects) return;
   const t = a.currentTime + delay;
   const o = a.createOscillator(); const g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
+  o.connect(g).connect(effects); o.start(t); o.stop(t + dur + 0.05);
 }
 
 function noise(dur: number, vol: number, filterFreq = 1200) {
-  const a = audio(); if (!a || !master) return;
+  const a = audio(); if (!a || !effects) return;
   const buffer = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
   const src = a.createBufferSource(); src.buffer = buffer;
   const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = filterFreq;
   const g = a.createGain(); g.gain.value = vol;
-  src.connect(f).connect(g).connect(master); src.start();
+  src.connect(f).connect(g).connect(effects); src.start();
 }
 
 export const sfx = {
@@ -61,13 +72,13 @@ export const sfx = {
 };
 
 export function startDrone() {
-  const a = audio(); if (!a || !master || drone) return;
+  const a = audio(); if (!a || !effects || drone) return;
   const gain = a.createGain(); gain.gain.value = 0;
   const oscs = [55, 55.4, 82.5, 110.7].map((f, i) => {
     const o = a.createOscillator(); o.type = i === 2 ? 'triangle' : 'sine'; o.frequency.value = f;
     o.connect(gain); o.start(); return o;
   });
-  gain.connect(master);
+  gain.connect(effects);
   gain.gain.setTargetAtTime(0.045, a.currentTime, 2);
   drone = { gain, oscs };
 }
@@ -82,10 +93,10 @@ export function stopDrone() {
 
 /** 0 = silent, 1 = pounding. */
 export function setHeartbeat(level: number) {
-  const a = audio(); if (!a || !master) return;
+  const a = audio(); if (!a || !effects) return;
   if (level <= 0.05) { if (heart) { clearTimeout(heart.timer); heart = null; } return; }
   if (heart) { heart.gain.gain.value = level; return; }
-  const gain = a.createGain(); gain.gain.value = level; gain.connect(master);
+  const gain = a.createGain(); gain.gain.value = level; gain.connect(effects);
   const beat = () => {
     if (!heart) return;
     const t = a.currentTime;

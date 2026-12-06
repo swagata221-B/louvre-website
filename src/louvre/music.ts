@@ -110,7 +110,7 @@ class Score {
     if (!bus) return false;
     const { ctx, master } = bus;
     this.ctx = ctx;
-    this.bus = ctx.createGain(); this.bus.gain.value = this.enabled ? 0.55 : 0;
+    this.bus = ctx.createGain(); this.bus.gain.value = this.enabled ? 0.55 * this.volume : 0;
     this.dry = ctx.createGain(); this.dry.gain.value = 0.8;
     this.wet = ctx.createGain(); this.wet.gain.value = 0.35;
     this.bus.connect(this.dry).connect(master);
@@ -141,12 +141,25 @@ class Score {
     this.verbGains.forEach((g, i) => g.gain.setTargetAtTime(i === this.activeVerb ? 1 : 0, now, 0.6));
   }
 
+  private volume = 1;
+  get level() { return this.volume; }
+  /** Music volume 0–1, kept separate from sound effects. */
+  setVolume(v: number) {
+    this.volume = Math.max(0, Math.min(1, v));
+    try { localStorage.setItem('lg-music-volume', String(this.volume)); } catch { /* optional */ }
+    if (this.ctx && this.bus) this.bus.gain.setTargetAtTime(this.enabled ? 0.55 * this.volume : 0, this.ctx.currentTime, 0.15);
+  }
   setEnabled(on: boolean) {
     this.enabled = on;
     try { localStorage.setItem('lg-music', on ? '1' : '0'); } catch { /* optional */ }
-    if (this.ctx && this.bus) this.bus.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, 0.3);
+    if (this.ctx && this.bus) this.bus.gain.setTargetAtTime(on ? 0.55 * this.volume : 0, this.ctx.currentTime, 0.3);
   }
-  loadPreference() { try { this.enabled = localStorage.getItem('lg-music') !== '0'; } catch { /* optional */ } }
+  loadPreference() {
+    try {
+      this.enabled = localStorage.getItem('lg-music') !== '0';
+      const v = Number(localStorage.getItem('lg-music-volume')); if (localStorage.getItem('lg-music-volume') !== null && Number.isFinite(v)) this.volume = Math.max(0, Math.min(1, v));
+    } catch { /* optional */ }
+  }
 
   /** 0…1 — adds drive to the heist and night scores when things heat up. */
   setIntensity(v: number) { this.intensity = Math.max(0, Math.min(1, v)); }

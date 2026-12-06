@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGameStore } from '../app/store';
 import { COLLECTIONS, GUIDED_TOUR, HIGHLIGHTS, HIGHLIGHT_BY_ID, LEVELS, LEVEL_NAMES, type Level } from './data';
 import { ROOMS, ROOM_BY_ID, STAIRS, describeRoom, findPath, roomsOnLevel, type LouvreRoom } from './layout';
-import { LouvreEngine } from './LouvreEngine';
+import { LouvreEngine, type LightingMood } from './LouvreEngine';
 import { RESPONSES, SHIFT_SECONDS, TYPE_BY_ID, type LiveIncident } from './securitySim';
 import { FINALE, NIGHT_END_MIN, SEALS, clockLabel } from './story';
 import { currentTourList, multiplier, securityRating, storyScore, useLouvre, pausesSimulation, type TourFilter } from './store';
-import { isMuted, setMuted, sfx } from './sound';
+import { effectsVolume, isMuted, setEffectsVolume, setMuted, sfx } from './sound';
 import { COLLECTION, COLLECTION_BY_ROOM } from './textures';
 import { TouchControls, useTouch } from './TouchControls';
 import { DailyHud, DailyResultPanel, ForensicPanel } from './DailyUI';
@@ -798,6 +798,8 @@ function PausePanel() {
     <section className="lv-panel lv-pause">
       <h2>Paused</h2>
       <Controls />
+      <LightingPicker />
+      <AudioMixer />
       <div className="lv-col">
         <button className="lv-primary" onClick={() => store.setPanel(null)}>Resume</button>
         <button onClick={() => { store.setPanel(null); useGameStore.getState().restartLouvre(); }}>Restart</button>
@@ -808,6 +810,34 @@ function PausePanel() {
         <button onClick={() => { window.location.href = `${import.meta.env.BASE_URL}#exhibition`; }}>Back to Louvre — Beyond the Frame</button>
       </div>
     </section>
+  );
+}
+
+/** Separate music and sound-effect volumes; both are generated live with Web Audio. */
+function AudioMixer() {
+  const [musicLevel, setMusicLevel] = useState(() => Math.round(musicScore.level * 100));
+  const [fxLevel, setFxLevel] = useState(() => Math.round(effectsVolume() * 100));
+  return (
+    <div className="lv-mixer">
+      <label><span>Music</span><input type="range" min={0} max={100} step={5} value={musicLevel} aria-label="Music volume" onChange={e => { const v = Number(e.target.value); setMusicLevel(v); musicScore.setVolume(v / 100); }} /><output>{musicLevel}%</output></label>
+      <label><span>Sound effects</span><input type="range" min={0} max={100} step={5} value={fxLevel} aria-label="Sound effects volume" onChange={e => { const v = Number(e.target.value); setFxLevel(v); setEffectsVolume(v / 100); sfx.footstep(0.6); }} /><output>{fxLevel}%</output></label>
+    </div>
+  );
+}
+
+const LIGHT_MOODS: Array<[LightingMood, string]> = [['day', 'Day'], ['evening', 'Evening'], ['night', 'Night'], ['alarm', 'Alarm drill']];
+
+/** Time-of-day lighting for every mode except the Night Shift story, which keeps its own darkness. */
+function LightingPicker() {
+  const mode = useLouvre(s => s.mode);
+  const engine = useLouvre(s => s.engine);
+  const [mood, setMood] = useState<LightingMood>(() => engine?.getLighting() ?? 'day');
+  if (mode === 'story' || !engine) return null;
+  return (
+    <div className="lv-lighting" role="group" aria-label="Museum lighting">
+      <span>Lighting</span>
+      <div>{LIGHT_MOODS.map(([id, label]) => <button key={id} type="button" aria-pressed={mood === id} onClick={() => { engine.setLighting(id); setMood(id); }}>{label}</button>)}</div>
+    </div>
   );
 }
 
@@ -845,6 +875,7 @@ function CreditsPanel() {
       <ul>
         <li>Louvre courtyard photograph: Benh LIEU SONG, <a href="https://commons.wikimedia.org/wiki/File:Louvre_Museum_Wikimedia_Commons.jpg" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>.</li>
         <li>Paintings: public-domain works, photographs from Wikimedia Commons. Each file is listed below with its source page and licence.</li>
+        <li>Guard and visitor characters and their animations: Quaternius — Ultimate Modular Men, Ultimate Modular Women and Universal Animation Library 1 &amp; 2, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0 1.0</a>. Retargeted, recoloured and given uniform details for this game.</li>
         <li>Built with React and Three.js. Sound is generated in the browser.</li>
       </ul>
       <h3>Paintings ({sources.length})</h3>
