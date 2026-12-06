@@ -298,8 +298,8 @@ export const useLouvre = create<LouvreState>((set, get) => ({
     set({ dialogue: [
       { who: 'Radio', text: 'Control room to the duty chief: humidity alarm beside The Wedding Feast at Cana, Room 711.' },
       { who: 'Radio', text: informed
-        ? 'You studied that canvas — you know what fast humidity swings do to it. Choose a response in the alarm panel on the right.'
-        : 'Tip: inspect the painting first (walk up, press E, then Look closer) to learn what it needs. Then choose a response in the alarm panel.' },
+        ? 'Your field notebook contains a conservation clue. Confirm the alarm and consult the note before choosing a response.'
+        : 'Confirm the alarm, then weigh the proposed actions. You may inspect the painting first to discover its conservation note.' },
     ] });
     sfx.radio();
   },

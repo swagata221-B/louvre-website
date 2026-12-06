@@ -77,3 +77,6 @@ describe('first shift after the cinematic opening', () => {
     expect(useHeritage.getState().artworks.cana.condition).toBe(80);
   });
 });
+
+
+describe('knowledge and physical consequences',()=>{it('does not artificially damage a correct uninformed response',()=>{vi.useFakeTimers();try{for(const studied of [false,true]){useHeritage.getState().reset();const s=useLouvre.getState();s.start('security','low',true);s.attach(stubEngine());s.setLoading(null,1);if(studied)useHeritage.getState().discover('cana-canvas');s.endIntro();useLouvre.getState().onPlayer(at('711'));useLouvre.getState().classify(useLouvre.getState().firstIncident!,'climate');expect(useHeritage.getState().artworks.cana.condition).toBe(92);expect(useHeritage.getState().decisions.at(-1)?.informed).toBe(studied)}}finally{vi.useRealTimers()}})});

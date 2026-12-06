@@ -1,3 +1,4 @@
+import { LivingCanvas } from './LivingCanvas';
 import { RoomView } from './RoomView';
 import { useEffect, useState } from 'react';
 import { ArtworkInspector } from '../heritage/HeritageUI';
@@ -73,6 +74,7 @@ export function Website() {
         <Guide />
         <div id="quiz" />
         <Quiz />
+        <LivingCanvas play={GAME_URL} />
         <div id="guardian" />
         <Invitation href={GAME_URL} />
         <footer className="bf-foot">

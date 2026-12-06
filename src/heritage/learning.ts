@@ -81,9 +81,11 @@ export function retrieve(question: string, k = 3): Passage[] {
   if (/\b(ticket|tickets|admission|price|cost|opening hours|closing time|restaurant|parking|booking|reservation|weather)\b/i.test(question)) return [];
   const subjects = new Set(['louvre','museum','room','painting','paintings','art','mona','lisa','cana','wedding','feast']);
   // Generic commerce verbs alone are not evidence of the requested item.
-  const generic = new Set(['sell', 'sells', 'buy', 'buys', 'purchase', 'offer', 'offers', 'provide', 'provides']);
+  const generic = new Set(['sell', 'sells', 'buy', 'buys', 'purchase', 'offer', 'offers', 'provide', 'provides', 'painted', 'paint', 'painter', 'artist', 'created', 'create', 'made']);
   const meaningful = raw.filter(w => !subjects.has(w) && !generic.has(w));
   if (raw.some(w => generic.has(w)) && !meaningful.length) return [];
+  // Named works outside the small exhibition must not be answered with a known painting.
+  if (/\b(night watch|starry night|guernica|the scream|girl with a pearl earring)\b/i.test(question)) return [];
   const q = expand(raw);
   if (!q.length) return [];
   return corpus()

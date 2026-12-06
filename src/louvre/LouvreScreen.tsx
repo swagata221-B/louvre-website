@@ -420,6 +420,8 @@ function IncidentCard({ incident: i }: { incident: LiveIncident }) {
   const store = useLouvre.getState();
   const left = i.deadlineAt - time;
   const type = TYPE_BY_ID[i.type];
+  const studied = useHeritage(s => s.knowledge.includes('cana-canvas'));
+  const choices: Partial<Record<string,string>> = { climate: 'Meter admission; adjust air handling gradually', lockdown: 'Suspend admission and seal the room', cover: 'Fit a temporary moisture barrier over the canvas', dismiss: 'Monitor the sensor and keep admission unchanged' };
   return (
     <article className={`lv-inc sev-${i.severity} ${i.stage}`}>
       <header>
@@ -436,7 +438,8 @@ function IncidentCard({ incident: i }: { incident: LiveIncident }) {
       </>}
       {i.stage === 'verified' && <>
         <p className="lv-inc-detail">{i.log[i.log.length - 1]?.text}</p>
-        <div className="lv-options">{i.options.map(o => <button key={o} onClick={() => store.classify(i.id, o)}>{RESPONSES[o]}</button>)}</div>
+        {i.type === 'climate' && <aside className="lv-conservator"><strong>{studied ? 'Field notebook · your museum discovery' : 'Field notebook · no conservation note yet'}</strong><p>{studied ? 'Canvas expands and contracts with humidity. Avoid trapping moisture against paint; reduce the source of damp air while keeping the climate stable.' : 'Consider both the canvas and visitors. You can inspect the artwork before deciding.'}</p></aside>}
+        <div className="lv-options">{i.options.map(o => <button key={o} aria-label={i.type === 'climate' ? RESPONSES[o] : undefined} onClick={() => store.classify(i.id, o)}>{i.type === 'climate' ? choices[o] ?? RESPONSES[o] : RESPONSES[o]}</button>)}</div>
       </>}
       {i.stage === 'classified' && <div className="lv-row"><button className="lv-primary" onClick={() => store.dispatch(i.id)}>Dispatch nearest guard</button><small>or walk there yourself</small></div>}
       {i.stage === 'dispatched' && <p>🛡 {i.guard} is on the way…</p>}

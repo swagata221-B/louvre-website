@@ -88,7 +88,7 @@ export const MASTERPIECES: Record<Masterpiece['id'], Masterpiece> = {
       { id: 'cana-musicians', x: 50, y: 74, kind: 'composition', title: 'Music in the foreground', text: 'A group of musicians plays in the open space in front of the table, directly below Christ.' },
       { id: 'cana-balustrade', x: 52, y: 17, kind: 'composition', title: 'A stage of columns', text: 'Onlookers lean over a balustrade beneath a classical colonnade. Veronese turns the biblical story into a Venetian celebration.' },
       { id: 'cana-napoleon', x: 12, y: 30, kind: 'history', title: 'Taken to Paris', text: 'Napoleon’s troops confiscated the painting in 1798 and shipped it to Paris. When most works went back to Italy in 1815, it was kept in exchange for Charles Le Brun’s The Feast in the House of Simon.' },
-      { id: 'cana-canvas', x: 90, y: 88, kind: 'conservation', title: 'A huge canvas under tension', text: 'Canvas is woven fabric stretched on a frame. It slackens and tightens as the air gets damper or drier, which can stress the paint layers. On a painting this size, a fast swing in humidity matters.' },
+      { id: 'cana-canvas', x: 90, y: 88, kind: 'conservation', title: 'A huge canvas under tension', text: 'Canvas is woven fabric stretched on a frame. It slackens and tightens as the air gets damper or drier, which can stress the paint layers. On a painting this size, a fast swing in humidity matters. Trapping moisture against the painted surface is not a substitute for stabilising the surrounding climate.' },
     ],
     sources: [
       LOUVRE_ROOM_PAGE,

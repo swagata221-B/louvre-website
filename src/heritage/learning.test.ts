@@ -29,3 +29,5 @@ describe('Beyond the Frame learning content', () => {
 
  it('declines ticket costs even if the Louvre is mentioned', async () => { expect((await askGuide('What does a ticket to the Louvre cost?')).mode).toBe('none'); });
  it('does not substitute a Louvre note for an unrelated subject', async () => { expect((await askGuide('Does the Louvre sell umbrellas?')).mode).toBe('none'); });
+
+it('declines an unrelated named masterpiece', async () => { expect((await askGuide('Who painted The Night Watch?')).mode).toBe('none'); });
