@@ -56,6 +56,7 @@ export function LouvreScreen() {
         onAutoWalkDone: () => useLouvre.getState().onAutoWalkDone(),
         onLoading: (text, progress) => useLouvre.getState().setLoading(text, progress),
         onCaught: by => useLouvre.getState().onCaught(by),
+        onPursuit: (event, id, distance) => useLouvre.getState().onPursuit(event, id, distance),
         onLevelChanged: () => sfx.step(),
       }, mode, quality);
     } catch {
@@ -140,6 +141,7 @@ export function LouvreScreen() {
           {!touch && mode !== 'security' && <GaitChip />}
           <Minimap />
           {!panel && <Dialogue />}
+          {!panel && <Pursuit />}
           {mode !== 'security' && <NowPlaying />}
           {!panel && <Toasts />}
           {feedRoom && <FeedOverlay />}
@@ -302,6 +304,14 @@ function Prompt() {
   return <div className="lv-prompt" onClick={() => useLouvre.getState().interact()}>{lines.map(l => <span key={l}>{touch ? l.replace(/^E · /, '👆 ') : l}</span>)}</div>;
 }
 
+/** GTA-style chase line: one sentence and the gap, nothing else. */
+function Pursuit() {
+  const pursuit = useLouvre(s => s.pursuit);
+  if (!pursuit) return null;
+  const d = Math.round(pursuit.distance);
+  return <p className={`lv-pursuit ${d < 4 ? 'close' : d > 22 ? 'far' : ''}`} role="status">Stop the man in the <b>yellow hat</b> · {d} m{d > 22 ? ' — he’s getting away' : ''}</p>;
+}
+
 function Dialogue() {
   const dialogue = useLouvre(s => s.dialogue);
   const mode = useLouvre(s => s.mode);
@@ -380,6 +390,14 @@ function SecurityHud() {
   const time = useLouvre(s => s.time);
   const [caseOpen, setCaseOpen] = useState(false);
   const [alarmsOpen, setAlarmsOpen] = useState(true);
+  // Let radio subtitles sit just above the bottom alert card, whatever its height.
+  const alertRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = alertRef.current; const shell = el?.closest('.lv-shell') as HTMLElement | null;
+    if (!el || !shell || typeof ResizeObserver !== 'function') return;
+    const ro = new ResizeObserver(() => shell.style.setProperty('--lv-alert-h', `${Math.round(el.getBoundingClientRect().height)}px`));
+    ro.observe(el); return () => ro.disconnect();
+  }, []);
   const [expandedIncident, setExpandedIncident] = useState<string | null>(null);
   const first = incidents.find(i=>i.stage !== 'resolved');
   const focused = incidents.find(i=>i.id===expandedIncident && i.stage !== 'resolved') ?? first;
@@ -409,7 +427,7 @@ function SecurityHud() {
         <p className="lv-hint">Tab console · M map · walk into an alarm room to handle it yourself</p>
         </div>}
       </aside>
-      <div className={`lv-incidents ${alarmsOpen ? 'alarms-open' : 'alarms-closed'}`}>
+      <div ref={alertRef} className={`lv-incidents ${alarmsOpen ? 'alarms-open' : 'alarms-closed'} ${incidents.some(i => i.stage !== 'resolved') ? '' : 'quiet'}`}>
         <button className="lv-alarm-toggle" aria-expanded={alarmsOpen} onClick={() => setAlarmsOpen(v => !v)}>{incidents.filter(i=>i.stage!=='resolved').length} active alerts {alarmsOpen ? '−' : '+'}</button>
         {alarmsOpen && focused && <IncidentCard key={focused.id} incident={focused} />}
         {alarmsOpen && incidents.filter(i=>i.stage!=='resolved' && i.id!==focused?.id).map(i=><button key={i.id} className="lv-queued-alert" onClick={()=>setExpandedIncident(i.id)}>{i.title} · {i.room}</button>)}
@@ -450,8 +468,8 @@ function IncidentCard({ incident: i }: { incident: LiveIncident }) {
         </div>
       </>}
       {i.stage === 'verified' && <>
-        <p className="lv-inc-detail">{i.type === 'climate' ? 'Humidity is rising near the Cana. How will you handle it?' : i.log[i.log.length - 1]?.text}</p>
-        {i.type === 'climate' && <aside className="lv-conservator"><strong>{studied ? 'Your conservation notes' : 'Conservation notes'}</strong><p>{studied ? 'Canvas moves as humidity changes. Keep the surrounding air stable; do not trap moisture against the paint.' : 'Inspect the artwork for a conservation clue.'}</p></aside>}
+        <p className="lv-inc-detail">{i.type === 'climate' ? 'How will you handle it?' : i.log[i.log.length - 1]?.text}</p>
+        {i.type === 'climate' && <aside className={`lv-conservator ${studied ? 'studied' : ''}`}><strong>{studied ? 'Your notes' : 'Tip'}</strong><p>{studied ? 'Canvas moves with humidity: keep the air stable and never trap moisture against the paint.' : 'Look closer at the Cana (E) for a conservation clue.'}</p></aside>}
         <div className="lv-options">{i.options.map(o => <button key={o} aria-label={i.type === 'climate' ? RESPONSES[o] : undefined} onClick={() => store.classify(i.id, o)}>{i.type === 'climate' ? choices[o] ?? RESPONSES[o] : RESPONSES[o]}</button>)}</div>
       </>}
       {i.stage === 'classified' && <div className="lv-row"><button className="lv-primary" onClick={() => store.dispatch(i.id)}>Dispatch nearest guard</button><small>or walk there yourself</small></div>}

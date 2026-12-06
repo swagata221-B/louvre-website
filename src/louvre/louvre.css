@@ -502,3 +502,93 @@ html, body, #root { height: 100dvh; overscroll-behavior: none; -webkit-tap-highl
   .lv-shell.touch .lv-tbtns .lv-tbtn.sm{width:44px;height:44px;font-size:.95rem!important}
   .lv-shell.touch .lv-radio-compact{bottom:12px;left:50%;transform:translateX(-50%);max-width:40vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+
+/* ── Bottom HUD (GTA-style): alerts and radio sit low and centred as
+   subtitles, so the middle and sides of the screen stay clear. ───────── */
+.lv-shell .lv-incidents:not(#x){top:auto;right:auto;left:50%;bottom:16px;transform:translateX(-50%);width:min(680px,calc(100vw - 520px));min-width:min(420px,92vw);max-height:42vh;display:flex;flex-direction:column-reverse;gap:.3rem;overflow:auto;z-index:12;align-items:stretch;scrollbar-width:thin}
+.lv-shell .lv-incidents:not(#x) .lv-alarm-toggle{position:static;align-self:center;padding:.22rem .7rem;font-size:.7rem;border-radius:999px;background:#0b101bcc;border:1px solid #d4b46e44;color:#e8c56a}
+.lv-shell .lv-incidents:not(#x) .lv-inc{background:linear-gradient(180deg,#0b101bd9,#0b101bf0);border:0;border-top:2px solid #d4b46e;border-radius:10px;padding:.5rem .8rem .6rem;box-shadow:0 8px 26px #0008}
+.lv-shell .lv-incidents:not(#x) .lv-inc header span{font-size:.86rem}
+.lv-shell .lv-incidents:not(#x) .lv-inc p{margin:.15rem 0 .35rem;font-size:.8rem;color:#e7e2d6;text-shadow:0 1px 2px #000}
+.lv-shell .lv-incidents:not(#x) .lv-inc-room{font-size:.7rem;color:#c9b07a;margin:.05rem 0 .2rem}
+.lv-shell .lv-incidents:not(#x) .lv-conservator{margin:.1rem 0 .4rem;padding:.3rem .55rem;font-size:.74rem}
+.lv-shell .lv-incidents:not(#x) .lv-conservator p{display:inline;margin:0 0 0 .35rem}
+.lv-shell .lv-incidents:not(#x) .lv-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem}
+.lv-shell .lv-incidents:not(#x) .lv-options button,.lv-shell .lv-incidents:not(#x) .lv-row button{font-size:.76rem;padding:.38rem .55rem;line-height:1.25;text-align:left}
+.lv-shell .lv-incidents:not(#x) .lv-queued-alert{align-self:center;font-size:.7rem;padding:.2rem .6rem;border-radius:999px}
+.lv-shell .lv-incidents:not(#x) .lv-calm{align-self:center;font-size:.72rem;padding:.2rem .7rem;border-radius:999px;background:#0b101bb3;color:#c9cfd4}
+/* Radio and story dialogue: subtitles along the bottom, not a box at the side. */
+.lv-shell .lv-dialogue:not(#x){top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:18px;width:min(720px,calc(100vw - 520px));min-width:min(420px,92vw);max-height:none;padding:.45rem .9rem .5rem;background:linear-gradient(180deg,#0000,#05080ecc 35%,#05080ee6);border:0;border-radius:10px;box-shadow:none;text-align:center}
+.lv-shell .lv-dialogue:not(#x) .lv-speaker{display:inline;margin-right:.45rem;font-size:.72rem;letter-spacing:.06em;color:#e8c56a}
+.lv-shell .lv-dialogue:not(#x) p{display:inline;font-size:.95rem;line-height:1.45;color:#f4efe3;text-shadow:0 1px 3px #000}
+.lv-shell .lv-dialogue:not(#x) small{display:block;margin-top:.15rem;font-size:.66rem;color:#a7afb5}
+/* When an alert card is showing, radio lines rise above it instead of covering it. */
+.lv-shell:has(.lv-incidents) .lv-dialogue:not(#x){bottom:calc(16px + min(42vh,var(--lv-alert-h,190px)) + 10px)}
+.lv-shell .lv-radio-compact:not(#x){left:50%;right:auto;transform:translateX(-50%);bottom:calc(16px + min(42vh,var(--lv-alert-h,190px)) + 8px);max-width:60vw;border-radius:999px;font-size:.74rem}
+@media (max-width:1100px){.lv-shell .lv-incidents:not(#x),.lv-shell .lv-dialogue:not(#x){width:min(560px,calc(100vw - 300px))}}
+/* Phones: between the move stick and the thumb buttons, smaller type. */
+.lv-shell.touch .lv-incidents:not(#x),.lv-shell.touch .lv-dialogue:not(#x){width:min(400px,calc(100vw - 420px));min-width:300px;bottom:8px}
+.lv-shell.touch .lv-incidents:not(#x){max-height:48vh}
+.lv-shell.touch .lv-incidents:not(#x) .lv-inc{padding:.35rem .55rem .45rem}
+.lv-shell.touch .lv-incidents:not(#x) .lv-inc p,.lv-shell.touch .lv-incidents:not(#x) .lv-conservator{font-size:.68rem}
+.lv-shell.touch .lv-incidents:not(#x) .lv-options button{font-size:.66rem;padding:.3rem .4rem}
+.lv-shell.touch .lv-dialogue:not(#x) p{font-size:.78rem}
+@media (max-height:500px){.lv-shell.touch .lv-minimap{left:auto;right:12px;top:58px;width:96px;height:96px}}
+.lv-shell .lv-incidents:not(#x) .lv-alarm-toggle{width:auto;max-width:none}
+.lv-shell.touch .lv-incidents:not(#x) .lv-inc-room{display:none}
+.lv-shell.touch .lv-incidents:not(#x) .lv-inc header span{font-size:.72rem}
+.lv-shell.touch .lv-incidents:not(#x) .lv-inc p{margin:.05rem 0 .2rem;line-height:1.3}
+.lv-shell.touch .lv-incidents:not(#x) .lv-conservator{padding:.2rem .4rem;margin:.05rem 0 .25rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-shell.touch .lv-incidents:not(#x) .lv-options{gap:.2rem}
+.lv-shell.touch .lv-incidents:not(#x) .lv-options button{line-height:1.15;padding:.26rem .4rem}
+.lv-shell.touch .lv-radio-compact:not(#x){bottom:calc(8px + min(48vh,var(--lv-alert-h,150px)) + 6px);font-size:.66rem;padding:.2rem .6rem}
+.lv-shell.touch:has(.lv-incidents) .lv-dialogue:not(#x){bottom:calc(8px + min(48vh,var(--lv-alert-h,150px)) + 8px)}
+.lv-shell.touch .lv-incidents:not(#x){max-height:64vh}
+.lv-shell.touch .lv-radio-compact:not(#x){bottom:calc(8px + min(64vh,var(--lv-alert-h,150px)) + 6px)}
+.lv-shell.touch:has(.lv-incidents) .lv-dialogue:not(#x){bottom:calc(8px + min(64vh,var(--lv-alert-h,150px)) + 8px)}
+
+/* Text only, like GTA: no panels behind mission text, alerts or dialogue.
+   A soft dark outline keeps the words readable over any part of the scene. */
+.lv-shell .lv-incidents:not(#x) .lv-inc,
+.lv-shell .lv-dialogue:not(#x),
+.lv-shell .lv-incidents:not(#x) .lv-alarm-toggle,
+.lv-shell .lv-incidents:not(#x) .lv-calm,
+.lv-shell .lv-incidents:not(#x) .lv-queued-alert,
+.lv-shell .lv-radio-compact:not(#x),
+.lv-shell .lv-incidents:not(#x) .lv-conservator{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+.lv-shell .lv-incidents:not(#x),.lv-shell .lv-dialogue:not(#x),.lv-shell .lv-radio-compact:not(#x){text-shadow:0 0 3px #000,0 1px 2px #000,0 0 10px #000c}
+.lv-shell .lv-incidents:not(#x) *,.lv-shell .lv-dialogue:not(#x) *{text-shadow:inherit}
+.lv-shell .lv-incidents:not(#x) .lv-inc{padding:.2rem 0 .3rem;text-align:center}
+.lv-shell .lv-incidents:not(#x) .lv-inc header{justify-content:center}
+.lv-shell .lv-incidents:not(#x) .lv-inc header span{flex:0 1 auto;color:#fff}
+.lv-shell .lv-incidents:not(#x) .lv-inc p{color:#fff}
+.lv-shell .lv-incidents:not(#x) .lv-conservator{padding:0!important;margin:.05rem 0 .35rem}
+/* Choices stay clickable: just text with a thin outline, no fill. */
+.lv-shell .lv-incidents:not(#x) .lv-options button,.lv-shell .lv-incidents:not(#x) .lv-row button{background:none!important;border:1px solid #ffffff40!important;color:#fff!important;text-align:center;border-radius:6px}
+.lv-shell .lv-incidents:not(#x) .lv-options button:hover,.lv-shell .lv-incidents:not(#x) .lv-row button:hover,.lv-shell .lv-incidents:not(#x) .lv-options button:focus-visible{border-color:#e8c56a!important;color:#ffe2a0!important}
+.lv-shell .lv-incidents:not(#x) .lv-row{justify-content:center}
+.lv-shell .lv-dialogue:not(#x) p{color:#fff}
+.lv-shell .lv-radio-compact:not(#x){color:#ffe2a0!important}
+/* Night Shift objective: words only, no purple card. */
+.lv-shell .lv-side.lv-story{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 10px #000c}
+.lv-shell .lv-incidents:not(#x) .lv-conservator strong{margin-right:.35rem}
+.lv-shell:not(.touch) .lv-incidents:not(#x) .lv-inc header span{font-size:.98rem}
+.lv-shell:not(.touch) .lv-incidents:not(#x) .lv-inc p{font-size:.9rem}
+.lv-shell:not(.touch) .lv-incidents:not(#x) .lv-options button{font-size:.84rem}
+/* GTA-style brevity: one objective line, a timer, the choices. */
+.lv-shell .lv-incidents:not(#x) .lv-inc header b,.lv-shell .lv-incidents:not(#x) .lv-inc-room{display:none}
+.lv-shell .lv-incidents:not(#x) .lv-inc header{gap:.6rem}
+.lv-shell .lv-incidents:not(#x) .lv-inc header em{color:#ffe2a0;font-weight:700}
+.lv-shell .lv-incidents:not(#x) .lv-conservator{font-size:.76rem;color:#d9d3c4}
+.lv-shell .lv-incidents:not(#x) .lv-conservator.studied strong{color:#9fe0a8}
+.lv-shell:not(.touch) .lv-incidents:not(#x) .lv-options{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lv-shell:not(.touch) .lv-incidents:not(#x) .lv-options button{font-size:.78rem;padding:.32rem .4rem}
+.lv-shell:not(.touch) .lv-incidents:not(#x){width:min(820px,calc(100vw - 480px))}
+/* Chase objective: plain words above the alerts. */
+.lv-pursuit{position:absolute;z-index:13;left:50%;transform:translateX(-50%);bottom:calc(16px + min(42vh,var(--lv-alert-h,40px)) + 42px);margin:0;white-space:nowrap;font-size:1.05rem;font-weight:700;color:#fff;letter-spacing:.01em;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 12px #000;pointer-events:none}
+.lv-pursuit b{color:#ffd21f}
+.lv-pursuit.close{color:#9fe0a8}
+.lv-pursuit.far{color:#ff8a7a}
+.lv-shell.touch .lv-pursuit{font-size:.82rem;bottom:calc(8px + min(64vh,var(--lv-alert-h,40px)) + 30px)}
+/* Nothing to report: say nothing, like GTA between missions. */
+.lv-shell .lv-incidents.quiet:not(#x) .lv-alarm-toggle,.lv-shell .lv-incidents.quiet:not(#x) .lv-calm{display:none}
