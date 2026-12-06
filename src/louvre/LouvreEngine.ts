@@ -10,7 +10,7 @@ import { clearCharacters, driveRig, loadCharacters, tickCharacters, type Charact
 import { GAIT_SPEED, Locomotion, angleDelta } from './locomotion';
 import { sfx } from './sound';
 import { COLLECTIONS, LEVELS, type Level } from './data';
-import { ROOM_BY_ID, STAIRS, findPath, roomAt, roomCentre, roomsOnLevel, stairsInRoom, walkable, type PathStep } from './layout';
+import { ROOM_BY_ID, STAIRS, findPath, neighbours, roomAt, roomCentre, roomsOnLevel, stairsInRoom, walkable, type PathStep } from './layout';
 import { THEMES } from './themes';
 import { buildLevel, setNightMaterials, setSkyMood, type Anchor, type LevelWorld } from './world';
 
@@ -48,6 +48,8 @@ export interface EngineCallbacks {
   onAutoWalkDone(): void;
   onLoading(text: string | null, progress: number): void;
   onCaught(by: 'watcher' | 'phantom'): void;
+  /** Day Shift chase: the accomplice bolts, is stopped, or gets away. */
+  onPursuit?(event: 'start' | 'distance' | 'caught' | 'escaped', id: string, distance: number): void;
   onLevelChanged(level: Level): void;
 }
 
@@ -110,7 +112,7 @@ export class LouvreEngine {
   private watchersOn = false;
   private phantom: { model: THREE.Group; level: Level; x: number; z: number; until: number } | null = null;
   private feedRoom: string | null = null;
-  private suspects = new Map<string, { group: THREE.Group; level: Level; room: string; x: number; z: number; tx: number; tz: number; wait: number; phase: number }>();
+  private suspects = new Map<string, { group: THREE.Group; level: Level; room: string; x: number; z: number; tx: number; tz: number; wait: number; phase: number; real: boolean; flee: PathStep[] | null; fleeT: number; ping: number; legs: number }>();
   private paused = false;
   private ready = false;
   private disposed = false;
@@ -431,6 +433,38 @@ export class LouvreEngine {
   }
 
   /** Thief sightings: look-alikes in several rooms, only the real one wears the yellow hat. */
+  /** A run of walkable steps toward a room a few doors away from the guard (stairs end the run). */
+  private fleeRoute(s: { room: string; level: Level; x: number; z: number }): PathStep[] {
+    const seen = new Map<string, number>([[s.room, 0]]); const queue = [s.room];
+    while (queue.length) {
+      const r = queue.shift()!; const d = seen.get(r)!;
+      if (d >= 4) continue;
+      for (const e of neighbours(r)) { const to = ROOM_BY_ID[e.to]; if (to && to.level === s.level && !seen.has(e.to)) { seen.set(e.to, d + 1); queue.push(e.to); } }
+    }
+    let best = s.room; let score = -Infinity;
+    for (const [r, d] of seen) {
+      if (d < 2) continue;
+      const [cx, cz] = roomCentre(ROOM_BY_ID[r]);
+      const sc = Math.hypot(cx - this.pos.x, cz - this.pos.z) + d * 4 + Math.random() * 6;
+      if (sc > score) { score = sc; best = r; }
+    }
+    const path = best === s.room ? [] : findPath(s.room, best) ?? [];
+    const cut = path.findIndex(p => p.kind !== 'walk');
+    const run = cut === -1 ? path : path.slice(0, cut);
+    if (run.length) return run;
+    // No door on this level to run through: dodge to the far side of the room instead.
+    const [x0, x1, z0, z1] = ROOM_BY_ID[s.room].rect;
+    let bx = s.x; let bz = s.z; let far = -1;
+    for (let i = 0; i < 24; i += 1) {
+      const x = x0 + 1 + Math.random() * (x1 - x0 - 2); const z = z0 + 1 + Math.random() * (z1 - z0 - 2);
+      // Prefer spots on the far side, so he never runs back past the guard.
+      const away = (x - s.x) * (s.x - this.pos.x) + (z - s.z) * (s.z - this.pos.z);
+      const d = Math.hypot(x - this.pos.x, z - this.pos.z) + (away > 0 ? 8 : -8);
+      if (d > far && walkable(s.level, x, z, 0.5)) { far = d; bx = x; bz = z; }
+    }
+    return [{ kind: 'walk', level: s.level, x: bx, z: bz, room: s.room }];
+  }
+
   setSuspects(list: Array<{ id: string; room: string; real: boolean }>) {
     const ids = new Set(list.map(s => s.id));
     for (const [id, s] of this.suspects) if (!ids.has(id)) { this.scene.remove(s.group); this.suspects.delete(id); }
@@ -449,7 +483,7 @@ export class LouvreEngine {
       group.position.set(fx, 0, fz);
       this.scene.add(group);
       group.visible = room.level === this.visibleLevel;
-      this.suspects.set(item.id, { group, level: room.level, room: item.room, x: fx, z: fz, tx: fx, tz: fz, wait: 2, phase: 0 });
+      this.suspects.set(item.id, { group, level: room.level, room: item.room, x: fx, z: fz, tx: fx, tz: fz, wait: 2, phase: 0, real: item.real, flee: null, fleeT: 0, ping: 0, legs: 0 });
     }
   }
 
@@ -763,7 +797,31 @@ export class LouvreEngine {
       s.mesh.position.y = 1.3 + Math.sin(this.time * 2) * 0.12;
     }
 
-    for (const s of this.suspects.values()) {
+    for (const [id, s] of this.suspects) {
+      // The real accomplice runs when the guard gets close: a chase, not a fight.
+      const gap = s.level === this.level ? Math.hypot(s.x - this.pos.x, s.z - this.pos.z) : Infinity;
+      if (this.mode === 'security' && s.real && !s.flee && gap < 8) {
+        s.flee = this.fleeRoute(s); s.fleeT = 0; s.legs = 0; s.wait = 0;
+        this.callbacks.onPursuit?.('start', id, gap);
+      }
+      if (s.flee) {
+        s.fleeT += dt; s.ping -= dt;
+        if (gap < 1.3) { this.callbacks.onPursuit?.('caught', id, gap); s.flee = null; continue; }
+        if (gap > 34 || s.fleeT > 35) { this.callbacks.onPursuit?.('escaped', id, gap); s.flee = null; s.wait = 9999; s.group.visible = false; continue; }
+        if (s.ping <= 0) { s.ping = 0.25; this.callbacks.onPursuit?.('distance', id, gap); }
+        if (!s.flee.length) { s.flee = this.fleeRoute(s); s.legs += 1; }
+        const step = s.flee[0];
+        // A burst at the start, then just under the guard's sprint (7.4 m/s): you only close the gap by sprinting and cutting corners.
+        const speed = s.fleeT < 0.8 ? 7.8 : gap < 3 ? 7.0 : 6.4;
+        if (step && step.kind === 'walk') {
+          const res = this.stepTowards(s, step.x, step.z, dt * speed);
+          if (Math.hypot(res.dx, res.dz) > 0.01) s.group.rotation.y = Math.atan2(res.dx, res.dz);
+          if (res.arrived) { s.room = step.room; s.flee.shift(); }
+        } else s.flee.shift();
+        if (driveRig(s.group, dt, { speed, sprint: 1 }) === null) { s.phase += dt * 12; animatePerson(s.group, s.phase, 1.3); }
+        s.group.position.set(s.x, 0, s.z);
+        continue;
+      }
       if (s.wait > 0) { s.wait -= dt; if (driveRig(s.group, dt, { speed: 0 }) === null) animatePerson(s.group, 0, 0); }
       else {
         const res = this.stepTowards(s, s.tx, s.tz, dt * 0.9);

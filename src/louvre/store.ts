@@ -94,6 +94,8 @@ interface LouvreState {
   // story
   story: Story | null;
   caughtFlash: number;
+  /** Day Shift chase in progress: which accomplice and how far ahead. */
+  pursuit: { id: string; distance: number } | null;
   // cinematic opening + Living Masterpieces
   intro: boolean;
   introScene: string;
@@ -114,6 +116,7 @@ interface LouvreState {
   onGuardArrived(id: string, room: string): void;
   onAutoWalkDone(): void;
   onCaught(by: 'watcher' | 'phantom'): void;
+  onPursuit(event: 'start' | 'distance' | 'caught' | 'escaped', id: string, distance: number): void;
   tick(dt: number): void;
   toast(text: string, tone?: Toast['tone']): void;
   setPanel(panel: LouvrePanel): void;
@@ -168,7 +171,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
   mode: 'tour', quality: 'medium', engine: null, loading: { text: 'Opening the museum…', progress: 0 }, player: null,
   panel: null, card: null, feedRoom: null, toasts: [], dialogue: [], time: 0, visited: [], stamps: [], tourIndex: 0, tourWalking: false,
   score: 0, streak: 0, bestStreak: 0, incidents: [], guards: [], guardPos: {}, selected: null, offline: [], nextSpawn: 8, serial: 1,
-  heist: null, powerCutUntil: 0, shiftOver: false, story: null, caughtFlash: 0, waypoint: null, gps: null, tourAuto: false, tourVoice: false, tourFilter: 'all',
+  heist: null, powerCutUntil: 0, shiftOver: false, story: null, caughtFlash: 0, pursuit: null, waypoint: null, gps: null, tourAuto: false, tourVoice: false, tourFilter: 'all',
   intro: false, introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null,
 
   start(mode, quality, intro = false) {
@@ -177,7 +180,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
       mode, quality, engine: null, loading: { text: 'Opening the museum…', progress: 0 }, player: null, panel: null, card: null,
       feedRoom: null, toasts: [], dialogue: mode === 'story' ? [...PROLOGUE] : [], time: 0, visited: [], stamps: [], tourIndex: 0,
       tourWalking: false, score: 0, streak: 0, bestStreak: 0, incidents: [], guards: mode === 'security' ? createGuards() : [], guardPos: {},
-      selected: null, offline: [], nextSpawn: 10, serial: 1, powerCutUntil: 0, shiftOver: false, caughtFlash: 0, waypoint: null, gps: null,
+      selected: null, offline: [], nextSpawn: 10, serial: 1, powerCutUntil: 0, shiftOver: false, caughtFlash: 0, pursuit: null, waypoint: null, gps: null,
       intro: intro && mode === 'security', introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null,
       heist: mode === 'security' ? { target, revealed: 0, suspects: [], sightingUntil: 0, nextSighting: 55, caught: 0, outcome: 'pending', traitor: null, traitorRevealed: false } : null,
       story: mode === 'story' ? { step: 0, stepStartedAt: 0, minutes: NIGHT_START_MIN, hits: 0, hints: 0, hintShown: false, watchers: false, camerasDead: false, finaleDeadline: null, ending: null, badChoice: null, letters: [], cryptexSolved: false, uv: false } : null,
@@ -241,7 +244,8 @@ export const useLouvre = create<LouvreState>((set, get) => ({
       // Catch a suspect in person.
       const heist = get().heist;
       const hit = heist?.suspects.find(s => s.room === snapshot.room);
-      if (heist && hit) resolveSuspect(hit.real, 'chief');
+      // Look-alikes are questioned on the spot; the real accomplice runs when you get close (see onPursuit).
+      if (heist && hit && !hit.real) resolveSuspect(false, 'chief');
     }
   },
 
@@ -275,6 +279,27 @@ export const useLouvre = create<LouvreState>((set, get) => ({
   onAutoWalkDone() {
     set({ tourWalking: false });
     if (get().waypoint) arrive();
+  },
+
+  onPursuit(event, id, distance) {
+    const state = get();
+    if (state.mode !== 'security') return;
+    if (event === 'start') {
+      set({ pursuit: { id, distance } });
+      sfx.alarm();
+    } else if (event === 'distance') {
+      if (state.pursuit?.id === id) set({ pursuit: { id, distance } });
+    } else if (event === 'caught') {
+      set({ pursuit: null, score: state.score + 200 });
+      state.toast('Stopped after a chase. +200 pursuit bonus.', 'good');
+      resolveSuspect(true, 'chief');
+    } else {
+      const h = state.heist;
+      set({ pursuit: null });
+      if (h) { state.engine?.setSuspects([]); set({ heist: { ...h, suspects: [], sightingUntil: 0, nextSighting: now() + 30 } }); }
+      state.toast('He got away. Watch the cameras for the next sighting.', 'bad');
+      sfx.error();
+    }
   },
 
   onCaught(by) {
