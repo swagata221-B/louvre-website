@@ -56,11 +56,14 @@ export function ForensicPanel() {
   const open = useDaily(s => s.open);
   const verdicts = useDaily(s => s.verdicts);
   const solvedAt = useDaily(s => s.solvedAt);
-  const hints = useDaily(s => s.hints);
+  const scanned = useDaily(s => s.scanned);
+  const [compare,setCompare]=useState(false);
+  const [split,setSplit]=useState(50);
+  const comparisonRef=useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const [marks, setMarks] = useState<Array<{ x: number; y: number; ok: boolean }>>([]);
-  const [hinted, setHinted] = useState(false);
+  const hinted = open!==null && scanned.includes(open);
   const catRef = useRef<HTMLDivElement>(null);
   const wallRef = useRef<HTMLDivElement>(null);
   const wallCanvas = useRef<HTMLCanvasElement | null>(null);
@@ -69,7 +72,7 @@ export function ForensicPanel() {
   useEffect(() => {
     if (!kase || open === null || !suspect) return;
     let cancelled = false;
-    setReady(false); setMarks([]); setHinted(false); setError('');
+    setReady(false); setMarks([]); setCompare(false);setSplit(50);setError('');
     loadImage(`/artwork/collection/${suspect.ark}.jpg`).then(img => {
       if (cancelled) return;
       const { catalogue, wall } = makePair(img, open === kase.forged ? kase.flaw : null);
@@ -77,6 +80,7 @@ export function ForensicPanel() {
       catRef.current?.replaceChildren(catalogue);
       wallRef.current?.replaceChildren(wall);
       wallCanvas.current = wall;
+      useDaily.getState().recordExamination(open);
       setReady(true);
     }).catch(() => setError('The photograph could not be loaded.'));
     return () => { cancelled = true; };
@@ -96,6 +100,7 @@ export function ForensicPanel() {
     store.tap(open, hit);
   };
   const flaw = kase.flaw;
+  const showComparison=()=>{setCompare(true);};
   return (
     <section className="lv-panel lv-forensic">
       <button className="lv-x" aria-label="Close" onClick={() => store.close()}>✕</button>
@@ -116,16 +121,23 @@ export function ForensicPanel() {
           </div>
         </figure>
       </div>
+      {ready && <div className="lv-row lv-forensic-tools"><button aria-pressed={compare} onClick={()=>compare?setCompare(false):showComparison()}>{compare?'Close overlay comparison':'Compare by overlay'}</button><small>Match the details, not just the gallery lighting.</small></div>}
+      {ready && compare && <div className="lv-fx-compare"><OverlayComparison catalogue={catRef.current?.querySelector('canvas')??null} wall={wallCanvas.current} split={split} holder={comparisonRef}/><label>Catalogue / wall comparison<input type="range" min={0} max={100} value={split} onChange={e=>setSplit(Number(e.target.value))}/></label><small>Use the wall photograph above to mark the suspicious detail.</small></div>}
       {error && <p className="lv-hint">{error}</p>}
-      {!ready && !error && <p className="lv-hint">Developing the photographs…</p>}
+      {!ready && !error && <p className="lv-hint">Loading photographs…</p>}
       <div className="lv-row">
         {!decided && <button className="lv-primary" disabled={!ready} onClick={() => store.markGenuine(open)}>✔ It’s genuine</button>}
-        {!decided && <button disabled={!ready || hinted} onClick={() => { setHinted(true); store.useHint(); }}>🟣 UV scan ({hints ? 'used' : 'costs 1'})</button>}
+        {!decided && <button disabled={!ready || hinted} onClick={() => store.useHint()}>UV scan ({hinted ? 'used' : 'costs 1'})</button>}
         <button onClick={() => store.close()}>{decided ? 'Close' : 'Back to the gallery'}</button>
       </div>
       <p className="lv-hint">Look for a flipped detail, a wrong colour, a smudge, a duplicated detail or a dark patch.</p>
     </section>
   );
+}
+
+function OverlayComparison({catalogue,wall,split,holder}:{catalogue:HTMLCanvasElement|null;wall:HTMLCanvasElement|null;split:number;holder:React.RefObject<HTMLDivElement|null>}){
+  useEffect(()=>{const el=holder.current;if(!el||!catalogue||!wall)return;const copy=(src:HTMLCanvasElement)=>{const c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d')?.drawImage(src,0,0);return c;};el.replaceChildren(copy(catalogue),copy(wall));return()=>el.replaceChildren();},[catalogue,wall,holder]);
+  return <div className="lv-fx-overlay-compare" ref={holder} style={{['--split' as string]:split+'%'}}/>;
 }
 
 export function DailyResultPanel() {
@@ -134,6 +146,8 @@ export function DailyResultPanel() {
   const verdicts = useDaily(s => s.verdicts);
   const history = useDaily(s => s.history);
   const already = useDaily(s => s.alreadySolved);
+  const examined=useDaily(s=>s.examined);
+  const scanned=useDaily(s=>s.scanned);
   const [copied, setCopied] = useState(false);
   const [left, setLeft] = useState(msToNextCase());
   useEffect(() => { const id = setInterval(() => setLeft(msToNextCase()), 1000); return () => clearInterval(id); }, []);
@@ -157,6 +171,7 @@ export function DailyResultPanel() {
         {!kase.practice && <div><span>Streak</span><strong>🔥 {history.streak}</strong></div>}
         {!kase.practice && <div><span>Best</span><strong>{history.best}</strong></div>}
       </div>
+      {!already && <div className="lv-note"><strong>Case evidence</strong><p>{examined.length} of 3 paintings examined · {scanned.length} UV scans</p><p>Discrepancy identified: {DETECTIVE_NOTES[kase.flaw.kind].title}. This is a simulated comparison, not proof of authenticity in a real museum.</p></div>}
       {!kase.practice && <pre className="lv-share">{text}</pre>}
       <div className="lv-note"><strong>🔬 How real experts catch this: {DETECTIVE_NOTES[kase.flaw.kind].title}</strong><p>{DETECTIVE_NOTES[kase.flaw.kind].text}</p></div>
       <p className="lv-hint">Next case in {h}h {String(m).padStart(2, '0')}m {String(s).padStart(2, '0')}s</p>

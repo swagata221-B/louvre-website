@@ -13,6 +13,9 @@ interface DailyState {
   verdicts: Verdict[];
   mistakes: number;
   hints: number;
+  examined: number[];
+  scanned: number[];
+  recordExamination(index: number): void;
   startedAt: number;
   solvedAt: number | null;
   open: number | null;
@@ -35,7 +38,7 @@ export const requestPractice = (on: boolean) => { try { sessionStorage.setItem(P
 const wantsPractice = () => { try { return sessionStorage.getItem(PRACTICE_FLAG) === '1'; } catch { return false; } };
 
 export const useDaily = create<DailyState>((set, get) => ({
-  kase: null, verdicts: [null, null, null], mistakes: 0, hints: 0, startedAt: 0, solvedAt: null, open: null, result: null,
+  kase: null, verdicts: [null, null, null], mistakes: 0, hints: 0, examined: [], scanned: [], startedAt: 0, solvedAt: null, open: null, result: null,
   history: loadHistory(), alreadySolved: false,
 
   begin(engine, practice) {
@@ -44,7 +47,7 @@ export const useDaily = create<DailyState>((set, get) => ({
     const key = practice ? `${today}-${Math.floor(Math.random() * 1e6)}` : today;
     const kase = buildCase(COLLECTION, key, practice);
     const done = !practice ? history.results[today] ?? null : null;
-    set({ kase, verdicts: [null, null, null], mistakes: 0, hints: 0, startedAt: useLouvre.getState().time, solvedAt: null, open: null, result: done, history, alreadySolved: !!done });
+    set({ kase, verdicts: [null, null, null], mistakes: 0, hints: 0, examined: [], scanned: [], startedAt: useLouvre.getState().time, solvedAt: null, open: null, result: done, history, alreadySolved: !!done });
     // Start in a gallery next to the first suspect so the case takes minutes, not a marathon.
     const first = kase.suspects[0].room;
     const near = neighbours(first).map(e => e.to).find(id => ROOM_BY_ID[id]?.level === ROOM_BY_ID[first].level) ?? first;
@@ -74,13 +77,15 @@ export const useDaily = create<DailyState>((set, get) => ({
     else louvre.setWaypoint(s.room);
   },
 
-  openSuspect(index) { set({ open: index }); useLouvre.getState().setPanel('forensic'); sfx.chime(); },
+  openSuspect(index) { const state=get();if(!state.kase?.suspects[index]||state.solvedAt!==null||state.alreadySolved)return;set({ open: index }); useLouvre.getState().setPanel('forensic'); sfx.chime(); },
+  recordExamination(index) {const state=get();if(state.open!==index||!state.kase?.suspects[index]||state.solvedAt!==null||state.examined.includes(index))return;set({examined:[...state.examined,index]});},
   close() { set({ open: null }); useLouvre.getState().setPanel(null); },
 
   markGenuine(index) {
     const { kase, verdicts, mistakes } = get();
-    if (!kase) return;
+    if (!kase || get().open!==index || get().solvedAt!==null || get().alreadySolved || !kase.suspects[index] || verdicts[index]==='genuine' || verdicts[index]==='forgery') return;
     const louvre = useLouvre.getState();
+    get().recordExamination(index);
     if (index === kase.forged) {
       set({ mistakes: mistakes + 1, verdicts: verdicts.map((v, i) => (i === index ? 'wrong' : v)) });
       sfx.error(); buzz([30, 40, 30]);
@@ -97,8 +102,9 @@ export const useDaily = create<DailyState>((set, get) => ({
 
   tap(index, hit) {
     const { kase, verdicts, mistakes, history } = get();
-    if (!kase) return;
+    if (!kase || get().open!==index || get().solvedAt!==null || get().alreadySolved || !kase.suspects[index] || verdicts[index]==='genuine' || verdicts[index]==='forgery') return;
     const louvre = useLouvre.getState();
+    get().recordExamination(index);
     if (hit && index === kase.forged) {
       const seconds = Math.round(louvre.time - get().startedAt);
       const rec: DailyRecord = { stars: starsFor(seconds, mistakes + get().hints), seconds, mistakes: mistakes + get().hints };
@@ -106,7 +112,7 @@ export const useDaily = create<DailyState>((set, get) => ({
       set({ verdicts: verdicts.map((v, i) => (i === index ? 'forgery' : v)), solvedAt: louvre.time, result: rec, history: nextHistory });
       louvre.clearWaypoint();
       sfx.success(); buzz([20, 60, 20, 60, 80]);
-      setTimeout(() => { set({ open: null }); louvre.setPanel('daily-result'); }, 1600);
+      setTimeout(() => { if(get().kase!==kase||get().result!==rec||useLouvre.getState().mode!=='daily')return;set({ open: null }); useLouvre.getState().setPanel('daily-result'); }, 1100);
       return;
     }
     set({ mistakes: mistakes + 1 });
@@ -115,7 +121,8 @@ export const useDaily = create<DailyState>((set, get) => ({
   },
 
   useHint() {
-    set({ hints: get().hints + 1 });
+    const state=get();const index=state.open;if(index===null||state.solvedAt!==null||state.alreadySolved||state.scanned.includes(index)||state.verdicts[index]==='genuine'||state.verdicts[index]==='forgery')return;
+    set({ hints: state.hints + 1, scanned:[...state.scanned,index] });
     useLouvre.getState().toast('UV scan: the glowing area holds the answer if this is the fake. (+1 mistake)', 'info');
   },
 
