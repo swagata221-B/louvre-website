@@ -1,3 +1,4 @@
+import { RECOVERY_OPTIONS } from './mystery';
 import { CLIMATE_EVIDENCE, evidenceComplete } from './investigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGameStore } from '../app/store';
@@ -310,7 +311,7 @@ function Pursuit() {
   const pursuit = useLouvre(s => s.pursuit);
   if (!pursuit) return null;
   const d = Math.round(pursuit.distance);
-  return <p className={`lv-pursuit ${d < 4 ? 'close' : d > 22 ? 'far' : ''}`} role="status">Stop the man in the <b>yellow hat</b> · {d} m{d > 22 ? ' — he’s getting away' : ''}</p>;
+  return <div className={`lv-pursuit ${d < 4 ? 'close' : d > 22 ? 'far' : ''}`} role="status"><span>Stop the man in the <b>yellow hat</b> · {d} m</span><span className="lv-chase-track" aria-hidden="true"><i style={{width:Math.max(0,Math.min(100,(34-d)/34*100))+'%'}}/></span><small>{d<4?'Almost there':d>22?'He’s getting away':'Keep him in sight · sprint to close the gap'}</small></div>;
 }
 
 function Dialogue() {
@@ -390,6 +391,12 @@ function SecurityHud() {
   const heist = useLouvre(s => s.heist);
   const time = useLouvre(s => s.time);
   const [caseOpen, setCaseOpen] = useState(false);
+  const recovery=useLouvre(s=>s.recovery);
+  const notes=useLouvre(s=>s.caseNotes);
+  const playerRoom=useLouvre(s=>s.player?.room);
+  const store=useLouvre.getState();
+  const [notesOpen,setNotesOpen]=useState(false);
+  useEffect(()=>{if(recovery==='investigating')setCaseOpen(true);},[recovery]);
   const [alarmsOpen, setAlarmsOpen] = useState(true);
   // Let radio subtitles sit just above the bottom alert card, whatever its height.
   const alertRef = useRef<HTMLDivElement>(null);
@@ -405,7 +412,7 @@ function SecurityHud() {
   return (
     <>
       <aside className={`lv-side lv-heist ${caseOpen ? 'case-open' : 'case-closed'}`}>
-        <button className="lv-case-toggle" aria-expanded={caseOpen} onClick={() => setCaseOpen(v => !v)}>Case file · {heist?.caught ?? 0}/3 {heist?.suspects.length ? ' · New sighting' : ''} {caseOpen ? '−' : '+'}</button>
+        <button className="lv-case-toggle" aria-expanded={caseOpen} onClick={() => setCaseOpen(v => !v)}>Case file · {heist?.caught ?? 0}/3 {recovery==='investigating'?' · Recovery lead':recovery==='recovered'?' · Recovered':heist?.suspects.length ? ' · New sighting' : ''} {caseOpen ? '−' : '+'}</button>
         {caseOpen && <div className="lv-case-body">
         <p className="lv-kicker">Le Caméléon</p>
         <div className="lv-heist-grid">
@@ -425,6 +432,10 @@ function SecurityHud() {
             ))}
           </div>
         )}
+        {heist?.suspects.length ? <div className="lv-case-witnesses"><small>Call gallery staff for a description before sending a guard.</small>{heist.suspects.map(s=><button key={s.id} disabled={notes.some(n=>n.id===s.id+'-witness')} onClick={()=>store.recordSuspectEvidence(s.id,'witness')}>Ask staff · {roomTitle(s.room)}</button>)}</div>:null}
+        {heist && recovery==='investigating' && <div className="lv-recovery"><strong>Missing masterpiece</strong><p>Visit {roomTitle(heist.target)} and examine the recovery leads.</p>{playerRoom!==heist.target?<button onClick={()=>store.setWaypoint(heist.target)}>Guide me to the gallery</button>:<><button disabled={notes.some(n=>n.id==='recovery-label')} onClick={()=>store.collectRecoveryEvidence('label')}>Examine the display label</button><button disabled={notes.some(n=>n.id==='recovery-witness')} onClick={()=>store.collectRecoveryEvidence('witness')}>Question the attendant</button>{notes.filter(n=>n.kind==='recovery').map(n=><p key={n.id}>{n.text}</p>)}{notes.some(n=>n.id==='recovery-label')&&notes.some(n=>n.id==='recovery-witness')&&RECOVERY_OPTIONS.map(o=><button key={o.id} onClick={()=>store.chooseRecovery(o.id)}>{o.label}</button>)}</>}</div>}
+        {recovery==='recovered'&&<p className="lv-good">Object recovered. Finish your shift.</p>}
+        {!!notes.length&&<><button className="lv-case-notes-toggle" aria-expanded={notesOpen} onClick={()=>setNotesOpen(v=>!v)}>Evidence log · {notes.length} {notesOpen?'−':'+'}</button>{notesOpen&&<ol className="lv-case-notes">{notes.slice().reverse().map(n=><li key={n.id}>{n.text}</li>)}</ol>}</>}
         <p className="lv-hint">Tab console · M map · walk into an alarm room to handle it yourself</p>
         </div>}
       </aside>
@@ -489,6 +500,9 @@ function FeedOverlay() {
   const room = useLouvre(s => s.feedRoom)!;
   const incidents = useLouvre(s => s.incidents);
   const pending = incidents.find(i => i.room === room && i.stage === 'alarm');
+  const suspects=useLouvre(s=>s.heist?.suspects);
+  const notes=useLouvre(s=>s.caseNotes);
+  const suspect=suspects?.find(s=>s.room===room);
   const time = useLouvre(s => s.time);
   const r = ROOM_BY_ID[room];
   return (
@@ -497,6 +511,7 @@ function FeedOverlay() {
       <div className="lv-feed-top"><span className="rec">● REC</span><span>CAM-{r.number ?? r.id.toUpperCase()} · {r.name}</span><span>{clockLabel(9 * 60 + 30 + time / 60 * 10)}</span></div>
       <div className="lv-feed-actions">
         {pending && <button className="lv-primary" onClick={() => useLouvre.getState().confirmOnFeed(pending.id)}>Confirm alarm on camera</button>}
+        {suspect&&<button disabled={notes.some(n=>n.id===suspect.id+'-camera')} onClick={()=>useLouvre.getState().recordSuspectEvidence(suspect.id,'camera')}>{notes.some(n=>n.id===suspect.id+'-camera')?'Camera observation saved':'Record camera observation'}</button>}
         <button onClick={() => useLouvre.getState().sendGuardTo(room)}>Send nearest guard here</button>
         <button onClick={() => useLouvre.getState().viewFeed(null)}>Close feed</button>
       </div>
@@ -918,12 +933,14 @@ function ReportPanel() {
   const serial = useLouvre(s => s.serial);
   const exit = useGameStore(s => s.exitLouvre);
   const cana = useHeritage(s => s.artworks.cana.condition);
+  const recovery=useLouvre(s=>s.recovery);
+  const caseNotes=useLouvre(s=>s.caseNotes);
   if (mode === 'security') {
     const r = securityRating();
     return (
       <section className="lv-panel lv-report">
         <p className="lv-kicker">Shift report · Operation Chameleon</p>
-        <h2>{r.title}</h2>
+        <div className="lv-case-finale" role="status"><span>{heist?.outcome==='stopped'?'Case closed':recovery==='recovered'?'Masterpiece recovered':'Case unresolved'}</span><h2>{r.title}</h2></div>
         <p className="lv-stars">{'★'.repeat(r.stars)}{'☆'.repeat(5 - r.stars)}</p>
         <div className="lv-report-grid">
           <div><span>Score</span><strong>{score.toLocaleString()}</strong></div>
@@ -931,6 +948,7 @@ function ReportPanel() {
           <div><span>Best streak</span><strong>{bestStreak}</strong></div>
           <div><span>Le Caméléon</span><strong className={heist?.outcome === 'stopped' ? 'lv-good' : 'lv-bad'}>{heist?.outcome === 'stopped' ? 'Arrested' : 'Escaped'}</strong></div>
           <div><span>The Cana (simulated)</span><strong>{cana}/100</strong></div>
+          <div><span>Evidence recorded</span><strong>{caseNotes.length}</strong></div><div><span>Recovery</span><strong>{recovery==='recovered'?'Recovered':heist?.outcome==='stopped'?'Not needed':'Unresolved'}</strong></div>
         </div>
         <div className="lv-row"><button className="lv-primary" onClick={() => useGameStore.getState().restartLouvre()}>Play again</button><button onClick={() => useLouvre.getState().setPanel('heritage')}>Heritage report</button><button onClick={exit}>Main menu</button></div>
       </section>

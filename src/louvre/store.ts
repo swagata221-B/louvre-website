@@ -1,3 +1,4 @@
+import { appendNote, suspectStatement, cameraStatement, canRecover, type CaseNote, type RecoveryState } from './mystery';
 import { CLIMATE_EVIDENCE, addEvidence, evidenceComplete, type EvidenceId } from './investigation';
 import { create } from 'zustand';
 import { GUIDED_TOUR, HIGHLIGHT_BY_ID, HIGHLIGHTS, type Highlight, type Level } from './data';
@@ -105,6 +106,12 @@ interface LouvreState {
   guardianChosen: boolean;
   firstIncident: string | null;
   climateEvidence: EvidenceId[];
+  caseNotes: CaseNote[];
+  recovery: RecoveryState;
+  recoveryWrong: number;
+  recordSuspectEvidence(id:string,kind:'witness'|'camera'):void;
+  collectRecoveryEvidence(kind:'label'|'witness'):void;
+  chooseRecovery(choice:string):void;
   collectClimateEvidence(id: string, evidence: EvidenceId): void;
 
   start(mode: EngineMode, quality: Quality, intro?: boolean): void;
@@ -175,7 +182,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
   panel: null, card: null, feedRoom: null, toasts: [], dialogue: [], time: 0, visited: [], stamps: [], tourIndex: 0, tourWalking: false,
   score: 0, streak: 0, bestStreak: 0, incidents: [], guards: [], guardPos: {}, selected: null, offline: [], nextSpawn: 8, serial: 1,
   heist: null, powerCutUntil: 0, shiftOver: false, story: null, caughtFlash: 0, pursuit: null, waypoint: null, gps: null, tourAuto: false, tourVoice: false, tourFilter: 'all',
-  intro: false, introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, climateEvidence: [],
+  intro: false, introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, climateEvidence: [], caseNotes: [], recovery:'inactive', recoveryWrong:0,
 
   start(mode, quality, intro = false) {
     const target = ['345', '703', '635', '705', '403', '338', '227', '801', '700'][Math.floor(random() * 9)];
@@ -184,7 +191,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
       feedRoom: null, toasts: [], dialogue: mode === 'story' ? [...PROLOGUE] : [], time: 0, visited: [], stamps: [], tourIndex: 0,
       tourWalking: false, score: 0, streak: 0, bestStreak: 0, incidents: [], guards: mode === 'security' ? createGuards() : [], guardPos: {},
       selected: null, offline: [], nextSpawn: 10, serial: 1, powerCutUntil: 0, shiftOver: false, caughtFlash: 0, pursuit: null, waypoint: null, gps: null,
-      intro: intro && mode === 'security', introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, climateEvidence: [],
+      intro: intro && mode === 'security', introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, climateEvidence: [], caseNotes: [], recovery:'inactive', recoveryWrong:0,
       heist: mode === 'security' ? { target, revealed: 0, suspects: [], sightingUntil: 0, nextSighting: 55, caught: 0, outcome: 'pending', traitor: null, traitorRevealed: false } : null,
       story: mode === 'story' ? { step: 0, stepStartedAt: 0, minutes: NIGHT_START_MIN, hits: 0, hints: 0, hintShown: false, watchers: false, camerasDead: false, finaleDeadline: null, ending: null, badChoice: null, letters: [], cryptexSolved: false, uv: false } : null,
     });
@@ -286,7 +293,8 @@ export const useLouvre = create<LouvreState>((set, get) => ({
 
   onPursuit(event, id, distance) {
     const state = get();
-    if (state.mode !== 'security') return;
+    if (state.mode !== 'security' || state.heist?.outcome!=='pending' || !state.heist.suspects.some(s=>s.id===id&&s.real)) return;
+    if(event!=='start'&&state.pursuit?.id!==id)return;
     if (event === 'start') {
       set({ pursuit: { id, distance } });
       sfx.alarm();
@@ -419,6 +427,24 @@ export const useLouvre = create<LouvreState>((set, get) => ({
     if (before?.stage === 'alarm' && after?.stage === 'verified') { sfx.chime(); get().toast(after.decoy ? 'Nothing on camera… suspicious.' : 'Alarm confirmed on CCTV.', after.decoy ? 'mystic' : 'good'); }
   },
 
+  recordSuspectEvidence(id,kind) {
+    const state=get();const suspect=state.heist?.suspects.find(s=>s.id===id);
+    if(state.mode!=='security'||state.heist?.outcome!=='pending'||!suspect)return;
+    if(kind==='camera'&&state.feedRoom!==suspect.room)return;
+    const key=id+'-'+kind;if(state.caseNotes.some(n=>n.id===key))return;
+    set({caseNotes:appendNote(state.caseNotes,{id:key,kind,text:roomLabel(suspect.room)+': '+(kind==='witness'?suspectStatement(suspect):cameraStatement(suspect))})});sfx.chime();
+  },
+  collectRecoveryEvidence(kind) {
+    const state=get();const h=state.heist;if(state.mode!=='security'||state.recovery!=='investigating'||!h||state.player?.room!==h.target)return;
+    const id='recovery-'+kind;if(state.caseNotes.some(n=>n.id===id))return;
+    const text=kind==='label'?'The display label is still here. A fictional movement slip mentions a temporary holding area.':'The attendant saw a wrapped object taken toward the staff holding area, not the public exit.';
+    set({caseNotes:appendNote(state.caseNotes,{id,kind:'recovery',text})});sfx.chime();
+  },
+  chooseRecovery(choice) {
+    const state=get();const h=state.heist;if(state.mode!=='security'||state.recovery!=='investigating'||!h||state.player?.room!==h.target||!state.caseNotes.some(n=>n.id==='recovery-label')||!state.caseNotes.some(n=>n.id==='recovery-witness'))return;
+    if(!canRecover(h.target,state.player?.room,state.caseNotes,choice)){set({recoveryWrong:state.recoveryWrong+1});state.toast('That lead does not match the evidence. Read the notes again.','bad');return;}
+    set({recovery:'recovered',score:state.score+500,caseNotes:appendNote(state.caseNotes,{id:'recovery-result',kind:'recovery',text:'Staff located the missing object in the holding area and secured it.'})});state.toast('Missing masterpiece recovered · +500 points','good');sfx.success();state.clearWaypoint();
+  },
   collectClimateEvidence(id, evidence) {
     const state=get(); const incident=state.incidents.find(i=>i.id===id);
     if(state.mode!=='security'||id!==state.firstIncident||incident?.type!=='climate'||incident.stage!=='verified'||!CLIMATE_EVIDENCE.some(e=>e.id===evidence)||state.climateEvidence.includes(evidence))return;
@@ -701,7 +727,7 @@ function finishIncident(incident: LiveIncident) {
 function resolveSuspect(real: boolean, by: string) {
   const state = useLouvre.getState();
   const heist = state.heist;
-  if (!heist || heist.outcome !== 'pending') return;
+  if (!heist || heist.outcome !== 'pending' || !heist.suspects.some(s=>s.real)) return;
   if (!real) {
     useLouvre.setState({ heist: { ...heist, suspects: heist.suspects.filter(s => s.real) } });
     state.engine?.setSuspects(heist.suspects.filter(s => s.real));
@@ -711,7 +737,10 @@ function resolveSuspect(real: boolean, by: string) {
   }
   const caught = heist.caught + 1;
   const revealed = Math.min(3, caught) as Heist['revealed'];
-  useLouvre.setState({ heist: { ...heist, caught, revealed, suspects: [], sightingUntil: 0 }, score: state.score + 300 });
+  const real=heist.suspects.find(s=>s.real)!;
+  const corroborated=state.caseNotes.some(n=>n.id===real.id+'-witness')&&state.caseNotes.some(n=>n.id===real.id+'-camera');
+  useLouvre.setState({ pursuit:null, heist: { ...heist, caught, revealed, suspects: [], sightingUntil: 0, nextSighting:state.time+25 }, score: state.score + 300 + (corroborated?100:0),caseNotes:appendNote(state.caseNotes,{id:real.id+'-interview',kind:'interview',text:'Accomplice '+caught+' detained. '+(corroborated?'Witness and camera evidence matched.':'No corroborated evidence recorded.')}) });
+  if(corroborated)state.toast('Evidence corroborated · +100 points','good');
   state.engine?.setSuspects([]);
   const target = ROOM_BY_ID[heist.target];
   const clue = revealed === 1 ? `the ${target.wing} wing` : revealed === 2 ? `the ${target.wing} wing, Level ${target.level}` : `${roomLabel(heist.target)}`;
@@ -765,13 +794,13 @@ function tickSecurity(dt: number, t: number) {
   // Suspect sightings.
   const h = useLouvre.getState().heist;
   if (h && h.outcome === 'pending') {
-    if (h.suspects.length && t > h.sightingUntil) {
+    if (h.suspects.length && t > h.sightingUntil && !useLouvre.getState().pursuit) {
       state.engine?.setSuspects([]);
       useLouvre.setState({ heist: { ...h, suspects: [], nextSighting: t + 40 } });
       state.toast('The suspect slipped away. Watch for the next sighting.', 'bad');
     } else if (!h.suspects.length && t > h.nextSighting && h.caught < 3 && t < 520) {
       const pool = ROOMS.filter(r => r.number !== undefined && r.level >= 0);
-      const rooms = [0, 1, 2].map(() => pool[Math.floor(random() * pool.length)].id);
+      const available=[...pool];const rooms=[0,1,2].map(()=>available.splice(Math.floor(random()*available.length),1)[0].id);
       const realIndex = Math.floor(random() * 3);
       const suspects = rooms.map((room, i) => ({ id: `S${t.toFixed(0)}-${i}`, room, real: i === realIndex }));
       state.engine?.setSuspects(suspects);
@@ -785,15 +814,15 @@ function tickSecurity(dt: number, t: number) {
       const posted = Object.values(useLouvre.getState().guardPos).some(g => g.room === target && g.id !== (h.traitorRevealed ? h.traitor : ''));
       const playerThere = useLouvre.getState().player?.room === target;
       const stopped = posted || playerThere;
-      useLouvre.setState({ heist: { ...h, outcome: stopped ? 'stopped' : 'stolen', suspects: [] }, score: useLouvre.getState().score + (stopped ? 1500 : -800),
+      useLouvre.setState({ pursuit:null, recovery:stopped?'inactive':'investigating',heist: { ...h, outcome: stopped ? 'stopped' : 'stolen', suspects: [] }, score: useLouvre.getState().score + (stopped ? 1500 : -800),
         dialogue: stopped
           ? [{ who: 'Radio', text: `Le Caméléon walked into ${roomLabel(target)} disguised as a restorer — straight into your guards. Arrest made! +1500` }]
-          : [{ who: 'Radio', text: `Alarm in ${roomLabel(target)}… the display is empty. Le Caméléon has struck. −800` }] });
+          : [{ who: 'Radio', text: `Alarm in ${roomLabel(target)}. The display is empty. Check the case file for a recovery lead. −800` }] });
       state.engine?.setSuspects([]);
       if (stopped) sfx.success(); else sfx.sting();
     }
   }
-  if (t >= SHIFT_SECONDS) {
+  if (t >= SHIFT_SECONDS + (useLouvre.getState().recovery==='investigating'?120:0)) {
     useLouvre.setState({ shiftOver: true, panel: 'report' });
     state.engine?.setPaused(true);
   }
