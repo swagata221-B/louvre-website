@@ -305,7 +305,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
   },
 
   inspect(id, from = null) {
-    if (id) get().engine?.playerGesture('interact', 1.6);
+    if (id) get().engine?.playerGesture?.('interact', 1.6);
     if (id) { set({ inspectId: id, inspectFrom: from }); get().setPanel('inspect'); return; }
     const back = get().inspectFrom;
     set({ inspectId: null, inspectFrom: null });
@@ -846,5 +846,5 @@ if (typeof window !== 'undefined') (window as unknown as { __louvre: typeof useL
 /** Radio chatter: the crackle, and the guard lifts the handset to answer. */
 function radioCall() {
   sfx.radio();
-  useLouvre.getState().engine?.playerGesture('idle_radio', 3.2);
+  useLouvre.getState().engine?.playerGesture?.('idle_radio', 3.2);
 }
