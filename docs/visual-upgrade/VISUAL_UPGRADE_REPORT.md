@@ -37,3 +37,22 @@ This is a clear step up, **not AAA**. See `REMAINING_LIMITATIONS.md`.
 - `src/louvre/LouvreScreen.tsx`, `louvre.css`, `sound.ts`, `music.ts`: pause panel, audio buses, phone layout, credits.
 - `tools/characters/build-characters.mjs` (new): reproducible asset pipeline.
 - `public/models/characters/` (new, 1.6 MB), `asset-manifest.json`, `docs/SOURCES_AND_LICENSES.md`.
+
+## Follow-up after review (same day)
+
+**GTA-style HUD.** Feedback: missions and dialogue should sit at the bottom, show only text, and not block the view.
+- Alerts and radio lines are now bottom-centre subtitles with no panel behind them, just a soft dark outline for legibility.
+- The mission card is cut to one objective line with a timer, one line of tip (or, after studying the Cana, the player's own notes), and the four choices in a row.
+- The incident code, room line and empty "0 active alerts / All quiet" labels are gone; the Night Shift objective lost its card.
+- On phones the text sits between the move stick and the thumb buttons.
+- The informed-decision clue is unchanged in meaning, and the first-mission tests still pass.
+
+**Day Shift pursuit (non-violent).** A fist-fight would clash with a Louvre heritage entry, so the guard gets a chase instead.
+- When you come within 8 m of the real accomplice in the yellow hat, he runs through the galleries at just under sprint speed.
+- Stopping him takes a sprint and cut corners. Reaching him adds a +200 pursuit bonus on top of the arrest, and he still reveals the next clue about the heist target.
+- Fall 34 m behind, or take longer than 35 s, and he escapes until the next sighting.
+- Look-alikes are still questioned on the spot.
+- A single line shows the gap: "Stop the man in the yellow hat · 6 m".
+- Evidence: `06_DAY_SHIFT_PURSUIT.mp4` and `screenshots/after_hud/`.
+
+Tested on `ad01d13`: 82 unit tests and 15 browser tests pass. One browser test, *skip intro goes straight to the first shift*, caught a real overlap in the first HUD draft: the radio pill covered the alerts button. The layout was fixed and the test was left untouched.

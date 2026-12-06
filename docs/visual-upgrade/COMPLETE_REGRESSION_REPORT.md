@@ -1,6 +1,6 @@
 # Complete regression report
 
-Final commit tested: `65dd8f5` (all upgrade commits on top of `c7386a4`). Machine: Linux cloud container, 2 CPU, no GPU; browsers: Google Chrome with SwiftShader.
+Final commit tested (see the follow-up note at the end for the later HUD and pursuit commits): `65dd8f5` (all upgrade commits on top of `c7386a4`). Machine: Linux cloud container, 2 CPU, no GPU; browsers: Google Chrome with SwiftShader.
 
 ## Automated pipeline (same script before and after)
 
@@ -73,3 +73,7 @@ Low, Medium and High were each loaded in Room 711 on both builds (see `PERFORMAN
 
 - Low runs slower than Medium in software rendering; this already happened before the upgrade.
 - End-to-end tests rewrite the screenshots in `output/screenshots/`; those were restored after each run, so they are not part of the commits.
+
+## Follow-up: GTA-style HUD and Day Shift pursuit (`ad01d13`)
+
+Full pipeline run again: npm ci, tsc, 82/82 unit tests, build, 15/15 Playwright, Pages build, all pass. The pursuit was also played end to end in the browser: the accomplice ran at 8 m and was stopped after about 4 seconds of game time, and the arrest, +200 bonus, score of 500 and wing clue were all recorded in the game state.

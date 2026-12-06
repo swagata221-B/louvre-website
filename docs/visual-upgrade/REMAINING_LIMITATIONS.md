@@ -27,3 +27,9 @@ Plain statement of what this upgrade did not reach, so nothing is hidden.
 - All performance figures were measured with Chrome's software renderer (SwiftShader) in a cloud machine with 2 CPU cores and **no GPU**. They compare before and after fairly but say nothing about frame rates on real phones or laptops; a real-device check is still needed.
 - The game's JavaScript grew by about 92 KB (29 KB gzip) for the model loader, mesh decompression and skinning code, plus 1.6 MB of character models loaded once.
 - Videos were recorded with a paused, frame-stepped browser clock, so motion is shown at true game speed even though the software renderer is slow. They are not real-time screen recordings.
+
+## Pursuit
+
+- The accomplice only runs on the floor he is on: stairs and escalators end his run, and he dodges within the room instead.
+- There is no stamina, no tackle animation and no crowd reaction; he is stopped when the guard reaches him.
+- The chase exists only in the Day Shift. It is tuned by hand (8 m trigger, 6.4–7.0 m/s against the guard's 7.4 m/s sprint) and has not been play-tested with real players.
