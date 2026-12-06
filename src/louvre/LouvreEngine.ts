@@ -159,7 +159,7 @@ export class LouvreEngine {
         this.ao = ao;
         this.composer.addPass(ao);
       }
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), mode === 'story' ? 0.55 : 0.22, 0.6, mode === 'story' ? 0.6 : 0.96);
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), mode === 'story' ? 0.55 : 0.12, 0.6, mode === 'story' ? 0.6 : 1.05);
       this.composer.addPass(this.bloom);
       this.composer.addPass(new OutputPass());
     }
@@ -985,8 +985,8 @@ export class LouvreEngine {
         .map(a => ({ a, d: Math.hypot(a.x - cx, a.z - cz) })).sort((p, q) => p.d - q.d)[0];
       if (anchor && anchor.d < 22) {
         this.spot.position.set(anchor.a.standX, Math.min(ROOM_BY_ID[anchor.a.room].height - 0.6, 6.5), anchor.a.standZ);
-        this.spot.target.position.set(anchor.a.x, 1.6, anchor.a.z);
-        this.spot.userData.base = this.mode === 'story' ? 8 : 70;
+        this.spot.target.position.set(anchor.a.x, anchor.a.y ?? 1.6, anchor.a.z);
+        this.spot.userData.base = this.mode === 'story' ? 8 : 34;
       } else this.spot.userData.base = 0;
     }
     const dark = this.mood.dark;

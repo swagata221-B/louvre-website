@@ -91,7 +91,7 @@ export function createPerson(clothingColor: string, skinColor: string, scale = 1
   const leather = new THREE.MeshStandardMaterial({ color: '#181819', roughness: 0.65 });
   const skin = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.83 });
   const hair = new THREE.MeshStandardMaterial({ color: '#2b221e', roughness: 0.96 });
-  const sphere = new THREE.SphereGeometry(1, 14, 10);
+  const sphere = new THREE.SphereGeometry(1, 20, 14);
 
   const ellipsoid = (parent: THREE.Group, material: THREE.Material, size: [number, number, number], position: [number, number, number]) => {
     const mesh = new THREE.Mesh(sphere, material);
@@ -100,7 +100,7 @@ export function createPerson(clothingColor: string, skinColor: string, scale = 1
     parent.add(mesh);
   };
   const profile = (material: THREE.Material, rings: Array<[number, number]>, depth: number) => {
-    const mesh = new THREE.Mesh(new THREE.LatheGeometry(rings.map(([y, radius]) => new THREE.Vector2(radius, y)), 14), material);
+    const mesh = new THREE.Mesh(new THREE.LatheGeometry(rings.map(([y, radius]) => new THREE.Vector2(radius, y)), 20), material);
     mesh.scale.z = depth;
     return mesh;
   };
@@ -116,6 +116,11 @@ export function createPerson(clothingColor: string, skinColor: string, scale = 1
     ellipsoid(person, skin, [0.019, 0.027, 0.018], [side * 0.091, 1.712, 0.002]);
   }
 
+  const eye = new THREE.MeshStandardMaterial({color:'#292322',roughness:0.55});
+  const lip = new THREE.MeshStandardMaterial({color:skinColor,roughness:0.95});
+  lip.color.multiplyScalar(0.65);
+  for(const side of [-1,1]) { ellipsoid(person,eye,[0.012,0.007,0.004],[side*0.034,1.75,0.104]); ellipsoid(person,hair,[0.021,0.004,0.004],[side*0.034,1.766,0.102]); }
+  ellipsoid(person,lip,[0.021,0.004,0.004],[0,1.686,0.107]);
   if (officer) {
     person.add(profile(leather, [[0.94, 0.177], [0.973, 0.177]], 0.67));
     const trim = new THREE.MeshStandardMaterial({ color: '#a9a38e', roughness: 0.72 });
@@ -125,7 +130,11 @@ export function createPerson(clothingColor: string, skinColor: string, scale = 1
     radio.position.set(0.155, 0.99, -0.074);
     const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.095, 6), leather);
     antenna.position.set(0.169, 1.067, -0.077);
-    person.add(badge, radio, antenna);
+    const shirt = new THREE.MeshStandardMaterial({color:'#c5c9cf',roughness:0.9});
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.13,0.11,0.022),shirt); collar.position.set(0,1.51,0.11);
+    const zip = new THREE.Mesh(new THREE.BoxGeometry(0.012,0.45,0.013),leather); zip.position.set(0,1.24,0.135);
+    for(const side of [-1,1]) {const epaulette=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.02,0.085),leather);epaulette.position.set(side*0.15,1.535,0);person.add(epaulette);}
+    person.add(badge, radio, antenna, collar, zip);
   }
 
   // Jointed limbs: shoulder → elbow → hand and hip → knee → foot, so walking,

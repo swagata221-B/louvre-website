@@ -47,7 +47,7 @@ export const INCIDENT_TYPES: IncidentType[] = [
   { id: 'camera', title: 'Camera feed lost', detail: 'The CCTV feed for this room has dropped to black.', severity: 'low', response: 'technician', deadline: 110, work: 10, cameraFault: true },
   { id: 'leak', title: 'Water leak alarm', detail: 'A humidity sensor reports water on the floor near the wall.', severity: 'high', response: 'technician', deadline: 65, work: 12 },
   { id: 'case', title: 'Display case alarm', detail: 'A vibration sensor on a display case has been triggered repeatedly.', severity: 'high', response: 'lockdown', deadline: 55, work: 10, needsHighlight: true },
-  { id: 'climate', title: 'Humidity swing near a canvas', detail: 'A humidity sensor beside The Wedding Feast at Cana reports a fast rise: a packed room and open doors are making the air damper.', severity: 'medium', response: 'climate', deadline: 120, work: 8, scripted: true },
+  { id: 'climate', title: 'Humidity swing near a canvas', detail: 'Humidity is rising beside the Wedding Feast at Cana. The room is crowded, and the doors have been left open.', severity: 'medium', response: 'climate', deadline: 120, work: 8, scripted: true },
   { id: 'crowd', title: 'Crowd surge', detail: 'The crowd is pressing toward the barrier and visitors are being pushed.', severity: 'high', response: 'crowd', deadline: 60, work: 10, crowdRoom: true },
 ];
 export const TYPE_BY_ID = Object.fromEntries(INCIDENT_TYPES.map(type => [type.id, type])) as Record<string, IncidentType>;

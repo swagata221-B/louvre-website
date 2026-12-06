@@ -57,10 +57,10 @@ export function Website() {
       {audioError && <p className="bf-audio-error" role="alert">Audio could not start. Tap Enable sound again or check browser audio permissions.</p>}
       <main id="top">
         <Film />
-        <div className="bf-study-entry"><a className="bf-link" href="#living-canvas">See Living Canvas · your decisions change the painting</a> <a className="bf-link" href="#learning-study">Participating in the optional learning study? Start the pre-test before exploring.</a></div>
+        <div className="bf-study-entry"><a className="bf-link" href="#living-canvas">Living Canvas — check your painting after a shift</a> <a className="bf-link" href="#learning-study">Participating in the optional learning study? Start the pre-test before exploring.</a></div>
         <div id="exhibition" />
         <section className="bf-collection" aria-labelledby="bf-collection-title"><RoomView />
-          <div className="bf-collection-heading"><p className="bf-room">The collection · Room 711</p><h2 id="bf-collection-title" className="bf-h2">Two masterpieces. A thousand stories.</h2><p className="bf-lede">Look closely, uncover the details and carry your discoveries into the guardian simulation.</p><p className="bf-count" aria-live="polite">Your discoveries: {mona.found + cana.found} / {mona.total + cana.total}</p></div>
+          <div className="bf-collection-heading"><p className="bf-room">The collection · Room 711</p><h2 id="bf-collection-title" className="bf-h2">Inside Room 711</h2><p className="bf-lede">Explore the two paintings before your first shift. What you learn here may help you on duty.</p><p className="bf-count" aria-live="polite">Your discoveries: {mona.found + cana.found} / {mona.total + cana.total}</p></div>
           <div className="bf-collection-grid">
             <a className="bf-collection-card" href="#mona-story"><img src="/artwork/mona-lisa.jpg" alt="" loading="lazy" decoding="async" /><span>01 · Leonardo da Vinci</span><strong>Mona Lisa</strong><small>{mona.found} / {mona.total} discovered · Explore →</small></a>
             <a className="bf-collection-card" href="#cana"><img src="/artwork/wedding-at-cana.jpg" alt="" loading="lazy" decoding="async" /><span>02 · Paolo Veronese</span><strong>The Wedding Feast at Cana</strong><small>{cana.found} / {cana.total} discovered · Explore →</small></a>
@@ -69,7 +69,7 @@ export function Website() {
         <div id="mona-story" />
         <ArtworkStory id="mona-lisa" onInspect={setInspect} intro="Lisa Gherardini, painted by Leonardo over many years. Behind glass in the middle of the room, she is the most visited painting in the world. Scroll to look closer." />
         <div id="cana" />
-        <ArtworkStory id="cana" onInspect={setInspect} intro="Across the room hangs a feast of about 130 figures, almost ten metres wide. Scroll to walk along the table." />
+        <ArtworkStory id="cana" onInspect={setInspect} intro="Opposite the Mona Lisa hangs Veronese’s enormous banquet scene, with about 130 figures. Scroll to see the details." />
         <div id="conservation" />
         <Conservation onPlay={GAME_URL} />
         <div id="history" />

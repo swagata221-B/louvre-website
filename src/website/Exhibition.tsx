@@ -114,7 +114,7 @@ export function Conservation({ onPlay }: { onPlay: string }) {
       </div>
       <div className="bf-cons-text">
         <h2 id="bf-cons-title" className="bf-h2">The painting remembers</h2>
-        <p className="bf-lede">A canvas nearly ten metres wide slackens and tightens as the air turns damp or dry. Light fades pigments. A packed room adds moisture. Move the sliders and watch the painting answer.</p>
+        <p className="bf-lede">A canvas nearly ten metres wide slackens and tightens as the air turns damp or dry. Light fades pigments. A packed room adds moisture. Try changing the light, humidity and number of visitors to see how the model responds.</p>
         <label className="bf-slider"><span>Light on the painting</span><output>{env.lux} lux</output><input type="range" min={30} max={300} step={10} value={env.lux} onChange={e => setEnv({ ...env, lux: Number(e.target.value) })} /></label>
         <label className="bf-slider"><span>Relative humidity</span><output>{env.rh}%</output><input type="range" min={30} max={75} value={env.rh} onChange={e => setEnv({ ...env, rh: Number(e.target.value) })} /></label>
         <label className="bf-slider"><span>Visitors in the room</span><output>{env.crowd}%</output><input type="range" min={0} max={100} step={5} value={env.crowd} onChange={e => setEnv({ ...env, crowd: Number(e.target.value) })} /></label>
@@ -171,7 +171,7 @@ export function Guide() {
       <div className="bf-guide-art" aria-hidden="true" style={{ backgroundImage: `url(${MASTERPIECES['mona-lisa'].image})` }} />
       <div className="bf-guide-body">
         <h2 id="bf-guide-title" className="bf-h2">Ask the museum guide</h2>
-        <p className="bf-note">The guide answers only from this exhibition’s verified notes and names its source. When the notes don’t cover a question, it says so instead of guessing.</p>
+        <p className="bf-note">Ask about the two paintings, their artists or conservation. The answers come from the exhibition notes, with links to the sources.</p>
         <div className="bf-chips">{SUGGESTED.map(s => <button key={s} type="button" onClick={() => void ask(s)}>{s}</button>)}</div>
         <div className="bf-log" aria-live="polite">
           {log.map((e, i) => (
@@ -198,7 +198,7 @@ export function Quiz() {
     return (
       <section className="bf-quiz" aria-labelledby="bf-quiz-title">
         <h2 id="bf-quiz-title" className="bf-h2">{score} of {QUIZ.length}</h2>
-        <p className="bf-lede">{score === QUIZ.length ? 'A perfect eye. The night shift is yours if you want it.' : 'Scroll back through the paintings, then try again.'}</p>
+        <p className="bf-lede">{score === QUIZ.length ? 'All correct. Ready for your first shift?' : 'Scroll back through the paintings, then try again.'}</p>
         <button type="button" className="bf-btn" onClick={() => { setI(0); setPicked(null); setScore(0); }}>Try again</button>
       </section>
     );
@@ -231,7 +231,7 @@ export function Invitation({ href }: { href: string }) {
       <div className="bf-invite-body">
         <p className="bf-triad"><span>Discover art</span><span>Understand art</span><span>Protect art</span></p>
         <h2 id="bf-invite-title" className="bf-monument">Become the Guardian</h2>
-        <p className="bf-lede">Night falls on Room 711. A humidity alarm beside the Cana, a crowd that won’t leave, a thief who signs his crimes. What you learned here will count.</p>
+        <p className="bf-lede">Your first shift begins in Room 711. A humidity alarm has gone off near the Cana. Can you protect the painting without turning visitors away?</p>
         <a className="bf-btn bf-btn-big" href={href}>Play the Security Simulation</a>
         <p className="bf-note">Opens Louvre Guardian, a separate playable 3D game. It loads only now, when you choose to play.</p>
       </div>

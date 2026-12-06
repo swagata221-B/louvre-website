@@ -29,6 +29,7 @@ function head(parts: THREE.BufferGeometry[], y: number, longHair: boolean) {
   parts.push(tag(sphere, PART.skin, 0, 0, [0, y - 0.01, 0.1], [0.016, 0.026, 0.02]));
   for (const s of [-1, 1]) parts.push(tag(sphere, PART.skin, 0, 0, [s * 0.088, y - 0.005, 0], [0.016, 0.026, 0.014]));
   parts.push(tag(sphere, PART.hair, 0, 0, [0, y + 0.035, -0.012], [0.094, 0.092, 0.098]));
+  for(const s of [-1,1]) parts.push(tag(sphere,PART.shoes,0,0,[s*0.031,y+0.014,0.101],[0.011,0.006,0.004]));
   if (longHair) parts.push(tag(sphere, PART.hair, 0, 0, [0, y - 0.09, -0.05], [0.1, 0.17, 0.07]));
 }
 
@@ -62,7 +63,7 @@ function build(kind: 'man' | 'woman' | 'dress' | 'child' | 'backpacker') {
       : [[0, 0.86], [0.19, 0.88], [0.18, 1.05], [0.2, 1.22], [0.23, 1.36], [0.21, 1.46], [0.08, 1.53], [0, 1.54]], 18), PART.top, 0, 0, [0, 0, 0], [1, 1, 0.7]));
     arms(parts, woman ? 1.42 : 1.45, woman ? 0.18 : 0.215, PART.top);
     head(parts, woman ? 1.63 : 1.67, woman);
-    if (kind === 'backpacker') parts.push(tag(new THREE.BoxGeometry(0.3, 0.4, 0.16), PART.bag, 0, 0, [0, 1.2, -0.2]));
+    if (kind === 'backpacker') { parts.push(tag(sphere, PART.bag, 0, 0, [0, 1.2, -0.2], [0.16,0.23,0.115])); for(const s of [-1,1]) parts.push(tag(new THREE.BoxGeometry(0.045,0.32,0.025),PART.bag,0,0,[s*0.11,1.28,0.13])); }
   }
   const merged = mergeGeometries(parts, false)!;
   if (kind === 'child') merged.scale(0.62, 0.62, 0.62);
@@ -173,6 +174,8 @@ export class Crowd {
         if (moving || !mesh.userData.init) {
           this.q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, a.yaw ?? a.phase);
           this.p.set(a.x, 0, a.z);
+          const height = 0.92 + ((agentIndex * 37 % 101)/100)*0.16;
+          this.s.set(height, height, height);
           this.m.compose(this.p, this.q, this.s);
           mesh.setMatrixAt(i, this.m);
         }

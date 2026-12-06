@@ -161,18 +161,18 @@ export function Film() {
         <div className="bf-title">
           <p className="bf-kicker">Paris, a few minutes before closing</p>
           <h1 className="bf-name"><span>Louvre</span><span>Beyond the Frame</span></h1>
-          <p className="bf-tagline">Experience the art. Discover its history. Become its protector.</p>
+          <p className="bf-tagline">Step inside the Louvre. See the paintings up close, then take a turn on duty.</p>
         </div>
         <p className="bf-cue" aria-hidden="true">Scroll to walk in<i /></p>
         <button type="button" className="bf-enter" tabIndex={chapter === 0 ? 0 : -1} onClick={() => jumpTo(0.14)}>Enter the museum <span aria-hidden="true">↓</span></button>
 
         <p className="bf-caption bf-c-approach">The last visitors cross the Cour Napoléon. The glass pyramid glows above the entrance hall.</p>
-        <p className="bf-caption bf-c-hall">Hall Napoléon, beneath the pyramid. The galleries wait upstairs.</p>
-        <p className="bf-caption bf-c-corridor">Through the quiet passage, the old palace awaits.</p>
+        <p className="bf-caption bf-c-hall">Hall Napoléon, beneath the pyramid. The stairs lead to the galleries.</p>
+        <p className="bf-caption bf-c-corridor">Follow the passage into the old palace.</p>
         <p className="bf-caption bf-c-room">Salle des États · Room 711. Two masterpieces, facing one another.</p>
-        <p className="bf-caption bf-c-doors">Some doors are opened only after closing time.</p>
-        <p className="bf-caption bf-c-gallery">Room after room of paintings — and almost nobody left to see them.</p>
-        <p className="bf-outro-line">Every masterpiece has a story. Look closer.</p>
+        <p className="bf-caption bf-c-doors">Beyond these doors is the Grande Galerie.</p>
+        <p className="bf-caption bf-c-gallery">The gallery is nearly empty. Take your time.</p>
+        <p className="bf-outro-line">Let’s start with two paintings in Room 711.</p>
 
         <a className="bf-skip-film" href="#exhibition">Skip to exhibition <span aria-hidden="true">→</span></a>
         <nav className="bf-chapters" aria-label="Film chapters">

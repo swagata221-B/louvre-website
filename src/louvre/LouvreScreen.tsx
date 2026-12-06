@@ -434,7 +434,7 @@ function IncidentCard({ incident: i }: { incident: LiveIncident }) {
   const left = i.deadlineAt - time;
   const type = TYPE_BY_ID[i.type];
   const studied = useHeritage(s => s.knowledge.includes('cana-canvas'));
-  const choices: Partial<Record<string,string>> = { climate: 'Meter admission; adjust air handling gradually', lockdown: 'Suspend admission and seal the room', cover: 'Fit a temporary moisture barrier over the canvas', dismiss: 'Monitor the sensor and keep admission unchanged' };
+  const choices: Partial<Record<string,string>> = { climate: 'Limit entry and adjust ventilation gradually', lockdown: 'Close the room to visitors', cover: 'Cover the canvas with a moisture barrier', dismiss: 'Watch the sensor; keep the room open' };
   return (
     <article className={`lv-inc sev-${i.severity} ${i.stage}`}>
       <header>
@@ -450,8 +450,8 @@ function IncidentCard({ incident: i }: { incident: LiveIncident }) {
         </div>
       </>}
       {i.stage === 'verified' && <>
-        <p className="lv-inc-detail">{i.type === 'climate' ? 'Confirmed: rising humidity near the Cana. Choose a response that protects both the painting and visitor access.' : i.log[i.log.length - 1]?.text}</p>
-        {i.type === 'climate' && <aside className="lv-conservator"><strong>{studied ? 'Field notebook · your museum discovery' : 'Field notebook · no conservation note yet'}</strong><p>{studied ? 'Canvas reacts to humidity swings. Avoid trapping moisture; stabilise the surrounding air.' : 'Inspect the artwork for a conservation clue.'}</p></aside>}
+        <p className="lv-inc-detail">{i.type === 'climate' ? 'Humidity is rising near the Cana. How will you handle it?' : i.log[i.log.length - 1]?.text}</p>
+        {i.type === 'climate' && <aside className="lv-conservator"><strong>{studied ? 'Your conservation notes' : 'Conservation notes'}</strong><p>{studied ? 'Canvas moves as humidity changes. Keep the surrounding air stable; do not trap moisture against the paint.' : 'Inspect the artwork for a conservation clue.'}</p></aside>}
         <div className="lv-options">{i.options.map(o => <button key={o} aria-label={i.type === 'climate' ? RESPONSES[o] : undefined} onClick={() => store.classify(i.id, o)}>{i.type === 'climate' ? choices[o] ?? RESPONSES[o] : RESPONSES[o]}</button>)}</div>
       </>}
       {i.stage === 'classified' && <div className="lv-row"><button className="lv-primary" onClick={() => store.dispatch(i.id)}>Dispatch nearest guard</button><small>or walk there yourself</small></div>}

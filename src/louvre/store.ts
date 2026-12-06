@@ -200,9 +200,9 @@ export const useLouvre = create<LouvreState>((set, get) => ({
         get().toast('Day shift started. 14 guards on duty across the museum.', 'info');
         setTimeout(() => {
           set({ dialogue: [
-            { who: 'Radio', text: 'Control room: a calling card was found taped inside the pyramid.' },
+            { who: 'Radio', text: 'Chief, someone found a note taped inside the pyramid.' },
             { who: 'Radio', text: '“Before the doors close, I will take a masterpiece from under your nose. — Le Caméléon”' },
-            { who: 'Radio', text: 'Catch his accomplices to work out the target. Look for the yellow hat on the cameras.' },
+            { who: 'Radio', text: 'Check the cameras for a yellow hat. We need to find his accomplices before he makes a move.' },
           ] });
           sfx.radio();
         }, 2500);
@@ -296,10 +296,10 @@ export const useLouvre = create<LouvreState>((set, get) => ({
     sfx.alarm();
     const informed = useHeritage.getState().knows(CANA_KNOWLEDGE);
     set({ dialogue: [
-      { who: 'Radio', text: 'Control room to the duty chief: humidity alarm beside The Wedding Feast at Cana, Room 711.' },
+      { who: 'Radio', text: 'Chief, we have a humidity alarm in Room 711. It’s the Veronese. Can you check it?' },
       { who: 'Radio', text: informed
-        ? 'Your field notebook contains a conservation clue. Confirm the alarm and consult the note before choosing a response.'
-        : 'Confirm the alarm, then weigh the proposed actions. You may inspect the painting first to discover its conservation note.' },
+        ? 'Check your conservation notes before you decide what to do.'
+        : 'Take a look at the painting first if you need to. Let us know how you want to handle the alarm.' },
     ] });
     sfx.radio();
   },

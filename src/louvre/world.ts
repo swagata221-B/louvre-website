@@ -987,6 +987,15 @@ function placeHighlightPainting(
   batch.add(frameMat, place(BOX, local(0, -h / 2 - border / 2, fd / 2), [0, rot, 0], [w + border * 2, border, fd]));
   batch.add(frameMat, place(BOX, local(-w / 2 - border / 2, 0, fd / 2), [0, rot, 0], [border, h, fd]));
   batch.add(frameMat, place(BOX, local(w / 2 + border / 2, 0, fd / 2), [0, rot, 0], [border, h, fd]));
+  // Inner bevel and raised outer molding give the frame depth without extra draw calls.
+  const bevel = Math.min(border*0.28,0.065);
+  const darkFrame = colorMat('#81632f',0.48,0.45);
+  for (const sign of [-1,1]) {
+    batch.add(darkFrame,place(BOX,local(0,sign*(h/2+bevel/2),fd+0.015),[0,rot,0],[w+bevel*2,bevel,0.05]));
+    batch.add(darkFrame,place(BOX,local(sign*(w/2+bevel/2),0,fd+0.015),[0,rot,0],[bevel,h,0.05]));
+    batch.add(frameMat,place(BOX,local(0,sign*(h/2+border-bevel/2),fd+0.03),[0,rot,0],[w+border*2,bevel,0.07]));
+    batch.add(frameMat,place(BOX,local(sign*(w/2+border-bevel/2),0,fd+0.03),[0,rot,0],[bevel,h+border*2,0.07]));
+  }
   // Picture light and label.
   batch.add(M.gold(), place(BOX, local(0, h / 2 + border + 0.18, 0.25), [0, rot, 0], [Math.min(w, 1.2), 0.05, 0.08]));
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.16), new THREE.MeshBasicMaterial({ map: labelTexture([item.title, `${item.artist} · ${item.date}`], 768, 200) }));
