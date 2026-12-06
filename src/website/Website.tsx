@@ -1,3 +1,4 @@
+import { LearningStudy } from './LearningStudy';
 import { LivingCanvas } from './LivingCanvas';
 import { RoomView } from './RoomView';
 import { useEffect, useState } from 'react';
@@ -50,10 +51,11 @@ export function Website() {
           <button type="button" onClick={toggleSound} aria-pressed={!muted}>{muted ? 'Sound off' : 'Sound on'}</button>
           <a className="bf-play-link" href={GAME_URL}>Play</a>
         </nav>
-      {menu && <nav id="bf-index" className="bf-index" aria-label="Journey chapters" onKeyDown={e => { if (e.key === 'Escape') setMenu(false); }}>{[["top","01","The arrival"],["exhibition","02","The masterpieces"],["cana","03","The Wedding Feast"],["conservation","04","The painting remembers"],["history","05","Five centuries"],["guide","06","Museum guide"],["quiz","07","Test your eye"],["guardian","08","Become the Guardian"]].map(([id,n,label]) => <a key={id} href={`#${id}`} onClick={() => setMenu(false)}><span>{n}</span>{label}</a>)}</nav>}
+      {menu && <nav id="bf-index" className="bf-index" aria-label="Journey chapters" onKeyDown={e => { if (e.key === 'Escape') setMenu(false); }}>{[["top","01","The arrival"],["exhibition","02","The masterpieces"],["cana","03","The Wedding Feast"],["conservation","04","The painting remembers"],["history","05","Five centuries"],["guide","06","Museum guide"],["quiz","07","Test your eye"],["living-canvas","08","Living Canvas"],["learning-study","09","Learning assessment"],["guardian","10","Become the Guardian"]].map(([id,n,label]) => <a key={id} href={`#${id}`} onClick={() => setMenu(false)}><span>{n}</span>{label}</a>)}</nav>}
       </header>
       <main id="top">
         <Film />
+        <div className="bf-study-entry"><a className="bf-link" href="#learning-study">Participating in the optional learning study? Start the pre-test before exploring.</a></div>
         <div id="exhibition" />
         <section className="bf-collection" aria-labelledby="bf-collection-title"><RoomView />
           <div className="bf-collection-heading"><p className="bf-room">The collection · Room 711</p><h2 id="bf-collection-title" className="bf-h2">Two masterpieces. A thousand stories.</h2><p className="bf-lede">Look closely, uncover the details and carry your discoveries into the guardian simulation.</p><p className="bf-count" aria-live="polite">Your discoveries: {mona.found + cana.found} / {mona.total + cana.total}</p></div>
@@ -75,6 +77,7 @@ export function Website() {
         <div id="quiz" />
         <Quiz />
         <LivingCanvas play={GAME_URL} />
+        <LearningStudy play={GAME_URL} />
         <div id="guardian" />
         <Invitation href={GAME_URL} />
         <footer className="bf-foot">

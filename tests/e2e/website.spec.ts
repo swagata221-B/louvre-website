@@ -85,3 +85,6 @@ test('mobile visitors can navigate directly to the exhibition', async ({ page })
   await expect(page.locator('.bf-collection-card')).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)).toBeTruthy();
 });
+
+
+test('optional study requires consent and a complete pre-test',async({page})=>{await page.goto('/#learning-study');const begin=page.getByRole('button',{name:'Begin pre-test'});await expect(begin).toBeDisabled();await page.getByRole('checkbox',{name:/18 or older/}).check();await begin.click();const submit=page.getByRole('button',{name:'Submit pre-test'});await expect(submit).toBeDisabled();for(const f of await page.locator('.bf-study fieldset').all())await f.getByRole('radio').first().check();await submit.click();await expect(page.getByText('Pre-test saved without feedback.',{exact:false})).toBeVisible();await page.reload();await expect(page.getByText('Pre-test saved without feedback.',{exact:false})).toBeVisible();});
