@@ -737,9 +737,9 @@ function resolveSuspect(real: boolean, by: string) {
   }
   const caught = heist.caught + 1;
   const revealed = Math.min(3, caught) as Heist['revealed'];
-  const real=heist.suspects.find(s=>s.real)!;
-  const corroborated=state.caseNotes.some(n=>n.id===real.id+'-witness')&&state.caseNotes.some(n=>n.id===real.id+'-camera');
-  useLouvre.setState({ pursuit:null, heist: { ...heist, caught, revealed, suspects: [], sightingUntil: 0, nextSighting:state.time+25 }, score: state.score + 300 + (corroborated?100:0),caseNotes:appendNote(state.caseNotes,{id:real.id+'-interview',kind:'interview',text:'Accomplice '+caught+' detained. '+(corroborated?'Witness and camera evidence matched.':'No corroborated evidence recorded.')}) });
+  const detained=heist.suspects.find(s=>s.real)!;
+  const corroborated=state.caseNotes.some(n=>n.id===detained.id+'-witness')&&state.caseNotes.some(n=>n.id===detained.id+'-camera');
+  useLouvre.setState({ pursuit:null, heist: { ...heist, caught, revealed, suspects: [], sightingUntil: 0, nextSighting:state.time+25 }, score: state.score + 300 + (corroborated?100:0),caseNotes:appendNote(state.caseNotes,{id:detained.id+'-interview',kind:'interview',text:'Accomplice '+caught+' detained. '+(corroborated?'Witness and camera evidence matched.':'No corroborated evidence recorded.')}) });
   if(corroborated)state.toast('Evidence corroborated · +100 points','good');
   state.engine?.setSuspects([]);
   const target = ROOM_BY_ID[heist.target];
