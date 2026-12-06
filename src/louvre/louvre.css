@@ -592,3 +592,5 @@ html, body, #root { height: 100dvh; overscroll-behavior: none; -webkit-tap-highl
 .lv-shell.touch .lv-pursuit{font-size:.82rem;bottom:calc(8px + min(64vh,var(--lv-alert-h,40px)) + 30px)}
 /* Nothing to report: say nothing, like GTA between missions. */
 .lv-shell .lv-incidents.quiet:not(#x) .lv-alarm-toggle,.lv-shell .lv-incidents.quiet:not(#x) .lv-calm{display:none}
+
+.lv-investigation{margin:.3rem 0;display:grid;gap:.25rem}.lv-evidence-toggle{width:100%;text-align:left;color:#e8c56a!important}.lv-evidence-list{display:grid;gap:.25rem;border-left:2px solid #b69a58;padding:.3rem .5rem;background:#131a24}.lv-evidence-list button{width:100%;text-align:left}.lv-evidence-list p{font-size:.74rem!important;margin:.25rem 0!important}.lv-evidence-list small{color:#b9bfc6;font-size:.7rem}.lv-evidence-list button:disabled{opacity:.75}.lv-evidence-list .lv-good{color:#6ee59a!important}

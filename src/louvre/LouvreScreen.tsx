@@ -1,3 +1,4 @@
+import { CLIMATE_EVIDENCE, evidenceComplete } from './investigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGameStore } from '../app/store';
 import { COLLECTIONS, GUIDED_TOUR, HIGHLIGHTS, HIGHLIGHT_BY_ID, LEVELS, LEVEL_NAMES, type Level } from './data';
@@ -452,6 +453,8 @@ function IncidentCard({ incident: i }: { incident: LiveIncident }) {
   const left = i.deadlineAt - time;
   const type = TYPE_BY_ID[i.type];
   const studied = useHeritage(s => s.knowledge.includes('cana-canvas'));
+  const evidence=useLouvre(s=>s.climateEvidence);
+  const [evidenceOpen,setEvidenceOpen]=useState(false);
   const choices: Partial<Record<string,string>> = { climate: 'Limit entry and adjust ventilation gradually', lockdown: 'Close the room to visitors', cover: 'Cover the canvas with a moisture barrier', dismiss: 'Watch the sensor; keep the room open' };
   return (
     <article className={`lv-inc sev-${i.severity} ${i.stage}`}>
@@ -470,10 +473,12 @@ function IncidentCard({ incident: i }: { incident: LiveIncident }) {
       {i.stage === 'verified' && <>
         <p className="lv-inc-detail">{i.type === 'climate' ? 'How will you handle it?' : i.log[i.log.length - 1]?.text}</p>
         {i.type === 'climate' && <aside className={`lv-conservator ${studied ? 'studied' : ''}`}><strong>{studied ? 'Your notes' : 'Tip'}</strong><p>{studied ? 'Canvas moves with humidity: keep the air stable and never trap moisture against the paint.' : 'Look closer at the Cana (E) for a conservation clue.'}</p></aside>}
+        {i.type==='climate' && <div className="lv-investigation"><button type="button" className="lv-evidence-toggle" aria-expanded={evidenceOpen} onClick={()=>setEvidenceOpen(v=>!v)}>Investigate · {evidence.length}/3 checks {evidenceOpen?'−':'+'}</button>{evidenceOpen&&<div className="lv-evidence-list"><small>Optional checks · simulated readings</small>{CLIMATE_EVIDENCE.map(e=><div key={e.id}><button type="button" disabled={evidence.includes(e.id)} onClick={()=>store.collectClimateEvidence(i.id,e.id)}>{evidence.includes(e.id)?'✓ ':''}{e.label}</button>{evidence.includes(e.id)&&<p>{e.finding}</p>}</div>)}{evidenceComplete(evidence)&&<p className="lv-good">All checks recorded. Choose your response.</p>}</div>}</div>}
         <div className="lv-options">{i.options.map(o => <button key={o} aria-label={i.type === 'climate' ? RESPONSES[o] : undefined} onClick={() => store.classify(i.id, o)}>{i.type === 'climate' ? choices[o] ?? RESPONSES[o] : RESPONSES[o]}</button>)}</div>
       </>}
       {i.stage === 'classified' && <div className="lv-row"><button className="lv-primary" onClick={() => store.dispatch(i.id)}>Dispatch nearest guard</button><small>or walk there yourself</small></div>}
       {i.stage === 'dispatched' && <p>🛡 {i.guard} is on the way…</p>}
+      {i.stage === 'onScene' && i.type==='climate' && <p className="lv-good">Facilities are adjusting the ventilation. Keep the area clear.</p>}
       {i.stage === 'onScene' && <div className="lv-progress"><i style={{ width: `${Math.round(i.progress * 100)}%` }} /><span>Handling on scene…</span></div>}
       {i.stage === 'resolved' && <p className="lv-good">Resolved · +{i.points}</p>}
     </article>

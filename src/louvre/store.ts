@@ -1,3 +1,4 @@
+import { CLIMATE_EVIDENCE, addEvidence, evidenceComplete, type EvidenceId } from './investigation';
 import { create } from 'zustand';
 import { GUIDED_TOUR, HIGHLIGHT_BY_ID, HIGHLIGHTS, type Highlight, type Level } from './data';
 import { ROOM_BY_ID, ROOMS, STAIRS, findPath, roomCentre } from './layout';
@@ -103,6 +104,8 @@ interface LouvreState {
   inspectFrom: LouvrePanel;
   guardianChosen: boolean;
   firstIncident: string | null;
+  climateEvidence: EvidenceId[];
+  collectClimateEvidence(id: string, evidence: EvidenceId): void;
 
   start(mode: EngineMode, quality: Quality, intro?: boolean): void;
   endIntro(): void;
@@ -172,7 +175,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
   panel: null, card: null, feedRoom: null, toasts: [], dialogue: [], time: 0, visited: [], stamps: [], tourIndex: 0, tourWalking: false,
   score: 0, streak: 0, bestStreak: 0, incidents: [], guards: [], guardPos: {}, selected: null, offline: [], nextSpawn: 8, serial: 1,
   heist: null, powerCutUntil: 0, shiftOver: false, story: null, caughtFlash: 0, pursuit: null, waypoint: null, gps: null, tourAuto: false, tourVoice: false, tourFilter: 'all',
-  intro: false, introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null,
+  intro: false, introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, climateEvidence: [],
 
   start(mode, quality, intro = false) {
     const target = ['345', '703', '635', '705', '403', '338', '227', '801', '700'][Math.floor(random() * 9)];
@@ -181,7 +184,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
       feedRoom: null, toasts: [], dialogue: mode === 'story' ? [...PROLOGUE] : [], time: 0, visited: [], stamps: [], tourIndex: 0,
       tourWalking: false, score: 0, streak: 0, bestStreak: 0, incidents: [], guards: mode === 'security' ? createGuards() : [], guardPos: {},
       selected: null, offline: [], nextSpawn: 10, serial: 1, powerCutUntil: 0, shiftOver: false, caughtFlash: 0, pursuit: null, waypoint: null, gps: null,
-      intro: intro && mode === 'security', introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null,
+      intro: intro && mode === 'security', introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, climateEvidence: [],
       heist: mode === 'security' ? { target, revealed: 0, suspects: [], sightingUntil: 0, nextSighting: 55, caught: 0, outcome: 'pending', traitor: null, traitorRevealed: false } : null,
       story: mode === 'story' ? { step: 0, stepStartedAt: 0, minutes: NIGHT_START_MIN, hits: 0, hints: 0, hintShown: false, watchers: false, camerasDead: false, finaleDeadline: null, ending: null, badChoice: null, letters: [], cryptexSolved: false, uv: false } : null,
     });
@@ -416,10 +419,18 @@ export const useLouvre = create<LouvreState>((set, get) => ({
     if (before?.stage === 'alarm' && after?.stage === 'verified') { sfx.chime(); get().toast(after.decoy ? 'Nothing on camera… suspicious.' : 'Alarm confirmed on CCTV.', after.decoy ? 'mystic' : 'good'); }
   },
 
+  collectClimateEvidence(id, evidence) {
+    const state=get(); const incident=state.incidents.find(i=>i.id===id);
+    if(state.mode!=='security'||id!==state.firstIncident||incident?.type!=='climate'||incident.stage!=='verified'||!CLIMATE_EVIDENCE.some(e=>e.id===evidence)||state.climateEvidence.includes(evidence))return;
+    const climateEvidence=addEvidence(state.climateEvidence,evidence);
+    const finding=CLIMATE_EVIDENCE.find(e=>e.id===evidence)!.finding;
+    set({climateEvidence,incidents:state.incidents.map(i=>i.id===id?{...i,log:[...i.log,{t:state.time,text:finding}]}:i)});
+    sfx.chime();
+  },
   classify(id, response) {
     const t = now();
     const incident = get().incidents.find(i => i.id === id);
-    if (!incident) return;
+    if (!incident || incident.stage!=='verified' || !incident.options.includes(response)) return;
     const { incident: next, correct } = classifyIncident(incident, response, t);
     if (incident.type === 'climate' && incident.stage === 'verified') heritageDecision(incident, response, correct);
     if (!correct) {
@@ -428,6 +439,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
       get().toast('Wrong call — the control room rejects it. Streak lost.', 'bad');
       return;
     }
+    if(incident.type==='climate' && id===get().firstIncident && evidenceComplete(get().climateEvidence)){set({score:get().score+75});get().toast('Investigation complete · +75 points','good');}
     const streak = get().streak + 1;
     set({ streak, bestStreak: Math.max(get().bestStreak, streak), incidents: get().incidents.map(i => i.id === id ? next : i) });
     sfx.success();
