@@ -81,7 +81,7 @@ test('mobile visitors can navigate directly to the exhibition', async ({ page })
   await page.goto('/');
   await page.getByRole('link', { name: /Skip to exhibition/ }).click();
   await expect(page).toHaveURL(/#exhibition$/);
-  await expect(page.getByRole('heading', { name: 'Two masterpieces. A thousand stories.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Inside Room 711' })).toBeVisible();
   await expect(page.locator('.bf-collection-card')).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)).toBeTruthy();
 });
