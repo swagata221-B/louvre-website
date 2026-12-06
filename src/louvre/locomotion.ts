@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { driveRig, type CharacterRig } from './characters';
 
 /**
  * GTA-style third-person locomotion for the player: walk / jog / sprint gaits with
@@ -39,6 +40,8 @@ export class Locomotion {
 
   /** Advance the gait; returns true on each footfall (for footstep sounds). */
   update(person: THREE.Group, p: PoseInput): boolean {
+    const rig = person.userData.rig as CharacterRig | undefined;
+    if (rig) return this.updateRig(person, rig, p);
     const limbs = person.userData.limbs as Limbs | undefined;
     if (!limbs) return false;
     const k = 1 - Math.exp(-16 * p.dt);
@@ -92,6 +95,22 @@ export class Locomotion {
     const targetLean = (0.03 + run * 0.08 + p.sprint * 0.1) * m + THREE.MathUtils.clamp(p.accel * 0.012, -0.12, 0.1);
     this.lean += (targetLean - this.lean) * (1 - Math.exp(-6 * p.dt));
     const targetBank = THREE.MathUtils.clamp(-p.turnRate * p.speed * 0.012, -0.22, 0.22) + s * 0.02 * m;
+    this.bank += (targetBank - this.bank) * (1 - Math.exp(-8 * p.dt));
+    person.rotation.order = 'YXZ';
+    person.rotation.x = this.lean;
+    person.rotation.z = this.bank;
+    return footfall;
+  }
+
+  /** Rigged character: clips carry the gait; keep a gentle lean and bank on top. */
+  private updateRig(person: THREE.Group, rig: CharacterRig, p: PoseInput): boolean {
+    const footfall = rig && (driveRig(person, p.dt, { speed: p.speed, sprint: p.sprint, air: p.air, vy: p.vy }) ?? false);
+    const moving = p.speed > 0.15 && p.air <= 0;
+    this.moveBlend += ((moving ? 1 : 0) - this.moveBlend) * (1 - Math.exp(-10 * p.dt));
+    this.bob = p.air > 0 ? p.air : 0;
+    const targetLean = THREE.MathUtils.clamp(p.accel * 0.006, -0.06, 0.05) * this.moveBlend;
+    this.lean += (targetLean - this.lean) * (1 - Math.exp(-6 * p.dt));
+    const targetBank = THREE.MathUtils.clamp(-p.turnRate * p.speed * 0.006, -0.1, 0.1);
     this.bank += (targetBank - this.bank) * (1 - Math.exp(-8 * p.dt));
     person.rotation.order = 'YXZ';
     person.rotation.x = this.lean;

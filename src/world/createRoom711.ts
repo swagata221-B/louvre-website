@@ -1,5 +1,6 @@
 import { ferronniereImage, ferronnierePosition, galleryById, galleryLocations, passage, saintJohnImage } from './galleries';
 import * as THREE from 'three';
+import { charactersReady, makeCharacter, whenCharactersReady } from '../louvre/characters';
 
 function parquetTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -83,8 +84,32 @@ function addFrame(
   return group;
 }
 
+let personCount = 0;
+
+/**
+ * A person: a rigged, animated CC0 character once the character library has loaded
+ * (see src/louvre/characters.ts), otherwise the jointed procedural figure below.
+ */
 export function createPerson(clothingColor: string, skinColor: string, scale = 1, officer = false) {
+  const person = proceduralPerson(clothingColor, skinColor, scale, officer);
+  const seed = (personCount += 1) * 13 + clothingColor.charCodeAt(2) + skinColor.charCodeAt(3);
+  const procedural = [...person.children];
+  const upgrade = () => {
+    const made = makeCharacter({ kind: officer ? 'guard' : 'visitor', seed, palette: officer ? { skin: skinColor } : { skin: skinColor, top: clothingColor } });
+    if (!made) return;
+    for (const child of procedural) person.remove(child);
+    person.add(made.object);
+    person.userData.limbs = undefined;
+    person.userData.rig = made.rig;
+    person.userData.height = made.height;
+  };
+  if (charactersReady()) upgrade(); else whenCharactersReady(upgrade);
+  return person;
+}
+
+function proceduralPerson(clothingColor: string, skinColor: string, scale = 1, officer = false) {
   const person = new THREE.Group();
+  person.userData.height = 1.83;
   person.scale.setScalar(scale);
   const fabric = new THREE.MeshStandardMaterial({ color: clothingColor, roughness: 0.88 });
   const trousers = new THREE.MeshStandardMaterial({ color: officer ? '#22252a' : '#393637', roughness: 0.94 });

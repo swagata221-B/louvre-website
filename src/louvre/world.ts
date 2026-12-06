@@ -3,9 +3,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { COLLECTIONS, HIGHLIGHT_BY_ID, type Highlight, type Level } from './data';
 import { FITTINGS, normalize, place, statue, type StatueKey } from './exhibits';
 import { DOORS, OBSTACLES, ROOM_BY_ID, STAIRS, WALL_INSET, roomsOnLevel, type Door, type LouvreRoom } from './layout';
-import { COLLECTION_BY_ROOM, TEX, collectionAtlas, digitAtlas, highlightTexture, labelTexture, rng, type CollectionWork } from './textures';
+import { COLLECTION_BY_ROOM, TEX, derivedMap, collectionAtlas, digitAtlas, highlightTexture, labelTexture, rng, type CollectionWork } from './textures';
 import { THEMES, type ThemeSpec } from './themes';
-import { Crowd } from './crowd';
+import { Crowd, SkinnedCrowd, type CrowdLike } from './crowd';
+import type { CharacterQuality } from './characters';
 
 // ── Materials ───────────────────────────────────────────────────────────────
 const MATS = new Map<string, THREE.Material>();
@@ -74,8 +75,13 @@ function pyramidGlass() {
 }
 
 function themeMat(theme: string, spec: ThemeSpec, part: 'wall' | 'floor' | 'ceil') {
-  if (part === 'wall') return std(`wall:${theme}`, { map: spec.wall(), color: spec.wallTint ?? '#ffffff', roughness: 0.85 }, spec.wallTile);
-  if (part === 'floor') return std(`floor:${theme}`, { map: spec.floor(), roughness: spec.floorRough ?? 0.6, metalness: 0.02 }, spec.floorTile);
+  // Relief and roughness come from the colour map itself, so seams, grain and
+  // trowel marks catch the light and polished boards read differently from joints.
+  if (part === 'wall') { const map = spec.wall(); return std(`wall:${theme}`, { map, color: spec.wallTint ?? '#ffffff', roughness: 0.88, bumpMap: map, bumpScale: 0.35 }, spec.wallTile); }
+  if (part === 'floor') {
+    const map = spec.floor(); const r0 = spec.floorRough ?? 0.6;
+    return std(`floor:${theme}`, { map, roughness: 1, roughnessMap: derivedMap(map, 'rough', l => Math.min(1, r0 * (1.35 - l * 0.9) + (l < 0.12 ? 0.45 : 0))), bumpMap: map, bumpScale: 0.9, metalness: 0.02 }, spec.floorTile);
+  }
   if (spec.ceilingTex) return std(`ceil:${theme}`, { map: spec.ceilingTex(), roughness: 0.75, side: THREE.DoubleSide }, spec.ceiling === 'coffered' ? 4 : undefined);
   return std(`ceil:${theme}`, { color: spec.ceilingColor ?? '#e9e3d6', roughness: 0.9, side: THREE.DoubleSide });
 }
@@ -175,7 +181,7 @@ export interface LevelWorld {
   cctv: Map<string, CctvMount>;
   cameraLeds: THREE.InstancedMesh;
   cameraIndex: Map<string, number>;
-  visitors: { crowd: Crowd; agents: VisitorAgent[] };
+  visitors: { crowd: CrowdLike; agents: VisitorAgent[] };
   background: THREE.Color;
   fog: THREE.Fog;
 }
@@ -189,7 +195,7 @@ const LEVEL_ATMOSPHERE: Record<Level, { bg: string; fog: string; near: number; f
 };
 
 // ── Builder ─────────────────────────────────────────────────────────────────
-export function buildLevel(level: Level): LevelWorld {
+export function buildLevel(level: Level, quality: CharacterQuality = 'medium'): LevelWorld {
   const group = new THREE.Group();
   group.name = `level-${level}`;
   const batch = new Batch();
@@ -237,7 +243,7 @@ export function buildLevel(level: Level): LevelWorld {
   group.add(camMesh, ledMesh);
 
   // Visitors: GPU-animated instanced crowd.
-  const crowd = new Crowd(agents, rng(`visitors${level}`));
+  const crowd: CrowdLike = SkinnedCrowd.create(agents, rng(`visitors${level}`), quality) ?? new Crowd(agents, rng(`visitors${level}`));
   group.add(crowd.group);
 
   const atm = LEVEL_ATMOSPHERE[level];
@@ -1098,12 +1104,17 @@ function placeHighlightObject(
   anchors.push({ id: item.id, room: room.id, level: room.level, x: px, z: pz, standX: px + Math.sin(facing) * standDist, standZ: pz + Math.cos(facing) * standDist, facing: facing + Math.PI, item });
 }
 
+/** Skylight glass for daylight, a low amber evening sun, or the blue of night. */
+export function setSkyMood(mood: 'day' | 'evening' | 'night') {
+  const sky = MATS.get(M.skylight()) as THREE.MeshStandardMaterial;
+  sky.emissive.set(mood === 'night' ? '#1d2c4a' : mood === 'evening' ? '#ffb877' : '#fff8ea');
+  sky.emissiveIntensity = mood === 'night' ? 0.55 : mood === 'evening' ? 0.75 : 1.15;
+  sky.color.set(mood === 'night' ? '#30405e' : mood === 'evening' ? '#f3c79c' : '#ffffff');
+}
+
 /** Switch shared emissive materials between daylight and the night-shift mood. */
 export function setNightMaterials(night: boolean) {
-  const sky = MATS.get(M.skylight()) as THREE.MeshStandardMaterial;
-  sky.emissive.set(night ? '#1d2c4a' : '#fff8ea');
-  sky.emissiveIntensity = night ? 0.55 : 1.15;
-  sky.color.set(night ? '#30405e' : '#ffffff');
+  setSkyMood(night ? 'night' : 'day');
   const crystal = MATS.get(M.crystal()) as THREE.MeshStandardMaterial;
   crystal.emissiveIntensity = night ? 0.12 : 1.6;
   const digits = MATS.get(M.digits()) as THREE.MeshStandardMaterial;

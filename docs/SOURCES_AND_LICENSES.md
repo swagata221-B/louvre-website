@@ -22,3 +22,10 @@ The vertical slice uses official public descriptions for Room 711 identity, Leve
 
 The six supplied Louvre Guardian sheets are user-provided visual references. They are not shipped as flattened gameplay assets. Any derived model, material, icon, or interface component is independently implemented and listed in `asset-manifest.json`.
 
+
+## Characters and animation (visual upgrade, December 2026)
+
+- Character models: Quaternius, *Ultimate Modular Men* and *Ultimate Modular Women* packs, CC0 1.0 Universal (public domain dedication). GLB copies taken from the public mirror `trebeljahr/quaternius-showcase`, whose `LICENSES.md` lists both packs as CC0-1.0 with links to quaternius.com.
+- Animation: Quaternius, *Universal Animation Library* 1 and 2, CC0 1.0 Universal. Copies taken from `tilakpatell/tilakverse-assets`, which ship Quaternius's own `License.txt` for each library.
+- Processing: `tools/characters/build-characters.mjs` retargets 15 clips onto both rigs, recolours materials, strips unused data and compresses with meshopt. Only the processed files in `public/models/characters/` are shipped; no source packs are in the repository. Belt, radio, badge and ID card are procedural geometry written for this project.
+- No paid assets, subscriptions or AI-generated character art are used. Paintings are unchanged.

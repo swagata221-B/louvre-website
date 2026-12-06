@@ -204,7 +204,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
             { who: 'Radio', text: '“Before the doors close, I will take a masterpiece from under your nose. — Le Caméléon”' },
             { who: 'Radio', text: 'Check the cameras for a yellow hat. We need to find his accomplices before he makes a move.' },
           ] });
-          sfx.radio();
+          radioCall();
         }, 2500);
       }
       if (mode === 'story') {
@@ -301,10 +301,11 @@ export const useLouvre = create<LouvreState>((set, get) => ({
         ? 'Check your conservation notes before you decide what to do.'
         : 'Take a look at the painting first if you need to. Let us know how you want to handle the alarm.' },
     ] });
-    sfx.radio();
+    radioCall();
   },
 
   inspect(id, from = null) {
+    if (id) get().engine?.playerGesture('interact', 1.6);
     if (id) { set({ inspectId: id, inspectFrom: from }); get().setPanel('inspect'); return; }
     const back = get().inspectFrom;
     set({ inspectId: null, inspectFrom: null });
@@ -420,7 +421,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
       incidents: state.incidents.map(i => i.id === id ? dispatchIncident(i, gid, now()) : i),
       guards: state.guards.map(g => g.id === gid ? { ...g, status: 'responding', incident: id } : g),
     });
-    sfx.radio();
+    radioCall();
     get().toast(`${gid} is on the way to ${roomLabel(incident.room)}.`, 'info');
   },
 
@@ -430,7 +431,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
     if (!gid) { get().toast('No guard available.', 'bad'); return; }
     state.engine?.dispatchGuard(gid, room);
     set({ guards: state.guards.map(g => g.id === gid ? { ...g, status: 'responding', incident: undefined } : g), panel: null });
-    sfx.radio();
+    radioCall();
     get().toast(`${gid} heading to ${roomLabel(room)}.`, 'info');
   },
 
@@ -636,7 +637,7 @@ function startChameleonStory() {
     { who: 'Radio', text: '“Before the doors close, I will take a masterpiece from under your nose. — Le Caméléon”' },
     { who: 'Radio', text: 'Catch his accomplices to work out the target. Look for the yellow hat on the cameras.' },
   ] });
-  sfx.radio();
+  radioCall();
 }
 
 function finishIncident(incident: LiveIncident) {
@@ -841,3 +842,9 @@ export function securityRating() {
 export type { Level };
 
 if (typeof window !== 'undefined') (window as unknown as { __louvre: typeof useLouvre }).__louvre = useLouvre;
+
+/** Radio chatter: the crackle, and the guard lifts the handset to answer. */
+function radioCall() {
+  sfx.radio();
+  useLouvre.getState().engine?.playerGesture('idle_radio', 3.2);
+}

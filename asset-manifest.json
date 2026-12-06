@@ -306,6 +306,41 @@
       "license": "Project original",
       "localPath": "src/louvre/",
       "implementationStatus": "implemented"
+    },
+    {
+      "id": "characters-quaternius-modular",
+      "type": "rigged 3D character models",
+      "source": "Quaternius Ultimate Modular Men Pack https://quaternius.com/packs/ultimatemodularcharacters.html and Ultimate Modular Women Pack https://quaternius.com/packs/ultimatemodularwomen.html (GLB copies from https://github.com/trebeljahr/quaternius-showcase)",
+      "license": "CC0 1.0 Universal (public domain dedication), Quaternius",
+      "localPath": "public/models/characters/",
+      "files": {
+        "f-adventurer.glb": "c31fdf4ec2aa4cae789caf994f52daaf0b94eacf68bb5368d6e1e43393535f51",
+        "f-casual.glb": "8f6fc9e4937b50dec0397fad091c06251656c955ef36b2963cf07d273e4e3acf",
+        "f-formal.glb": "c6f7b8fc7d80e350310f14fda808df3182940db99b5853f58310093bb23dd4dc",
+        "f-punk.glb": "740833eed70a4a470af0f74eb6d1204081e6448a833d20a54611eae26026906e",
+        "f-suit.glb": "e8ab0fd61fe1fbd8ec049e46e2a67f24f86eb1bc5d9e1a164c7b2a15389ee359",
+        "m-adventurer.glb": "324df088a674d981ef36f6cafb4e7466b8db22eadedee521eee32d68b51d1e89",
+        "m-beach.glb": "8991c748a41a03e9a301024f5b8cdf84daa44e7a7c052b46e9510f6301cc7191",
+        "m-casual.glb": "4b5b41bfa09ab20db2766916db88debe050c2510b96ca85787a2ad17032ded8f",
+        "m-casual2.glb": "3876ffaa153b69fb7ee1a17a0114f83e387bf25886df40515ea4474ca24ee2d2",
+        "m-punk.glb": "04319b586b31cfcccf875ed1e2436a3dae5cfbe2736639fa7a0db7bce5c4ddfe",
+        "m-suit.glb": "d08bfb6834e760896811f6777b4b09faa1fbad9218090ee6077c67a76946c7c9"
+      },
+      "use": "player guard, AI guards, suspects and visitors in the game",
+      "origin": "third-party CC0 models, retargeted, recoloured and compressed by tools/characters/build-characters.mjs; uniform accessories are procedural"
+    },
+    {
+      "id": "animations-quaternius-ual",
+      "type": "skeletal animation clips",
+      "source": "Quaternius Universal Animation Library 1 and 2 https://quaternius.com/packs/universalanimationlibrary.html (copies with License.txt from https://github.com/tilakpatell/tilakverse-assets)",
+      "license": "CC0 1.0 Universal (public domain dedication), Quaternius",
+      "localPath": "public/models/characters/anims-m.glb, public/models/characters/anims-f.glb",
+      "files": {
+        "anims-m.glb": "674c8c878a3005f619bdd2f8d92d9db59e817743e26fe6d3d4feac9aac636c7c",
+        "anims-f.glb": "773576f4374018f650f87ee9acd50694516b9f0e78611a1c6cdf4c8c6814ca1d"
+      },
+      "use": "idle, look, talk, radio, walk, jog, sprint, jump, landing, interact and turn clips",
+      "origin": "third-party CC0 motion, retargeted to the character rigs by tools/characters/build-characters.mjs"
     }
   ]
 }

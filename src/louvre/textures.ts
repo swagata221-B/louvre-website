@@ -32,6 +32,34 @@ function canvasTexture(key: string, size: number, draw: (ctx: Ctx, size: number)
   return texture;
 }
 
+/**
+ * A linear (non-colour) map derived from a colour texture's luminance, for
+ * roughness or bump. `remap` turns luminance 0–1 into the output value 0–1.
+ */
+export function derivedMap(src: THREE.Texture, kind: string, remap: (l: number) => number) {
+  const key = `${kind}:${src.uuid}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const image = src.image as HTMLCanvasElement;
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width; canvas.height = image.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(image, 0, 0);
+  const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = data.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = Math.max(0, Math.min(255, Math.round(remap((0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255) * 255)));
+    d[i] = d[i + 1] = d[i + 2] = v;
+  }
+  ctx.putImageData(data, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.anisotropy = src.anisotropy;
+  texture.wrapS = src.wrapS; texture.wrapT = src.wrapT;
+  cache.set(key, texture);
+  return texture;
+}
+
 function noise(ctx: Ctx, size: number, amount: number, seed: string, alpha = 0.06) {
   const r = rng(seed);
   for (let i = 0; i < amount; i += 1) {
@@ -59,26 +87,48 @@ function veins(ctx: Ctx, size: number, seed: string, color: string, count = 7, w
 }
 
 export const TEX = {
-  parquet: (tone: 'warm' | 'honey' = 'warm') => canvasTexture(`parquet-${tone}`, 512, (ctx, s) => {
+  parquet: (tone: 'warm' | 'honey' = 'warm') => canvasTexture(`parquet-${tone}`, 1024, (ctx, s) => {
+    // Basket-weave oak: each board gets its own tone, long grain lines with
+    // gentle waviness, occasional figure, and a dark bevelled seam.
     const base = tone === 'warm' ? [122, 76, 44] : [158, 112, 66];
-    ctx.fillStyle = `rgb(${base})`; ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = 'rgb(46,27,15)'; ctx.fillRect(0, 0, s, s);
     const r = rng(`parquet${tone}`);
     const cell = s / 4;
     for (let by = 0; by < 4; by += 1) for (let bx = 0; bx < 4; bx += 1) {
       const horizontal = (bx + by) % 2 === 0;
       for (let p = 0; p < 4; p += 1) {
-        const k = (r() - 0.5) * 26;
-        ctx.fillStyle = `rgb(${base[0] + k},${base[1] + k * 0.8},${base[2] + k * 0.5})`;
+        const k = (r() - 0.5) * 30;
         const x = bx * cell + (horizontal ? 0 : p * cell / 4);
         const y = by * cell + (horizontal ? p * cell / 4 : 0);
         const w = horizontal ? cell : cell / 4; const h = horizontal ? cell / 4 : cell;
-        ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-        ctx.strokeStyle = 'rgba(40,22,12,.35)'; ctx.lineWidth = 1; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-        ctx.strokeStyle = 'rgba(255,230,190,.05)';
-        for (let g = 0; g < 4; g += 1) { ctx.beginPath(); const o = r() * (horizontal ? h : w); if (horizontal) { ctx.moveTo(x, y + o); ctx.lineTo(x + w, y + o); } else { ctx.moveTo(x + o, y); ctx.lineTo(x + o, y + h); } ctx.stroke(); }
+        const tone0 = [base[0] + k, base[1] + k * 0.8, base[2] + k * 0.5];
+        const grad = horizontal ? ctx.createLinearGradient(x, y, x, y + h) : ctx.createLinearGradient(x, y, x + w, y);
+        grad.addColorStop(0, `rgb(${tone0.map(c => c - 6)})`); grad.addColorStop(0.5, `rgb(${tone0.map(c => c + 5)})`); grad.addColorStop(1, `rgb(${tone0.map(c => c - 8)})`);
+        ctx.fillStyle = grad; ctx.fillRect(x + 1.5, y + 1.5, w - 3, h - 3);
+        ctx.save(); ctx.beginPath(); ctx.rect(x + 1.5, y + 1.5, w - 3, h - 3); ctx.clip();
+        const across = horizontal ? h : w; const along = horizontal ? w : h;
+        for (let g = 0; g < 18; g += 1) {
+          const o = r() * across; const amp = 0.6 + r() * 2.2; const freq = 0.01 + r() * 0.03; const ph = r() * 6;
+          const dark = r() > 0.35;
+          ctx.strokeStyle = dark ? `rgba(48,26,12,${0.08 + r() * 0.16})` : `rgba(255,226,180,${0.04 + r() * 0.06})`;
+          ctx.lineWidth = 0.6 + r() * 1.3; ctx.beginPath();
+          for (let t = 0; t <= along; t += 8) {
+            const q = o + Math.sin(t * freq + ph) * amp;
+            if (horizontal) { if (t === 0) ctx.moveTo(x + t, y + q); else ctx.lineTo(x + t, y + q); } else if (t === 0) ctx.moveTo(x + q, y + t); else ctx.lineTo(x + q, y + t);
+          }
+          ctx.stroke();
+        }
+        if (r() > 0.7) { // a knot or flame figure
+          const fx = x + w * (0.2 + r() * 0.6); const fy = y + h * (0.2 + r() * 0.6);
+          for (let ring = 6; ring > 0; ring -= 1) { ctx.strokeStyle = `rgba(52,28,14,${0.05 + ring * 0.015})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(fx, fy, horizontal ? ring * 5 : ring * 1.6, horizontal ? ring * 1.6 : ring * 5, 0, 0, Math.PI * 2); ctx.stroke(); }
+        }
+        ctx.restore();
+        // Bevel: a light top-left edge and a dark bottom-right edge.
+        ctx.strokeStyle = 'rgba(255,228,190,.10)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 2, y + h - 2); ctx.lineTo(x + 2, y + 2); ctx.lineTo(x + w - 2, y + 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(30,15,6,.45)'; ctx.beginPath(); ctx.moveTo(x + w - 2, y + 2); ctx.lineTo(x + w - 2, y + h - 2); ctx.lineTo(x + 2, y + h - 2); ctx.stroke();
       }
     }
-    noise(ctx, s, 3000, 'pq', 0.05);
+    noise(ctx, s, 9000, 'pq', 0.04);
   }),
   marbleCheck: () => canvasTexture('marble-check', 512, (ctx, s) => {
     const n = 4; const c = s / n;
@@ -132,8 +182,16 @@ export const TEX = {
       ctx.fillStyle = `rgba(0,0,0,${r() * 0.12})`; ctx.fillRect(x + 0.6, y + 0.6, t - 1.2, t - 1.2);
     }
   }),
-  plaster: (color: string) => canvasTexture(`plaster-${color}`, 256, (ctx, s) => {
-    ctx.fillStyle = color; ctx.fillRect(0, 0, s, s); noise(ctx, s, 2200, `pl${color}`, 0.05);
+  plaster: (color: string) => canvasTexture(`plaster-${color}`, 512, (ctx, s) => {
+    ctx.fillStyle = color; ctx.fillRect(0, 0, s, s);
+    const r = rng(`plw${color}`);
+    for (let i = 0; i < 70; i += 1) { // soft trowel clouds
+      const x = r() * s; const y = r() * s; const rad = 18 + r() * 60;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rad); const v = r() > 0.5 ? 255 : 0;
+      g.addColorStop(0, `rgba(${v},${v},${v},${0.025 + r() * 0.03})`); g.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      ctx.fillStyle = g; for (const ox of [-s, 0, s]) for (const oy of [-s, 0, s]) { ctx.save(); ctx.translate(ox, oy); ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2); ctx.restore(); }
+    }
+    noise(ctx, s, 2600, `pl${color}`, 0.05);
   }),
   damask: (color: string, accent: string) => canvasTexture(`damask-${color}-${accent}`, 256, (ctx, s) => {
     ctx.fillStyle = color; ctx.fillRect(0, 0, s, s);

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { clone as cloneSkinnedScene } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { getClip, getTemplate, visitorModels, type CharacterQuality } from './characters';
 
 // GPU-animated visitor crowd: articulated human figures rendered with
 // instancing. Limbs swing in the vertex shader, so hundreds of people walk
@@ -121,6 +123,9 @@ const HAIRS = ['#1a1412', '#3a2a1e', '#6b4a2b', '#b08850', '#d9c49a', '#8a8a8a',
 
 export interface CrowdAgent { x: number; z: number; tx: number; tz: number; wait: number; speed: number; phase: number; yaw?: number }
 
+/** What the engine needs from a crowd implementation. */
+export interface CrowdLike { group: THREE.Group; sync(dt?: number): void; setView?(x: number, z: number): void }
+
 export class Crowd {
   group = new THREE.Group();
   private meshes: Array<{ mesh: THREE.InstancedMesh; indices: number[]; anim: THREE.InstancedBufferAttribute }> = [];
@@ -185,6 +190,253 @@ export class Crowd {
       mesh.userData.init = true;
       mesh.instanceMatrix.needsUpdate = true;
       anim.needsUpdate = true;
+    }
+  }
+}
+
+// ── Skinned crowd (rigged CC0 visitors) ─────────────────────────────────────
+// Each visitor model is drawn as one InstancedMesh. Bone matrices for every frame of
+// four clips (walk + three idles) are baked once into a float texture; the vertex
+// shader skins each instance from that texture, so a crowd costs one draw call per
+// model kind. Walk phase is advanced on the CPU from distance travelled, so feet do
+// not slide. Only visitors near the camera are written to the GPU each frame.
+
+const CLIPS = ['walk', 'idle', 'idle_look', 'idle_arms'] as const;
+
+interface Baked { geo: THREE.BufferGeometry; tex: THREE.DataTexture; clips: THREE.Vector4[]; scale: number; stride: number }
+const BAKED = new Map<string, Baked>();
+
+function bake(name: string): Baked | null {
+  const cached = BAKED.get(name); if (cached) return cached;
+  const template = getTemplate(name); if (!template) return null;
+  const root = cloneSkinnedScene(template.scene);
+  root.updateMatrixWorld(true);
+  const meshes: THREE.SkinnedMesh[] = [];
+  root.traverse(o => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) meshes.push(o as THREE.SkinnedMesh); });
+  if (!meshes.length) return null;
+  const bones = meshes[0].skeleton.bones;
+  const boneIndex = new Map(bones.map((b, i) => [b.uuid, i]));
+  const rest = bones.map(b => b.matrixWorld.clone());
+  const restInv = rest.map(m => m.clone().invert());
+
+  // Merge every primitive into one geometry in rest-pose world space.
+  const pos: number[] = []; const col: number[] = []; const part: number[] = []; const si: number[] = []; const sw: number[] = []; const idx: number[] = [];
+  const v = new THREE.Vector3(); const c = new THREE.Color();
+  let hipY = 0.5 * template.height;
+  const hips = root.getObjectByName('Hips'); if (hips) hipY = new THREE.Vector3().setFromMatrixPosition(hips.matrixWorld).y;
+  for (const mesh of meshes) {
+    mesh.skeleton.update();
+    const geo = mesh.geometry; const P = geo.getAttribute('position'); const J = geo.getAttribute('skinIndex'); const W = geo.getAttribute('skinWeight');
+    const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as THREE.MeshStandardMaterial[];
+    const groups = geo.groups.length ? geo.groups : [{ start: 0, count: geo.index ? geo.index.count : P.count, materialIndex: 0 }];
+    const base = pos.length / 3;
+    const kind = new Float32Array(P.count); const tint: number[] = new Array(P.count * 3).fill(1);
+    const index = geo.index;
+    for (const g of groups) {
+      const m = mats[g.materialIndex ?? 0]; const n = m?.name ?? '';
+      const k = /skin/i.test(n) ? 0 : /hair|moustache/i.test(n) ? 3 : /eye|brow|black|white|gold|earring|tie/i.test(n) ? 4 : 1;
+      c.copy(m?.color ?? new THREE.Color('#888'));
+      for (let i = g.start; i < g.start + g.count; i += 1) {
+        const vi = index ? index.getX(i) : i;
+        kind[vi] = k; tint[vi * 3] = c.r; tint[vi * 3 + 1] = c.g; tint[vi * 3 + 2] = c.b;
+        idx.push(base + vi);
+      }
+    }
+    for (let i = 0; i < P.count; i += 1) {
+      v.fromBufferAttribute(P, i); mesh.applyBoneTransform(i, v); v.applyMatrix4(mesh.matrixWorld);
+      pos.push(v.x, v.y, v.z);
+      col.push(tint[i * 3], tint[i * 3 + 1], tint[i * 3 + 2]);
+      part.push(kind[i] === 1 ? (v.y > hipY * 1.04 ? 1 : 2) : kind[i]);
+      // Keep the two strongest influences (renormalised): half the texture reads.
+      const js = [0, 1, 2, 3].map(k2 => ({ j: boneIndex.get(mesh.skeleton.bones[J.getComponent(i, k2)]?.uuid ?? '') ?? 0, w: W.getComponent(i, k2) })).sort((a, b) => b.w - a.w);
+      const t = js[0].w + js[1].w || 1;
+      si.push(js[0].j, js[1].j); sw.push(js[0].w / t, js[1].w / t);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  // Packed to stay under 16 vertex attributes with instancing: aBase = rgb + part, aSkinJW = two joints + first weight.
+  const base4 = new Float32Array(part.length * 4); const jw = new Float32Array(part.length * 4);
+  for (let i = 0; i < part.length; i += 1) {
+    base4.set([col[i * 3], col[i * 3 + 1], col[i * 3 + 2], part[i]], i * 4);
+    jw.set([si[i * 2], si[i * 2 + 1], sw[i * 2], 0], i * 4);
+  }
+  geo.setAttribute('aBase', new THREE.BufferAttribute(base4, 4));
+  geo.setAttribute('aSkinJW', new THREE.BufferAttribute(jw, 4));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+
+  // Bake bone matrices (relative to the rest pose) for each clip at 30 fps.
+  const mixer = new THREE.AnimationMixer(root);
+  const rows: Float32Array[] = []; const clips: THREE.Vector4[] = [];
+  const m = new THREE.Matrix4();
+  let stride = 1.3;
+  for (const clipName of CLIPS) {
+    const clip = getClip(template.rig, clipName) ?? getClip(template.rig, 'idle');
+    if (!clip) return null;
+    const frames = Math.max(2, Math.round(clip.duration * 30));
+    clips.push(new THREE.Vector4(rows.length, frames, clip.duration, 0));
+    mixer.stopAllAction();
+    const action = mixer.clipAction(clip); action.reset().play();
+    let minZ = Infinity; let maxZ = -Infinity; const foot = root.getObjectByName('FootL');
+    for (let f = 0; f < frames; f += 1) {
+      mixer.setTime((f / frames) * clip.duration);
+      root.updateMatrixWorld(true);
+      const row = new Float32Array(bones.length * 12);
+      bones.forEach((b, j) => {
+        m.multiplyMatrices(b.matrixWorld, restInv[j]);
+        const e = m.elements; // column-major
+        row.set([e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]], j * 12);
+      });
+      rows.push(row);
+      if (clipName === 'walk' && foot && hips) { const z = new THREE.Vector3().setFromMatrixPosition(foot.matrixWorld).z - new THREE.Vector3().setFromMatrixPosition(hips.matrixWorld).z; minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
+    }
+    if (clipName === 'walk' && Number.isFinite(minZ)) stride = Math.max(0.4, (maxZ - minZ) * 2);
+    action.stop();
+  }
+  const width = bones.length * 3; const height = rows.length;
+  const data = new Float32Array(width * height * 4);
+  rows.forEach((r, y) => data.set(r, y * width * 4));
+  const tex = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
+  tex.needsUpdate = true;
+  const baked = { geo, tex, clips, scale: 1 / template.height, stride };
+  BAKED.set(name, baked);
+  return baked;
+}
+
+
+const SKIN_GLSL = `
+  uniform sampler2D uBones; uniform vec4 uClip[4]; uniform float uTime;
+  attribute vec4 aSkinJW; attribute vec4 aBase;
+  attribute vec4 aAnim; attribute vec3 aSkin; attribute vec3 aHair; attribute vec3 aTop; attribute vec3 aBottom;
+  varying vec3 vTint;
+  mat4 boneAt(int row, float j) {
+    int x = int(j) * 3;
+    vec4 a = texelFetch(uBones, ivec2(x, row), 0); vec4 b = texelFetch(uBones, ivec2(x + 1, row), 0); vec4 c = texelFetch(uBones, ivec2(x + 2, row), 0);
+    return mat4(vec4(a.x, b.x, c.x, 0.0), vec4(a.y, b.y, c.y, 0.0), vec4(a.z, b.z, c.z, 0.0), vec4(a.w, b.w, c.w, 1.0));
+  }
+  mat4 skinAt(vec4 clip, float u) {
+    int row = int(clip.x) + int(floor(fract(u) * clip.y));
+    return aSkinJW.z * boneAt(row, aSkinJW.x) + (1.0 - aSkinJW.z) * boneAt(row, aSkinJW.y);
+  }
+  mat4 crowdSkin() {
+    float variant = floor(aAnim.z);
+    vec4 idleClip = variant < 0.5 ? uClip[1] : variant < 1.5 ? uClip[2] : uClip[3];
+    float idleU = uTime / idleClip.z + fract(aAnim.z);
+    if (aAnim.y < 0.01) return skinAt(idleClip, idleU);
+    mat4 walk = skinAt(uClip[0], aAnim.x);
+    if (aAnim.y > 0.99) return walk;
+    return walk * aAnim.y + skinAt(idleClip, idleU) * (1.0 - aAnim.y);
+  }`;
+
+function skinnedMaterial(baked: Baked, depth: boolean) {
+  const mat = depth ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }) : new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, metalness: 0, envMapIntensity: 0.5 });
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.uBones = { value: baked.tex };
+    shader.uniforms.uClip = { value: baked.clips };
+    shader.uniforms.uTime = crowdTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${SKIN_GLSL}`)
+      .replace('#include <begin_vertex>', `mat4 cSkin = crowdSkin();\nvec3 transformed = (cSkin * vec4(position, 1.0)).xyz;
+        float aPart = aBase.w; float aRecolour = aAnim.w;
+        vTint = aPart < 0.5 ? aSkin : aPart > 2.5 && aPart < 3.5 ? aHair : aPart < 1.5 ? mix(aBase.rgb, aTop, aRecolour) : aPart < 2.5 ? mix(aBase.rgb, aBottom, aRecolour) : aBase.rgb;`);
+    if (!depth) shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = mat3(crowdSkin()) * normal;\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif');
+    if (!depth) shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTint;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vTint;');
+    else shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint;');
+  };
+  mat.customProgramCacheKey = () => `crowd-skin-${depth ? 'd' : 'c'}`;
+  return mat;
+}
+
+/** Same interface as Crowd, backed by rigged models. */
+interface Kind {
+  mesh: THREE.InstancedMesh; agents: number[]; baked: Baked; heights: number[];
+  // Per-agent data (stable), compacted into the GPU attributes each frame.
+  cpu: { top: Float32Array; bottom: Float32Array; skin: Float32Array; hair: Float32Array; rec: Float32Array; variant: Float32Array; blend: Float32Array };
+  gpu: { top: THREE.InstancedBufferAttribute; bottom: THREE.InstancedBufferAttribute; skin: THREE.InstancedBufferAttribute; hair: THREE.InstancedBufferAttribute; anim: THREE.InstancedBufferAttribute };
+}
+
+export class SkinnedCrowd {
+  group = new THREE.Group();
+  private kinds: Kind[] = [];
+  private phase: Float32Array;
+  private last: Array<{ x: number; z: number }>;
+  private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private p = new THREE.Vector3(); private s = new THREE.Vector3();
+  private view = { x: 0, z: 0, r: 48 };
+
+  static create(agents: CrowdAgent[], seed: () => number, quality: CharacterQuality): SkinnedCrowd | null {
+    const names = visitorModels(quality);
+    if (!names.length) return null;
+    const baked = names.map(bake);
+    if (baked.some(b => !b)) return null;
+    return new SkinnedCrowd(agents, seed, names, baked as Baked[], quality);
+  }
+
+  private constructor(private agents: CrowdAgent[], seed: () => number, names: string[], baked: Baked[], quality: CharacterQuality) {
+    this.phase = new Float32Array(agents.length);
+    this.last = agents.map(a => ({ x: a.x, z: a.z }));
+    this.view.r = quality === 'low' ? 30 : quality === 'medium' ? 44 : 60;
+    const byKind = names.map(() => [] as number[]);
+    agents.forEach((_, i) => { byKind[Math.floor(seed() * names.length)].push(i); this.phase[i] = seed(); });
+    byKind.forEach((list, k) => {
+      if (!list.length) return;
+      const b = baked[k]; const n = list.length;
+      const colours = (palette: string[]) => { const arr = new Float32Array(n * 3); const c = new THREE.Color(); for (let i = 0; i < n; i += 1) { c.set(palette[Math.floor(seed() * palette.length)]).convertSRGBToLinear(); arr.set([c.r, c.g, c.b], i * 3); } return arr; };
+      const cpu = { top: colours(TOPS), bottom: colours(BOTTOMS), skin: colours(SKINS), hair: colours(HAIRS), rec: new Float32Array(n), variant: new Float32Array(n), blend: new Float32Array(n) };
+      for (let i = 0; i < n; i += 1) { cpu.rec[i] = seed() < 0.55 ? 1 : 0; cpu.variant[i] = Math.floor(seed() * 3) + seed() * 0.99; }
+      const geo = b.geo.clone();
+      const attr = (size: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); return a; };
+      const gpu = { top: attr(3), bottom: attr(3), skin: attr(3), hair: attr(3), anim: attr(4) };
+      geo.setAttribute('aTop', gpu.top); geo.setAttribute('aBottom', gpu.bottom); geo.setAttribute('aSkin', gpu.skin); geo.setAttribute('aHair', gpu.hair);
+      geo.setAttribute('aAnim', gpu.anim);
+      const mesh = new THREE.InstancedMesh(geo, skinnedMaterial(b, false), n);
+      mesh.customDepthMaterial = skinnedMaterial(b, true);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.frustumCulled = false;
+      mesh.castShadow = quality === 'high';
+      mesh.count = 0;
+      this.group.add(mesh);
+      const heights = list.map(i => (names[k][0] === 'f' ? 1.64 : 1.75) * (0.95 + ((i * 37) % 101) / 100 * 0.1));
+      this.kinds.push({ mesh, agents: list, baked: b, heights, cpu, gpu });
+    });
+  }
+
+  /** Centre of the visible crowd (usually the camera). */
+  setView(x: number, z: number) { this.view.x = x; this.view.z = z; }
+
+  sync(dt = 1 / 60) {
+    const r2 = this.view.r * this.view.r;
+    const k = Math.min(1, dt * 6);
+    for (const kind of this.kinds) {
+      let n = 0;
+      const { cpu, gpu } = kind;
+      kind.agents.forEach((ai, slot) => {
+        const a = this.agents[ai];
+        const last = this.last[ai];
+        const moved = Math.hypot(a.x - last.x, a.z - last.z); last.x = a.x; last.z = a.z;
+        const height = kind.heights[slot];
+        const moving = a.wait <= 0 && Math.hypot(a.tx - a.x, a.tz - a.z) > 0.05;
+        if (moving) { a.yaw = Math.atan2(a.tx - a.x, a.tz - a.z); this.phase[ai] = (this.phase[ai] + moved / Math.max(0.2, kind.baked.stride * kind.baked.scale * height)) % 1; }
+        cpu.blend[slot] += ((moving ? 1 : 0) - cpu.blend[slot]) * k;
+        const dx = a.x - this.view.x; const dz = a.z - this.view.z;
+        if (dx * dx + dz * dz > r2) return;
+        this.q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, a.yaw ?? a.phase);
+        const sc = kind.baked.scale * height;
+        this.m.compose(this.p.set(a.x, 0, a.z), this.q, this.s.set(sc, sc, sc));
+        kind.mesh.setMatrixAt(n, this.m);
+        gpu.anim.setXYZW(n, this.phase[ai], cpu.blend[slot], cpu.variant[slot], cpu.rec[slot]);
+        gpu.top.setXYZ(n, cpu.top[slot * 3], cpu.top[slot * 3 + 1], cpu.top[slot * 3 + 2]);
+        gpu.bottom.setXYZ(n, cpu.bottom[slot * 3], cpu.bottom[slot * 3 + 1], cpu.bottom[slot * 3 + 2]);
+        gpu.skin.setXYZ(n, cpu.skin[slot * 3], cpu.skin[slot * 3 + 1], cpu.skin[slot * 3 + 2]);
+        gpu.hair.setXYZ(n, cpu.hair[slot * 3], cpu.hair[slot * 3 + 1], cpu.hair[slot * 3 + 2]);
+        n += 1;
+      });
+      kind.mesh.count = n;
+      kind.mesh.instanceMatrix.needsUpdate = true;
+      for (const a of Object.values(gpu)) a.needsUpdate = true;
     }
   }
 }

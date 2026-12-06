@@ -1,0 +1,235 @@
+{
+ "generated": "2026-12-06T10:38:43.433Z",
+ "rigs": {
+  "m": {
+   "file": "anims-m.glb",
+   "bytes": 369408,
+   "clips": [
+    {
+     "name": "idle",
+     "duration": 2.5,
+     "loop": true
+    },
+    {
+     "name": "idle_look",
+     "duration": 4.6,
+     "loop": true
+    },
+    {
+     "name": "idle_talk",
+     "duration": 2.933,
+     "loop": true
+    },
+    {
+     "name": "idle_radio",
+     "duration": 2.933,
+     "loop": true
+    },
+    {
+     "name": "idle_arms",
+     "duration": 2.5,
+     "loop": true
+    },
+    {
+     "name": "walk",
+     "duration": 1.333,
+     "loop": true
+    },
+    {
+     "name": "walk_formal",
+     "duration": 1.333,
+     "loop": true
+    },
+    {
+     "name": "jog",
+     "duration": 0.933,
+     "loop": true
+    },
+    {
+     "name": "sprint",
+     "duration": 0.667,
+     "loop": true
+    },
+    {
+     "name": "jump_start",
+     "duration": 1.333,
+     "loop": false
+    },
+    {
+     "name": "jump_loop",
+     "duration": 2.5,
+     "loop": true
+    },
+    {
+     "name": "jump_land",
+     "duration": 1.267,
+     "loop": false
+    },
+    {
+     "name": "interact",
+     "duration": 2,
+     "loop": false
+    },
+    {
+     "name": "turn_l",
+     "duration": 2,
+     "loop": false
+    },
+    {
+     "name": "turn_r",
+     "duration": 2,
+     "loop": false
+    }
+   ]
+  },
+  "f": {
+   "file": "anims-f.glb",
+   "bytes": 378296,
+   "clips": [
+    {
+     "name": "idle",
+     "duration": 2.5,
+     "loop": true
+    },
+    {
+     "name": "idle_look",
+     "duration": 4.6,
+     "loop": true
+    },
+    {
+     "name": "idle_talk",
+     "duration": 2.933,
+     "loop": true
+    },
+    {
+     "name": "idle_radio",
+     "duration": 2.933,
+     "loop": true
+    },
+    {
+     "name": "idle_arms",
+     "duration": 2.5,
+     "loop": true
+    },
+    {
+     "name": "walk",
+     "duration": 1.333,
+     "loop": true
+    },
+    {
+     "name": "walk_formal",
+     "duration": 1.333,
+     "loop": true
+    },
+    {
+     "name": "jog",
+     "duration": 0.933,
+     "loop": true
+    },
+    {
+     "name": "sprint",
+     "duration": 0.667,
+     "loop": true
+    },
+    {
+     "name": "jump_start",
+     "duration": 1.333,
+     "loop": false
+    },
+    {
+     "name": "jump_loop",
+     "duration": 2.5,
+     "loop": true
+    },
+    {
+     "name": "jump_land",
+     "duration": 1.267,
+     "loop": false
+    },
+    {
+     "name": "interact",
+     "duration": 2,
+     "loop": false
+    },
+    {
+     "name": "turn_l",
+     "duration": 2,
+     "loop": false
+    },
+    {
+     "name": "turn_r",
+     "duration": 2,
+     "loop": false
+    }
+   ]
+  }
+ },
+ "characters": [
+  {
+   "name": "m-suit",
+   "rig": "m",
+   "source": "Quaternius Ultimate Modular Men Pack / Suit.glb",
+   "bytes": 69692
+  },
+  {
+   "name": "m-casual",
+   "rig": "m",
+   "source": "Quaternius Ultimate Modular Men Pack / Casual.glb",
+   "bytes": 68356
+  },
+  {
+   "name": "m-casual2",
+   "rig": "m",
+   "source": "Quaternius Ultimate Modular Men Pack / Casual2.glb",
+   "bytes": 65984
+  },
+  {
+   "name": "m-beach",
+   "rig": "m",
+   "source": "Quaternius Ultimate Modular Men Pack / Beach.glb",
+   "bytes": 72440
+  },
+  {
+   "name": "m-punk",
+   "rig": "m",
+   "source": "Quaternius Ultimate Modular Men Pack / Punk.glb",
+   "bytes": 69008
+  },
+  {
+   "name": "m-adventurer",
+   "rig": "m",
+   "source": "Quaternius Ultimate Modular Men Pack / Adventurer.glb",
+   "bytes": 96476
+  },
+  {
+   "name": "f-suit",
+   "rig": "f",
+   "source": "Quaternius Ultimate Modular Women Pack / Suit.glb",
+   "bytes": 70204
+  },
+  {
+   "name": "f-casual",
+   "rig": "f",
+   "source": "Quaternius Ultimate Modular Women Pack / Casual.glb",
+   "bytes": 67928
+  },
+  {
+   "name": "f-formal",
+   "rig": "f",
+   "source": "Quaternius Ultimate Modular Women Pack / Formal.glb",
+   "bytes": 68444
+  },
+  {
+   "name": "f-adventurer",
+   "rig": "f",
+   "source": "Quaternius Ultimate Modular Women Pack / Adventurer.glb",
+   "bytes": 81132
+  },
+  {
+   "name": "f-punk",
+   "rig": "f",
+   "source": "Quaternius Ultimate Modular Women Pack / Punk.glb",
+   "bytes": 74240
+  }
+ ]
+}

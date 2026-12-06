@@ -6,12 +6,22 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { animatePerson, createPerson } from '../world/createRoom711';
+import { clearCharacters, driveRig, loadCharacters, tickCharacters, type CharacterRig } from './characters';
 import { GAIT_SPEED, Locomotion, angleDelta } from './locomotion';
 import { sfx } from './sound';
 import { COLLECTIONS, LEVELS, type Level } from './data';
 import { ROOM_BY_ID, STAIRS, findPath, roomAt, roomCentre, roomsOnLevel, stairsInRoom, walkable, type PathStep } from './layout';
 import { THEMES } from './themes';
-import { buildLevel, setNightMaterials, type Anchor, type LevelWorld } from './world';
+import { buildLevel, setNightMaterials, setSkyMood, type Anchor, type LevelWorld } from './world';
+
+const HEMI_DAY = new THREE.Color('#fff7ea'); const HEMI_EVENING = new THREE.Color('#ffcb94');
+export type LightingMood = 'day' | 'evening' | 'night' | 'alarm';
+const LIGHTING: Record<LightingMood, { dark: number; warm: number; alarm: number; sky: 'day' | 'evening' | 'night' }> = {
+  day: { dark: 0, warm: 0, alarm: 0, sky: 'day' },
+  evening: { dark: 0.25, warm: 0.8, alarm: 0, sky: 'evening' },
+  night: { dark: 0.85, warm: 0, alarm: 0, sky: 'night' },
+  alarm: { dark: 0.6, warm: 0, alarm: 1, sky: 'night' },
+};
 import { crowdTime } from './crowd';
 import { setAtlasQuality } from './textures';
 import type { CameraPose, RailInput } from '../cinematic/rail';
@@ -71,6 +81,8 @@ export class LouvreEngine {
   private pitch = 0.18;
   private camDist = 4.6;
   private firstPerson = false;
+  private wasFirstPerson = false;
+  private viewEase = 0;
   // GTA-style locomotion state
   private loco = new Locomotion();
   private facing = Math.PI;
@@ -126,6 +138,8 @@ export class LouvreEngine {
   private hemiBase = 1;
   private alarmLight = new THREE.PointLight('#ff3b30', 0, 18, 1.4);
   private nightTint = new THREE.Color('#6f86b8');
+  private warmTint = new THREE.Color('#ffae66');
+  private lighting: LightingMood = 'day';
   private grandDoors: GrandDoors | null = null;
   private projMat = new THREE.Matrix4();
 
@@ -197,13 +211,16 @@ export class LouvreEngine {
 
   // ── Loading ───────────────────────────────────────────────────────────────
   private async load() {
+    this.callbacks.onLoading('Dressing the guards and visitors…', 0.02);
+    await loadCharacters(this.quality);
+    if (this.disposed) return;
     const order: Level[] = [-2, 1, 0, -1, 2];
     for (let i = 0; i < order.length; i += 1) {
       const level = order[i];
       this.callbacks.onLoading(`Building ${level === -2 ? 'the Hall Napoléon' : `Level ${level}`}…`, i / order.length);
       await new Promise(resolve => setTimeout(resolve, 30));
       if (this.disposed) return;
-      const world = buildLevel(level);
+      const world = buildLevel(level, this.quality);
       world.group.visible = false;
       this.scene.add(world.group);
       this.levels.set(level, world);
@@ -422,9 +439,10 @@ export class LouvreEngine {
       const room = ROOM_BY_ID[item.room];
       const group = createPerson('#2e6b4a', '#d6a77e', 1);
       const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.12, 14), new THREE.MeshStandardMaterial({ color: item.real ? '#ffd21f' : '#3b3f46', emissive: item.real ? '#5a4600' : '#000000', roughness: 0.6 }));
-      hat.position.y = 1.9;
+      const top = (group.userData.height as number | undefined) ?? 1.83;
+      hat.position.y = top + 0.03;
       const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 18), hat.material);
-      brim.position.y = 1.85;
+      brim.position.y = top - 0.02;
       group.add(hat, brim);
       const [cx, cz] = roomCentre(room);
       const [fx, fz] = this.freeNear(room.level, cx + 2, cz - 1);
@@ -557,7 +575,7 @@ export class LouvreEngine {
           const model = createPerson('#e9e3d6', '#efe8dc', 1.05);
           model.traverse(o => { if (o instanceof THREE.Mesh) o.material = WATCHER_MAT; });
           const eyes = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), new THREE.MeshBasicMaterial({ color: '#b48cff' }));
-          eyes.position.set(0.035, 1.74, 0.1);
+          eyes.position.set(0.035, ((model.userData.height as number | undefined) ?? 1.83) - 0.1, 0.1);
           const eyes2 = eyes.clone(); eyes2.position.x = -0.035;
           model.add(eyes, eyes2);
           this.scene.add(model);
@@ -586,9 +604,10 @@ export class LouvreEngine {
       const model = createPerson('#0b0b0f', '#1a1a1f', 1.12);
       model.traverse(o => { if (o instanceof THREE.Mesh) o.material = PHANTOM_MAT; });
       const mask = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10, 0, Math.PI), new THREE.MeshStandardMaterial({ color: '#e8e2d2', emissive: '#6b5d40', emissiveIntensity: 0.6 }));
-      mask.position.set(0, 1.95, 0.04); mask.scale.set(1, 1.2, 0.6);
+      const top = (model.userData.height as number | undefined) ?? 1.83;
+      mask.position.set(0, top - 0.1, 0.04); mask.scale.set(1, 1.2, 0.6);
       const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 4), new THREE.MeshBasicMaterial({ color: '#ff2a2a' }));
-      eye.position.set(0.04, 1.97, 0.11); const eye2 = eye.clone(); eye2.position.x = -0.04;
+      eye.position.set(0.04, top - 0.08, 0.11); const eye2 = eye.clone(); eye2.position.x = -0.04;
       model.add(mask, eye, eye2);
       this.scene.add(model);
       this.phantom = { model, level: room.level, x: 0, z: 0, until: 0 };
@@ -745,10 +764,10 @@ export class LouvreEngine {
     }
 
     for (const s of this.suspects.values()) {
-      if (s.wait > 0) { s.wait -= dt; animatePerson(s.group, 0, 0); }
+      if (s.wait > 0) { s.wait -= dt; if (driveRig(s.group, dt, { speed: 0 }) === null) animatePerson(s.group, 0, 0); }
       else {
         const res = this.stepTowards(s, s.tx, s.tz, dt * 0.9);
-        s.phase += dt * 5; animatePerson(s.group, s.phase, 0.5);
+        s.phase += dt * 5; if (driveRig(s.group, dt, { speed: 0.9 }) === null) animatePerson(s.group, s.phase, 0.5);
         if (Math.hypot(res.dx, res.dz) > 0.01) s.group.rotation.y = Math.atan2(res.dx, res.dz);
         if (res.arrived) {
           s.wait = 2 + Math.random() * 4;
@@ -845,7 +864,7 @@ export class LouvreEngine {
   private updateWalker(w: Walker, dt: number) {
     const step = w.path[0];
     if (!step) {
-      animatePerson(w.model, 0, 0);
+      if (driveRig(w.model, dt, { speed: 0 }) === null) animatePerson(w.model, 0, 0);
       w.idle -= dt;
       if (w.idle <= 0 && !w.responding) {
         // Patrol: wander to a random point in the post room or a neighbour.
@@ -868,7 +887,7 @@ export class LouvreEngine {
         if (!w.path.length && w.responding) { w.responding = false; w.speed = 1.3; this.callbacks.onGuardArrived(w.id, w.room); }
       }
       w.phase += dt * w.speed * 2.2;
-      animatePerson(w.model, w.phase, Math.min(1.3, w.speed / 3));
+      if (driveRig(w.model, dt, { speed: w.speed }) === null) animatePerson(w.model, w.phase, Math.min(1.3, w.speed / 3));
     }
     w.model.position.set(w.x, 0, w.z);
     w.model.rotation.y = w.yaw;
@@ -895,7 +914,8 @@ export class LouvreEngine {
         }
       }
     }
-    crowd.sync();
+    crowd.setView?.(this.camera.position.x, this.camera.position.z);
+    crowd.sync(dt);
   }
 
   private updateCamera(dt: number) {
@@ -923,10 +943,16 @@ export class LouvreEngine {
     if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov += (fov - this.camera.fov) * (1 - Math.exp(-6 * dt)); this.camera.updateProjectionMatrix(); }
     this.shake = Math.max(0, this.shake - dt);
     const shakeY = this.shake > 0 ? Math.sin(this.time * 70) * this.shake * 0.25 : 0;
+    if (this.firstPerson !== this.wasFirstPerson) { this.viewEase = 0.35; this.wasFirstPerson = this.firstPerson; }
+    this.viewEase = Math.max(0, this.viewEase - dt);
     if (this.firstPerson) {
       const headBob = this.loco.bob * 0.7 + this.jumpY;
-      const y = 1.66 + headBob + shakeY;
-      this.camera.position.set(this.pos.x, y, this.pos.z);
+      // Eyes sit just below the top of this guard's head, whatever their height.
+      const eye = ((this.player.userData.height as number | undefined) ?? 1.78) * 0.935;
+      const y = eye + headBob + shakeY;
+      // Dolly into the head when switching from third person instead of cutting.
+      if (this.viewEase > 0) this.camera.position.lerp(new THREE.Vector3(this.pos.x, y, this.pos.z), 1 - Math.exp(-16 * dt));
+      else this.camera.position.set(this.pos.x, y, this.pos.z);
       this.camera.lookAt(this.pos.x + Math.sin(this.camYaw) * 5, y - Math.sin(this.pitch) * 5, this.pos.z + Math.cos(this.camYaw) * 5);
       return;
     }
@@ -989,17 +1015,23 @@ export class LouvreEngine {
         this.spot.userData.base = this.mode === 'story' ? 8 : 34;
       } else this.spot.userData.base = 0;
     }
-    const dark = this.mood.dark;
+    const preset = LIGHTING[this.lighting];
+    const dark = Math.max(this.mood.dark, preset.dark);
+    const warm = preset.warm * (1 - this.mood.dark);
     for (const light of this.roomLights) {
-      light.intensity = THREE.MathUtils.lerp(light.intensity, (this.outdoor ? 0 : light.userData.base ?? 0) * flick * (1 - 0.72 * dark), 1 - Math.exp(-6 * dt));
-      if (light.userData.color) light.color.copy(light.userData.color).lerp(this.nightTint, dark * 0.85);
+      light.intensity = THREE.MathUtils.lerp(light.intensity, (this.outdoor ? 0 : light.userData.base ?? 0) * flick * (1 - 0.72 * dark) * (1 - 0.12 * warm), 1 - Math.exp(-6 * dt));
+      if (light.userData.color) light.color.copy(light.userData.color).lerp(this.warmTint, warm).lerp(this.nightTint, dark * 0.85);
     }
     if (!this.outdoor) {
-      this.hemi.intensity = this.hemiBase * (1 - 0.7 * dark);
+      this.hemi.intensity = this.hemiBase * (1 - 0.7 * dark) * (1 - 0.25 * warm);
+      this.hemi.color.copy(HEMI_DAY).lerp(HEMI_EVENING, warm);
+      if (this.mode !== 'story') this.scene.environmentIntensity = 0.4 * (1 - 0.8 * preset.dark) * (1 - 0.4 * warm);
       this.renderer.toneMappingExposure = (this.mode === 'story' ? 0.95 : 0.92) * (1 - 0.18 * dark);
     }
-    this.alarmLight.position.copy(this.mood.at);
-    this.alarmLight.intensity = this.mood.alarm > 0 ? this.mood.alarm * 26 * (0.35 + 0.65 * Math.max(0, Math.sin(this.time * 5.5))) : 0;
+    const alarm = Math.max(this.mood.alarm, preset.alarm);
+    if (this.mood.alarm > 0) this.alarmLight.position.copy(this.mood.at);
+    else if (preset.alarm > 0) this.alarmLight.position.set(this.pos.x, 3.2, this.pos.z);
+    this.alarmLight.intensity = alarm > 0 ? alarm * 26 * (0.35 + 0.65 * Math.max(0, Math.sin(this.time * 5.5))) : 0;
     this.spot.intensity = THREE.MathUtils.lerp(this.spot.intensity, (this.spot.userData.base ?? 0) * flick, 1 - Math.exp(-4 * dt));
     if (this.mode === 'story') {
       const on = this.torchOn && !this.feedRoom;
@@ -1015,7 +1047,7 @@ export class LouvreEngine {
     this.acc += Math.min((now - this.last) / 1000, 0.25);
     this.last = now;
     let steps = 0;
-    while (this.acc >= FIXED && steps < 8) { this.update(FIXED); this.acc -= FIXED; steps += 1; }
+    while (this.acc >= FIXED && steps < 8) { this.update(FIXED); tickCharacters(FIXED); this.acc -= FIXED; steps += 1; }
     if (steps >= 8) this.acc = 0;
     if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
     this.raf = requestAnimationFrame(this.loop);
@@ -1047,6 +1079,19 @@ export class LouvreEngine {
     if (this.grandDoors) this.grandDoors.group.visible = this.visibleLevel === 1;
   }
 
+
+  /** Upper-body gesture on the player's guard (answering the radio, reaching toward a painting). */
+  playerGesture(name: 'idle_radio' | 'interact', seconds: number) {
+    (this.player.userData.rig as CharacterRig | undefined)?.playGesture(name, seconds);
+  }
+
+  /** Lighting mood for free roam and the day shift: day, evening, night or an alarm drill. */
+  setLighting(mood: LightingMood) {
+    if (this.mode === 'story') return;
+    this.lighting = mood;
+    setSkyMood(LIGHTING[mood].sky);
+  }
+  getLighting() { return this.lighting; }
 
   /** After-hours darkness (0–1) and a pulsing alarm light (0–1) at a point. */
   setMood(dark: number, alarm = 0, at?: { x: number; y: number; z: number }) {
@@ -1094,6 +1139,7 @@ export class LouvreEngine {
 
   dispose() {
     this.disposed = true;
+    clearCharacters();
     this.releaseMouse();
     cancelAnimationFrame(this.raf);
     window.removeEventListener('keydown', this.onKeyDown);
