@@ -49,7 +49,7 @@ No test was deleted, skipped or weakened, and no locator needed changing.
 | Night Shift: The Seven Seals | yes | yes (video 04, torch and UV lamp) | yes | none |
 | Virtual Tour | yes | 2.6 m in 3 s (software renderer) | yes | none |
 | Daily case (Forgery Hunt) | yes | 3.2 m in 3 s | yes | none |
-| Phone layout 844×390 | yes | yes, by dragging the left-thumb area (video 05) | yes | none |
+| Phone layout 844×390 | yes | 15.7 m from a 4.5 s left-thumb drag sent as real touch events (video 05); mouse input is ignored there by design | yes | none |
 
 ## Audio (measured, not assumed)
 
