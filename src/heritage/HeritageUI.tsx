@@ -166,6 +166,7 @@ export function HeritagePanel({ onClose, onInspect }: { onClose: () => void; onI
       <p className="hr-note">Condition and access are an educational simulation that carries over between visits ({sessions} {sessions === 1 ? 'shift' : 'shifts'} so far). They are not real data about the paintings.</p>
       <div className="lv-row">
         <button className="lv-primary" onClick={close}>Continue the shift</button>
+        <button onClick={()=>{window.location.href=import.meta.env.BASE_URL+'#living-canvas';}}>Return to exhibition · see Living Canvas (ends this shift)</button>
         {confirmReset
           ? <button onClick={() => { useHeritage.getState().reset(); setConfirmReset(false); }}>Yes, reset conditions and discoveries</button>
           : <button onClick={() => setConfirmReset(true)}>Reset record</button>}

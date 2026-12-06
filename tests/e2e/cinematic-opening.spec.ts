@@ -38,4 +38,5 @@ test('skip intro goes straight to the first shift', async ({ page }) => {
   await page.getByRole('button', { name: 'Skip intro' }).click({ timeout: 200_000 });
   await expect(page.locator('.lv-minimap')).toBeVisible({ timeout: 120_000 });
   await expect(page.getByText('Humidity swing near a canvas').first()).toBeVisible();
+  const alerts=page.getByRole('button',{name:/active alerts/});await alerts.click();await expect(page.getByText('Humidity swing near a canvas').first()).toBeHidden();await alerts.click();await expect(page.getByText('Humidity swing near a canvas').first()).toBeVisible();
 });

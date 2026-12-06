@@ -22,6 +22,7 @@ export function Website() {
   const mona = knowledgeFor('mona-lisa', knowledge);
   const cana = knowledgeFor('cana', knowledge);
   const [stopAmbience, setStopAmbience] = useState<(() => void) | null>(null);
+  const [audioError,setAudioError]=useState(false);
   useEffect(() => () => { stopAmbience?.(); }, [stopAmbience]);
   const [reading, setReading] = useState(0);
   useEffect(() => {
@@ -37,7 +38,7 @@ export function Website() {
   useEffect(() => {
     document.documentElement.classList.toggle('bf-locked', !!inspect);
   }, [inspect]);
-  const toggleSound = () => { const m = !muted; if (!m) { sound.prime(); try { const stop = startAmbience(); setStopAmbience(() => stop); } catch { /* audio effects still available */ } } else { setStopAmbience(null); } setMuted(m); setMutedState(m); };
+  const toggleSound = async () => { if(!muted){setStopAmbience(null);setMuted(true);setMutedState(true);return;}setAudioError(false);try {const stop=await startAmbience();setStopAmbience(()=>stop);setMuted(false);setMutedState(false);sound.prime();sound.chime();}catch{setAudioError(true);setMuted(true);setMutedState(true);} };
 
   return (
     <div className="bf">
@@ -48,14 +49,15 @@ export function Website() {
           <button className="bf-menu-toggle" type="button" aria-expanded={menu} aria-controls="bf-index" onClick={() => setMenu(v => !v)}>Chapters</button>
           <a href="#exhibition">Exhibition</a>
           <a href="#guide">Guide</a>
-          <button type="button" onClick={toggleSound} aria-pressed={!muted}>{muted ? 'Sound off' : 'Sound on'}</button>
+          <button type="button" onClick={toggleSound} aria-pressed={!muted}>{muted ? 'Enable sound' : 'Sound on'}</button>
           <a className="bf-play-link" href={GAME_URL}>Play</a>
         </nav>
       {menu && <nav id="bf-index" className="bf-index" aria-label="Journey chapters" onKeyDown={e => { if (e.key === 'Escape') setMenu(false); }}>{[["top","01","The arrival"],["exhibition","02","The masterpieces"],["cana","03","The Wedding Feast"],["conservation","04","The painting remembers"],["history","05","Five centuries"],["guide","06","Museum guide"],["quiz","07","Test your eye"],["living-canvas","08","Living Canvas"],["learning-study","09","Learning assessment"],["guardian","10","Become the Guardian"]].map(([id,n,label]) => <a key={id} href={`#${id}`} onClick={() => setMenu(false)}><span>{n}</span>{label}</a>)}</nav>}
       </header>
+      {audioError && <p className="bf-audio-error" role="alert">Audio could not start. Tap Enable sound again or check browser audio permissions.</p>}
       <main id="top">
         <Film />
-        <div className="bf-study-entry"><a className="bf-link" href="#learning-study">Participating in the optional learning study? Start the pre-test before exploring.</a></div>
+        <div className="bf-study-entry"><a className="bf-link" href="#living-canvas">See Living Canvas · your decisions change the painting</a> <a className="bf-link" href="#learning-study">Participating in the optional learning study? Start the pre-test before exploring.</a></div>
         <div id="exhibition" />
         <section className="bf-collection" aria-labelledby="bf-collection-title"><RoomView />
           <div className="bf-collection-heading"><p className="bf-room">The collection · Room 711</p><h2 id="bf-collection-title" className="bf-h2">Two masterpieces. A thousand stories.</h2><p className="bf-lede">Look closely, uncover the details and carry your discoveries into the guardian simulation.</p><p className="bf-count" aria-live="polite">Your discoveries: {mona.found + cana.found} / {mona.total + cana.total}</p></div>

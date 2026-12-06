@@ -643,8 +643,9 @@ function finishIncident(incident: LiveIncident) {
   const state = useLouvre.getState();
   if (incident.id === state.firstIncident) {
     // Witness the consequences, then the shift's main story begins.
-    setTimeout(() => { if (useLouvre.getState().panel === null) useLouvre.getState().setPanel('heritage'); }, 1600);
-    setTimeout(startChameleonStory, 1700);
+    const engine = state.engine;
+    setTimeout(() => { const current=useLouvre.getState(); if(current.engine===engine && current.firstIncident===incident.id && current.panel===null) current.setPanel('heritage'); }, 1600);
+    setTimeout(() => { if(useLouvre.getState().engine===engine && useLouvre.getState().firstIncident===incident.id) startChameleonStory(); }, 1700);
   }
   const points = Math.round((incident.points ?? 0) * multiplier(state.streak));
   if (incident.guard) state.engine?.recallGuard(incident.guard);

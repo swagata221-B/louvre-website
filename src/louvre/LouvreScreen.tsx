@@ -304,9 +304,12 @@ function Prompt() {
 
 function Dialogue() {
   const dialogue = useLouvre(s => s.dialogue);
+  const mode = useLouvre(s => s.mode);
+  const decisionActive = useLouvre(s => s.incidents.some(i=>i.stage === 'verified'));
   const line = dialogue[0];
   useEffect(() => { if (line) (line.who === 'Phantom' ? sfx.whisper : sfx.radio)(); }, [line]);
   if (!line) return null;
+  if(mode==='security' && decisionActive) return <button className="lv-radio-compact" onClick={()=>useLouvre.getState().advanceDialogue()} title={line.text}>Radio · {dialogue.length} message{dialogue.length===1?'':'s'} · Next</button>;
   return (
     <button className={`lv-dialogue who-${line.who.replace('É', 'E').toLowerCase()}`} onClick={() => useLouvre.getState().advanceDialogue()}>
       <span className="lv-speaker">{line.who === 'Radio' ? '📻 RADIO' : line.who.toUpperCase()}</span>
@@ -377,6 +380,9 @@ function SecurityHud() {
   const time = useLouvre(s => s.time);
   const [caseOpen, setCaseOpen] = useState(false);
   const [alarmsOpen, setAlarmsOpen] = useState(true);
+  const [expandedIncident, setExpandedIncident] = useState<string | null>(null);
+  const first = incidents.find(i=>i.stage !== 'resolved');
+  const focused = incidents.find(i=>i.id===expandedIncident && i.stage !== 'resolved') ?? first;
   return (
     <>
       <aside className={`lv-side lv-heist ${caseOpen ? 'case-open' : 'case-closed'}`}>
@@ -405,8 +411,9 @@ function SecurityHud() {
       </aside>
       <div className={`lv-incidents ${alarmsOpen ? 'alarms-open' : 'alarms-closed'}`}>
         <button className="lv-alarm-toggle" aria-expanded={alarmsOpen} onClick={() => setAlarmsOpen(v => !v)}>{incidents.filter(i=>i.stage!=='resolved').length} active alerts {alarmsOpen ? '−' : '+'}</button>
-        {alarmsOpen && incidents.map(i => <IncidentCard key={i.id} incident={i} />)}
-        {alarmsOpen && !incidents.length && <div className="lv-calm">All quiet. Patrol the galleries…</div>}
+        {alarmsOpen && focused && <IncidentCard key={focused.id} incident={focused} />}
+        {alarmsOpen && incidents.filter(i=>i.stage!=='resolved' && i.id!==focused?.id).map(i=><button key={i.id} className="lv-queued-alert" onClick={()=>setExpandedIncident(i.id)}>{i.title} · {i.room}</button>)}
+        {alarmsOpen && !focused && <div className="lv-calm">All quiet. Patrol the galleries…</div>}
       </div>
     </>
   );
