@@ -136,11 +136,11 @@ export function LouvreScreen() {
           {mode === 'daily' && <DailyHud />}
           <Prompt />
           <GpsBanner />
-          {!touch && <LookHint />}
-          {!touch && <GaitChip />}
+          {!touch && mode !== 'security' && <LookHint />}
+          {!touch && mode !== 'security' && <GaitChip />}
           <Minimap />
           {!panel && <Dialogue />}
-          <NowPlaying />
+          {mode !== 'security' && <NowPlaying />}
           {!panel && <Toasts />}
           {feedRoom && <FeedOverlay />}
           {panel === 'map' && <MapPanel />}
@@ -375,9 +375,13 @@ function SecurityHud() {
   const incidents = useLouvre(s => s.incidents);
   const heist = useLouvre(s => s.heist);
   const time = useLouvre(s => s.time);
+  const [caseOpen, setCaseOpen] = useState(false);
+  const [alarmsOpen, setAlarmsOpen] = useState(true);
   return (
     <>
-      <aside className="lv-side lv-heist">
+      <aside className={`lv-side lv-heist ${caseOpen ? 'case-open' : 'case-closed'}`}>
+        <button className="lv-case-toggle" aria-expanded={caseOpen} onClick={() => setCaseOpen(v => !v)}>Case file · {heist?.caught ?? 0}/3 {heist?.suspects.length ? ' · New sighting' : ''} {caseOpen ? '−' : '+'}</button>
+        {caseOpen && <div className="lv-case-body">
         <p className="lv-kicker">Le Caméléon</p>
         <div className="lv-heist-grid">
           <div><span>Accomplices</span><strong>{heist?.caught ?? 0}/3</strong></div>
@@ -397,10 +401,12 @@ function SecurityHud() {
           </div>
         )}
         <p className="lv-hint">Tab console · M map · walk into an alarm room to handle it yourself</p>
+        </div>}
       </aside>
-      <div className="lv-incidents">
-        {incidents.map(i => <IncidentCard key={i.id} incident={i} />)}
-        {!incidents.length && <div className="lv-calm">All quiet. Patrol the galleries…</div>}
+      <div className={`lv-incidents ${alarmsOpen ? 'alarms-open' : 'alarms-closed'}`}>
+        <button className="lv-alarm-toggle" aria-expanded={alarmsOpen} onClick={() => setAlarmsOpen(v => !v)}>{incidents.filter(i=>i.stage!=='resolved').length} active alerts {alarmsOpen ? '−' : '+'}</button>
+        {alarmsOpen && incidents.map(i => <IncidentCard key={i.id} incident={i} />)}
+        {alarmsOpen && !incidents.length && <div className="lv-calm">All quiet. Patrol the galleries…</div>}
       </div>
     </>
   );
@@ -437,8 +443,8 @@ function IncidentCard({ incident: i }: { incident: LiveIncident }) {
         </div>
       </>}
       {i.stage === 'verified' && <>
-        <p className="lv-inc-detail">{i.log[i.log.length - 1]?.text}</p>
-        {i.type === 'climate' && <aside className="lv-conservator"><strong>{studied ? 'Field notebook · your museum discovery' : 'Field notebook · no conservation note yet'}</strong><p>{studied ? 'Canvas expands and contracts with humidity. Avoid trapping moisture against paint; reduce the source of damp air while keeping the climate stable.' : 'Consider both the canvas and visitors. You can inspect the artwork before deciding.'}</p></aside>}
+        <p className="lv-inc-detail">{i.type === 'climate' ? 'Confirmed: rising humidity near the Cana. Choose a response that protects both the painting and visitor access.' : i.log[i.log.length - 1]?.text}</p>
+        {i.type === 'climate' && <aside className="lv-conservator"><strong>{studied ? 'Field notebook · your museum discovery' : 'Field notebook · no conservation note yet'}</strong><p>{studied ? 'Canvas reacts to humidity swings. Avoid trapping moisture; stabilise the surrounding air.' : 'Inspect the artwork for a conservation clue.'}</p></aside>}
         <div className="lv-options">{i.options.map(o => <button key={o} aria-label={i.type === 'climate' ? RESPONSES[o] : undefined} onClick={() => store.classify(i.id, o)}>{i.type === 'climate' ? choices[o] ?? RESPONSES[o] : RESPONSES[o]}</button>)}</div>
       </>}
       {i.stage === 'classified' && <div className="lv-row"><button className="lv-primary" onClick={() => store.dispatch(i.id)}>Dispatch nearest guard</button><small>or walk there yourself</small></div>}
