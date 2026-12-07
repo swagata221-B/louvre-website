@@ -61,6 +61,10 @@ export function ForensicPanel() {
   const [compare,setCompare]=useState(false);
   const [split,setSplit]=useState(50);
   const comparisonRef=useRef<HTMLDivElement>(null);
+  const compareBox=useRef<HTMLDivElement>(null);
+  // The comparison opens below the two photographs, outside the visible part of the panel on
+  // most screens; bring its slider into view so the button visibly does something.
+  useEffect(()=>{if(!compare)return;const id=requestAnimationFrame(()=>compareBox.current?.scrollIntoView({block:'end',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));return()=>cancelAnimationFrame(id);},[compare]);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const [marks, setMarks] = useState<Array<{ x: number; y: number; ok: boolean }>>([]);
@@ -123,7 +127,7 @@ export function ForensicPanel() {
         </figure>
       </div>
       {ready && <div className="lv-row lv-forensic-tools"><button aria-pressed={compare} onClick={()=>compare?setCompare(false):showComparison()}>{compare?'Close overlay comparison':'Compare by overlay'}</button><small>Match the details, not just the gallery lighting.</small></div>}
-      {ready && compare && <div className="lv-fx-compare"><OverlayComparison catalogue={catRef.current?.querySelector('canvas')??null} wall={wallCanvas.current} split={split} holder={comparisonRef}/><label>Catalogue / wall comparison<input type="range" min={0} max={100} value={split} onChange={e=>setSplit(Number(e.target.value))}/></label><small>Use the wall photograph above to mark the suspicious detail.</small></div>}
+      {ready && compare && <div className="lv-fx-compare" ref={compareBox}><OverlayComparison catalogue={catRef.current?.querySelector('canvas')??null} wall={wallCanvas.current} split={split} holder={comparisonRef}/><label>Catalogue / wall comparison<input type="range" min={0} max={100} value={split} onChange={e=>setSplit(Number(e.target.value))}/></label><small>Use the wall photograph above to mark the suspicious detail.</small></div>}
       {error && <p className="lv-hint">{error}</p>}
       {!ready && !error && <p className="lv-hint">Loading photographs…</p>}
       <div className="lv-row">
