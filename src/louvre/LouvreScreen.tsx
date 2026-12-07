@@ -609,7 +609,7 @@ function FinalePanel() {
     <section className="lv-panel lv-finale">
       <h2>Galerie d’Apollon</h2>
       {/* The finale pauses the game and hides the subtitle bar, so its lines are read here. */}
-      {dialogue.length ? <div className="lv-finale-line" role="status"><p><b>{dialogue[0].who}</b> {dialogue[0].text}</p><button className="lv-primary" autoFocus onClick={() => store.advanceDialogue()}>{dialogue.length > 1 ? 'Continue' : 'Face the thief'}</button></div> : !story.cryptexSolved ? (
+      {dialogue.length ? <div className="lv-finale-line" role="status"><p><b>{dialogue[0].who}</b> {dialogue[0].text}</p><button className="lv-primary" autoFocus onClick={() => store.advanceDialogue()}>{dialogue.length > 1 || !story.cryptexSolved || story.badChoice ? 'Continue' : 'Face the thief'}</button></div> : !story.cryptexSolved ? (
         <>
           <p>The shutter panel is locked by a brass cryptex. Arrange the seven letters from the seals.</p>
           <div className="lv-cryptex">{Array.from({ length: 7 }, (_, i) => <span key={i} className={word[i] !== undefined ? 'set' : ''}>{word[i] !== undefined ? letters[word[i]] : ''}</span>)}</div>
