@@ -4,7 +4,11 @@ import { expect, test, type Page } from '@playwright/test';
 const scrollTo = (page: Page, p: number) => page.evaluate(v => { const el = document.querySelector('.ci-scroll')!; el.scrollTop = v * (el.scrollHeight - el.clientHeight); }, p);
 
 test('the game opening plays forward and back, opens a masterpiece and hands over to gameplay', async ({ page }) => {
-  test.setTimeout(240_000);
+  // The step timeouts below add up to about 6.5 minutes: GitHub's software-rendered
+  // runner can spend over 3 minutes loading the game and several seconds per frame in
+  // the opening. The test budget has to cover the steps it allows, or a slow runner
+  // fails the test while every step is still within its own limit.
+  test.setTimeout(420_000);
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto('/play/');
@@ -32,7 +36,7 @@ test('the game opening plays forward and back, opens a masterpiece and hands ove
 });
 
 test('skip intro goes straight to the first shift', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(360_000); // covers the 200 s wait for Skip intro plus the 120 s wait for the HUD
   await page.goto('/play/');
   await page.getByRole('button', { name: 'Start playing' }).click();
   await page.getByRole('button', { name: 'Skip intro' }).click({ timeout: 200_000 });
