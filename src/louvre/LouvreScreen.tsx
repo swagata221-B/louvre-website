@@ -110,7 +110,8 @@ export function LouvreScreen() {
   if (failed) return <main className="lv-fail"><h1>WebGL 2 is unavailable</h1><p>Enable hardware acceleration in your browser to enter the museum.</p><button className="primary-button" onClick={exit}>Back to menu</button></main>;
 
   return (
-    <div className={`lv-shell mode-${mode} ${feedRoom ? 'is-feed' : ''} ${touch ? 'touch' : 'desktop'}`}>
+    <main aria-label="Louvre Guardian game" className={`lv-shell mode-${mode} ${feedRoom ? 'is-feed' : ''} ${touch ? 'touch' : 'desktop'}`}>
+      <h1 className="lv-sr">Louvre Guardian</h1>
       <div className="lv-canvas" ref={mountRef} />
       {!loading && touch && !feedRoom && !panel && <TouchControls />}
       <MusicDirector />
@@ -160,7 +161,7 @@ export function LouvreScreen() {
           {panel === 'heritage' && <HeritagePanel onClose={() => useLouvre.getState().setPanel(null)} onInspect={id => useLouvre.getState().inspect(id)} />}
         </>
       )}
-    </div>
+    </main>
   );
 }
 

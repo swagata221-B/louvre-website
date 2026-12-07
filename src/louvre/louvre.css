@@ -608,3 +608,7 @@ html, body, #root { height: 100dvh; overscroll-behavior: none; -webkit-tap-highl
 .lv-shell:not(.touch) .lv-prompt:not(#x){bottom:calc(16px + min(42vh,var(--lv-alert-h,0px)) + var(--lv-dlg-h,0px) + var(--lv-pur-h,0px) + 30px)}
 .lv-shell:not(.touch) .lv-prompt:not(#x) span{background:none;border:0;box-shadow:none;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 10px #000c;color:#ffe2a0;font-weight:600}
 .lv-shell.touch .lv-pursuit:not(#x){bottom:calc(8px + min(64vh,var(--lv-alert-h,0px)) + var(--lv-dlg-h,0px) + 14px)}
+.lv-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
+/* While a camera feed is open, its own controls own the bottom of the screen and the REC bar clears the case file. */
+.lv-shell.is-feed .lv-incidents:not(#x),.lv-shell.is-feed .lv-pursuit:not(#x),.lv-shell.is-feed .lv-prompt:not(#x){display:none}
+.lv-shell.is-feed:not(.touch) .lv-feed-top{padding-left:300px}

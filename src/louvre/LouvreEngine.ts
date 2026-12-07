@@ -997,9 +997,10 @@ export class LouvreEngine {
       const mount = world?.cctv.get(this.feedRoom);
       if (mount) {
         const sweep = Math.sin(this.time * 0.35) * 0.25;
-        this.camera.position.copy(mount.position);
         const dir = new THREE.Vector3().subVectors(mount.target, mount.position);
         dir.applyAxisAngle(THREE.Object3D.DEFAULT_UP, sweep);
+        // Sit just in front of the camera housing, or the feed shows the inside of its own dome.
+        this.camera.position.copy(mount.position).addScaledVector(dir.clone().normalize(), 0.45);
         this.camera.lookAt(mount.position.clone().add(dir));
         this.camera.fov = 72; this.camera.updateProjectionMatrix();
       }
