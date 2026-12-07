@@ -502,12 +502,22 @@ export interface CollectionWork { ark: string; title: string; artist?: string; y
 export const COLLECTION = (collectionData as { works: CollectionWork[] }).works;
 export const COLLECTION_BY_ROOM = COLLECTION.reduce<Record<string, CollectionWork[]>>((acc, work) => { (acc[work.room] ||= []).push(work); return acc; }, {});
 const atlases = new Map<number, THREE.Texture>();
-let atlasHD = true;
-export function setAtlasQuality(hd: boolean) { atlasHD = hd; }
+let atlasHD = false;
+let atlasGeneration = 0;
+export function setAtlasQuality(hd: boolean) { atlasHD = hd; atlasGeneration++; }
+export function upgradeCollectionAtlases() {
+  if(!atlasHD)return;
+  const generation=atlasGeneration;
+  for(const [index,target] of atlases){
+    if(target.userData.hd || target.userData.pending===generation)continue;
+    target.userData.pending=generation;
+    new THREE.ImageLoader().load(`/artwork/collection/atlas-${index}.jpg`,image=>{if(atlasHD&&generation===atlasGeneration){target.image=image;target.needsUpdate=true;target.userData.hd=true;}if(target.userData.pending===generation)delete target.userData.pending;},undefined,()=>{if(target.userData.pending===generation)delete target.userData.pending;});
+  }
+}
 export function collectionAtlas(index: number) {
   let t = atlases.get(index);
   if (!t) {
-    t = new THREE.TextureLoader().load(`/artwork/collection/atlas-${index}${atlasHD ? '' : '-2k'}.jpg`);
+    t = new THREE.TextureLoader().load(`/artwork/collection/atlas-${index}-2k.jpg`);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     atlases.set(index, t);

@@ -23,7 +23,7 @@ const LIGHTING: Record<LightingMood, { dark: number; warm: number; alarm: number
   alarm: { dark: 0.6, warm: 0, alarm: 1, sky: 'night' },
 };
 import { crowdTime } from './crowd';
-import { labelTexture, setAtlasQuality } from './textures';
+import { labelTexture, setAtlasQuality, upgradeCollectionAtlases } from './textures';
 import type { CameraPose, RailInput } from '../cinematic/rail';
 import { createGrandDoors, type GrandDoors } from '../cinematic/doors';
 import { DOORS } from './layout';
@@ -233,11 +233,13 @@ export class LouvreEngine {
     this.callbacks.onLoading('Lighting the galleries…', 0.98);
     await new Promise(resolve => setTimeout(resolve, 30));
     if (this.disposed) return;
-    this.renderer.compile(this.scene, this.camera);
     this.ready = true;
     this.showLevel(this.level);
+    // Compile the visible gallery, not the entire hidden museum.
+    this.renderer.compile(this.scene, this.camera);
     this.callbacks.onLoading(null, 1);
-    this.loop(performance.now());
+    this.last=performance.now();
+    this.raf=requestAnimationFrame(this.loop);
   }
 
   get isReady() { return this.ready; }
@@ -1116,7 +1118,10 @@ export class LouvreEngine {
     }
   }
 
+  private nextAtlasUpgrade = 0;
   private loop = (now: number) => {
+    if(this.disposed)return;
+    if(this.quality==='high' && !this.cine && now>this.nextAtlasUpgrade){this.nextAtlasUpgrade=now+15000;upgradeCollectionAtlases();}
     crowdTime.value = now / 1000;
     this.acc += Math.min((now - this.last) / 1000, 0.25);
     this.last = now;

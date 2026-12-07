@@ -649,6 +649,13 @@ function buildRoom(room: LouvreRoom, doors: Door[], batch: Batch, group: THREE.G
         group.add(face);
         addObstacle(px, pz, 0.7, 0.7);
       });
+      // Subtle stone inlays give the reconstructed entrance a human scale.
+      const inlay=colorMat('#b7a99a',0.88);
+      for(const side of [-1,1]){
+        const z=ccz+side*12;const x=ccx+side*12;
+        batch.box(inlay,ccx,0.012,z,Math.min(W-4,30),0.012,0.09);
+        batch.box(inlay,x,0.012,ccz,0.09,0.012,Math.min(D-4,30));
+      }
       group.add(pyramidShadow(ccx, ccz));
       break;
     }
