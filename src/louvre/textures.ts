@@ -505,13 +505,16 @@ const atlases = new Map<number, THREE.Texture>();
 let atlasHD = false;
 let atlasGeneration = 0;
 export function setAtlasQuality(hd: boolean) { atlasHD = hd; atlasGeneration++; }
+// The 2K atlas already has fixed-size storage on the GPU, so a 4K image can't be written into it
+// (WebGL rejects the upload and the wall keeps the 2K texture). dispose() frees that storage;
+// three.js then re-creates the texture at the new size the next time it is drawn.
 export function upgradeCollectionAtlases() {
   if(!atlasHD)return;
   const generation=atlasGeneration;
   for(const [index,target] of atlases){
     if(target.userData.hd || target.userData.pending===generation)continue;
     target.userData.pending=generation;
-    new THREE.ImageLoader().load(`/artwork/collection/atlas-${index}.jpg`,image=>{if(atlasHD&&generation===atlasGeneration){target.image=image;target.needsUpdate=true;target.userData.hd=true;}if(target.userData.pending===generation)delete target.userData.pending;},undefined,()=>{if(target.userData.pending===generation)delete target.userData.pending;});
+    new THREE.ImageLoader().load(`/artwork/collection/atlas-${index}.jpg`,image=>{if(atlasHD&&generation===atlasGeneration){target.image=image;target.dispose();target.needsUpdate=true;target.userData.hd=true;}if(target.userData.pending===generation)delete target.userData.pending;},undefined,()=>{if(target.userData.pending===generation)delete target.userData.pending;});
   }
 }
 export function collectionAtlas(index: number) {
