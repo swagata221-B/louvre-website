@@ -49,6 +49,7 @@ export function Website() {
           <button className="bf-menu-toggle" type="button" aria-expanded={menu} aria-controls="bf-index" onClick={() => setMenu(v => !v)}>Chapters</button>
           <a href="#exhibition">Exhibition</a>
           <a href="#guide">Guide</a>
+          <a href="#living-canvas">Living Canvas</a>
           <button type="button" onClick={toggleSound} aria-pressed={!muted}>{muted ? 'Enable sound' : 'Sound on'}</button>
           <a className="bf-play-link" href={GAME_URL}>Play</a>
         </nav>

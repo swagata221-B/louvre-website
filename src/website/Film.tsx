@@ -156,7 +156,7 @@ export function Film() {
           <div className="bf-vignette" />
           <div className="bf-shade" />
         </div>
-        <p className="bf-ai" aria-hidden="true">Cinematic reconstruction · AI-generated image</p>
+        <p className="bf-ai">Cinematic reconstruction · AI-generated image</p>
 
         <div className="bf-title">
           <p className="bf-kicker">Paris, a few minutes before closing</p>

@@ -6,10 +6,12 @@ export async function startAmbience(): Promise<() => void> {
   const bus = context.createGain();
   bus.gain.value = 0;
   bus.connect(context.destination);
-  const low = context.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 850; low.connect(bus);
-  const voices = [130.813, 196.0, 261.626, 329.628].map((frequency, i) => {
-    const oscillator = context.createOscillator(); oscillator.type = 'sine'; oscillator.frequency.value = frequency;
-    const gain = context.createGain(); gain.gain.value = 0.095 / (i + 1);
+  // Phone and laptop speakers barely reproduce anything under ~200 Hz, so the pad also
+  // carries an octave up (392–659 Hz) and the filter lets the room air through.
+  const low = context.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 2400; low.connect(bus);
+  const voices = [130.813, 196.0, 261.626, 329.628, 392.0, 523.251, 659.255].map((frequency, i) => {
+    const oscillator = context.createOscillator(); oscillator.type = i < 4 ? 'sine' : 'triangle'; oscillator.frequency.value = frequency;
+    const gain = context.createGain(); gain.gain.value = i < 4 ? 0.095 / (i + 1) : 0.03 / (i - 2);
     oscillator.connect(gain).connect(low); oscillator.start(); return oscillator;
   });
   const buffer = context.createBuffer(1, context.sampleRate * 3, context.sampleRate);
