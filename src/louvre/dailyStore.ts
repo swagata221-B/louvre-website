@@ -60,8 +60,8 @@ export const useDaily = create<DailyState>((set, get) => ({
     }
     useLouvre.setState({ dialogue: [
       { who: 'Radio', text: practice ? 'Curator: practice case. Same rules, no streak on the line.' : `Curator: Case #${kase.number}. Overnight, a forger swapped one of three paintings for a copy.` },
-      { who: 'Radio', text: 'The copy is perfect except for ONE mistake. Find each suspect painting, press Inspect, and compare it with the catalogue photo.' },
-      { who: 'Radio', text: 'Tap the mistake on the fake — or mark a painting genuine. Wrong calls cost you stars. The clock is running.' },
+      { who: 'Radio', text: 'The copy has one mistake. Find each suspect painting, press E to inspect it, and compare it with the catalogue photo.' },
+      { who: 'Radio', text: 'Tap the mistake on the fake, or mark a painting genuine. Wrong calls cost stars, and the clock is running.' },
     ] });
     sfx.radio();
     get().guideTo(0);
@@ -83,7 +83,8 @@ export const useDaily = create<DailyState>((set, get) => ({
 
   markGenuine(index) {
     const { kase, verdicts, mistakes } = get();
-    if (!kase || get().open!==index || get().solvedAt!==null || get().alreadySolved || !kase.suspects[index] || verdicts[index]==='genuine' || verdicts[index]==='forgery') return;
+    // 'wrong' too: calling the same fake genuine twice is one mistake, not two.
+    if (!kase || get().open!==index || get().solvedAt!==null || get().alreadySolved || !kase.suspects[index] || verdicts[index]==='genuine' || verdicts[index]==='forgery' || verdicts[index]==='wrong') return;
     const louvre = useLouvre.getState();
     get().recordExamination(index);
     if (index === kase.forged) {

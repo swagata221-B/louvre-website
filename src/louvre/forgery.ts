@@ -44,8 +44,9 @@ export function applyFlaw(src: HTMLCanvasElement, flaw: Flaw) {
       const img = p.getImageData(0, 0, size, size);
       const d = img.data;
       if (flaw.kind === 'hue') {
-        // Rotate hue by ~150° and boost saturation: the forger mixed the wrong pigment.
-        const a = (150 * Math.PI) / 180; const cosA = Math.cos(a); const sinA = Math.sin(a);
+        // Rotate hue by ~95° with a small saturation lift: the forger mixed the wrong pigment.
+        // (150° plus a 1.7× boost painted an electric-blue blob that gave the answer away at a glance.)
+        const a = (95 * Math.PI) / 180; const cosA = Math.cos(a); const sinA = Math.sin(a);
         const m = [
           cosA + (1 - cosA) / 3, (1 - cosA) / 3 - Math.sqrt(1 / 3) * sinA, (1 - cosA) / 3 + Math.sqrt(1 / 3) * sinA,
           (1 - cosA) / 3 + Math.sqrt(1 / 3) * sinA, cosA + (1 - cosA) / 3, (1 - cosA) / 3 - Math.sqrt(1 / 3) * sinA,
@@ -54,13 +55,13 @@ export function applyFlaw(src: HTMLCanvasElement, flaw: Flaw) {
         for (let i = 0; i < d.length; i += 4) {
           const r = d[i]; const g = d[i + 1]; const b = d[i + 2];
           let nr = m[0] * r + m[1] * g + m[2] * b; let ng = m[3] * r + m[4] * g + m[5] * b; let nb = m[6] * r + m[7] * g + m[8] * b;
-          const l = (nr + ng + nb) / 3; nr = l + (nr - l) * 1.7; ng = l + (ng - l) * 1.7; nb = l + (nb - l) * 1.7;
+          const l = (nr + ng + nb) / 3; nr = l + (nr - l) * 1.25; ng = l + (ng - l) * 1.25; nb = l + (nb - l) * 1.25;
           d[i] = nr; d[i + 1] = ng; d[i + 2] = nb;
         }
       } else if (flaw.kind === 'shade') {
         let mean = 0; for (let i = 0; i < d.length; i += 4) mean += d[i] + d[i + 1] + d[i + 2];
         mean /= (d.length / 4) * 3;
-        const k = mean > 90 ? 0.45 : 2.1; // darken bright areas, lift dark ones
+        const k = mean > 90 ? 0.6 : 1.7; // darken bright areas, lift dark ones (softened so it needs a real comparison)
         for (let i = 0; i < d.length; i += 4) { d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; }
       } else if (flaw.kind === 'blur') {
         // Heavy box blur: a detail has been painted out.

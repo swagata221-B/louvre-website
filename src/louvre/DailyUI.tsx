@@ -126,11 +126,11 @@ export function ForensicPanel() {
       {error && <p className="lv-hint">{error}</p>}
       {!ready && !error && <p className="lv-hint">Loading photographs…</p>}
       <div className="lv-row">
-        {!decided && <button className="lv-primary" disabled={!ready} onClick={() => store.markGenuine(open)}>✔ It’s genuine</button>}
+        {!decided && verdicts[open] !== 'wrong' && <button className="lv-primary" disabled={!ready} onClick={() => store.markGenuine(open)}>✔ It’s genuine</button>}
         {!decided && <button disabled={!ready || hinted} onClick={() => store.useHint()}>UV scan ({hinted ? 'used' : 'costs 1'})</button>}
         <button onClick={() => store.close()}>{decided ? 'Close' : 'Back to the gallery'}</button>
       </div>
-      <p className="lv-hint">Look for a flipped detail, a wrong colour, a smudge, a duplicated detail or a dark patch.</p>
+      <p className="lv-hint">Look for a flipped detail, a wrong colour, a smudge, a duplicated detail or a dark patch. The overlay and UV scan are simplified teaching tools, not real authentication methods.</p>
     </section>
   );
 }
