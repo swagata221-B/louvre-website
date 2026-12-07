@@ -177,8 +177,9 @@ export function Film() {
         <a className="bf-skip-film" href="#exhibition">Skip to exhibition <span aria-hidden="true">→</span></a>
         <nav className="bf-chapters" aria-label="Film chapters">
           {FILM_CHAPTERS.map((c, i) => (
-            <button key={c.id} type="button" className={i === chapter ? 'on' : ''} onClick={() => jumpTo(c.at + 0.002)} aria-current={i === chapter ? 'step' : undefined} aria-label={`Chapter ${c.numeral}: ${c.label}`}>
-              <span className="bf-num">{c.numeral}</span><span className="bf-lab">{c.label}</span>
+            <button key={c.id} type="button" className={i === chapter ? 'on' : ''} onClick={() => jumpTo(c.at + 0.002)} aria-current={i === chapter ? 'step' : undefined}>
+              {/* The accessible name is the visible text plus a hidden "Chapter" prefix (WCAG 2.5.3). */}
+              <span className="bf-sr">Chapter </span><span className="bf-num">{c.numeral}</span><span className="bf-sr">: </span><span className="bf-lab">{c.label}</span>
             </button>
           ))}
           <span className="bf-rail" aria-hidden="true"><i /></span>
