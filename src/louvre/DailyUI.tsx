@@ -1,3 +1,4 @@
+import { savedVerdicts } from './daily';
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../app/store';
 import { DETECTIVE_NOTES, hitsFlaw, msToNextCase, shareText } from './daily';
@@ -152,7 +153,7 @@ export function DailyResultPanel() {
   const [left, setLeft] = useState(msToNextCase());
   useEffect(() => { const id = setInterval(() => setLeft(msToNextCase()), 1000); return () => clearInterval(id); }, []);
   if (!kase || !result) return null;
-  const text = shareText(kase, result, already ? ['genuine', 'genuine', 'forgery'] : verdicts, history.streak);
+  const text = shareText(kase, result, already ? savedVerdicts(result,kase.forged) : verdicts, history.streak);
   const share = async () => {
     try {
       if (navigator.share) await navigator.share({ text });
@@ -174,7 +175,7 @@ export function DailyResultPanel() {
       {!already && <div className="lv-note"><strong>Case evidence</strong><p>{examined.length} of 3 paintings examined · {scanned.length} UV scans</p><p>Discrepancy identified: {DETECTIVE_NOTES[kase.flaw.kind].title}. This is a simulated comparison, not proof of authenticity in a real museum.</p></div>}
       {!kase.practice && <pre className="lv-share">{text}</pre>}
       <div className="lv-note"><strong>🔬 How real experts catch this: {DETECTIVE_NOTES[kase.flaw.kind].title}</strong><p>{DETECTIVE_NOTES[kase.flaw.kind].text}</p></div>
-      <p className="lv-hint">Next case in {h}h {String(m).padStart(2, '0')}m {String(s).padStart(2, '0')}s</p>
+      {!kase.practice&&<p className="lv-hint">Next case in {h}h {String(m).padStart(2, '0')}m {String(s).padStart(2, '0')}s</p>}
       <div className="lv-col">
         {!kase.practice && <button className="lv-primary" onClick={share}>{copied ? '✓ Copied — paste it anywhere' : '📤 Share result'}</button>}
         <button onClick={() => useDaily.getState().practice()}>🎲 Play a practice case</button>

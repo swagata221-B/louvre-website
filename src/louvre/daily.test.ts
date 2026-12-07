@@ -38,3 +38,6 @@ describe('daily forgery hunt', () => {
     expect(starsFor(900, 4)).toBe(1);
   });
 });
+
+import {savedVerdicts} from './daily';
+it('does not fabricate genuine verdicts in old saved results',()=>{expect(savedVerdicts({stars:3,seconds:60,mistakes:0},0)).toEqual(['forgery',null,null]);expect(savedVerdicts({stars:2,seconds:90,mistakes:1,verdicts:['genuine','forgery',null]},1)).toEqual(['genuine','forgery',null]);});

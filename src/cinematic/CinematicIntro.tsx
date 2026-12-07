@@ -39,18 +39,20 @@ export function CinematicIntro() {
   const [label, setLabel] = useState<'mona' | 'cana' | 'control' | null>(null);
   const live = useRef({ target: 0, p: 0, mx: 0, my: 0, tmx: 0, tmy: 0, last: performance.now(), lastStep: 0, alarmed: false, radioed: new Set<number>(), done: false });
   const railRef = useRef<CameraRail | null>(null);
+
   const pose = useRef<CameraPose | null>(null);
   const reduced = useRef(reducedMotion());
 
-  const finish = (instant: boolean) => {
+  const finish = (_instant: boolean) => {
     const s = live.current;
     const store = useLouvre.getState();
     const engine = store.engine; const rail = railRef.current;
     if (s.done || !engine || !rail) return;
     s.done = true;
     setLeaving(true);
-    const hand = () => { engine.beginGameplayAt(rail.handoff.x, rail.handoff.z, rail.handoff.yaw); store.endIntro(); };
-    if (instant || s.p < 0.97) setTimeout(hand, 420); else hand();
+    const hand = () => { const current=useLouvre.getState();if(current.engine!==engine||!current.intro)return;engine.beginGameplayAt(rail.handoff.x, rail.handoff.z, rail.handoff.yaw);current.endIntro(); };
+    // A click is an explicit request to enter gameplay, independent of scroll interpolation.
+    hand();
   };
 
   useEffect(() => {
@@ -67,7 +69,8 @@ export function CinematicIntro() {
     const root = rootRef.current!;
     const set = (name: string, v: number) => root.style.setProperty(name, v.toFixed(4));
     const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - s.last) / 1000); s.last = now;
+      if(s.done)return;
+      const dt = Math.min(0.25, (now - s.last) / 1000); s.last = now;
       s.p = reduced.current ? s.target : damp(s.p, s.target, 6.5, dt);
       if (Math.abs(s.p - s.target) < 1e-4) s.p = s.target;
       s.mx = damp(s.mx, s.tmx, 3, dt); s.my = damp(s.my, s.tmy, 3, dt);

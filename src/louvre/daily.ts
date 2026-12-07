@@ -94,7 +94,9 @@ export function starsFor(seconds: number, mistakes: number) {
   return 1;
 }
 
-export interface DailyRecord { stars: number; seconds: number; mistakes: number }
+export type SavedVerdict='genuine'|'forgery'|'wrong'|null;
+export interface DailyRecord { stars: number; seconds: number; mistakes: number; verdicts?:SavedVerdict[] }
+export function savedVerdicts(rec:DailyRecord,forged:number):SavedVerdict[]{return rec.verdicts?.length===3?rec.verdicts:Array.from({length:3},(_,i)=>i===forged?'forgery':null);}
 export interface DailyHistory { results: Record<string, DailyRecord>; streak: number; best: number; last: string | null }
 
 const STORE = 'lg-daily-v1';

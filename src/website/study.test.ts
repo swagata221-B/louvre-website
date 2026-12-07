@@ -15,3 +15,6 @@ describe('post-test gate', () => {
     expect(missionCompletedSince([d('none', false, '2026-12-07T10:07:00.000Z')], since)).toBe(true);
   });
 });
+
+import {practiceLocked} from './study';
+it('hides practice answers from enrolment until the post-test is completed',()=>{const s:Study={id:'test',started:'2026-01-01',pre:null,post:null,completed:null,baselineSessions:0,baselineDecisions:0,missionObserved:false};expect(practiceLocked(null)).toBe(false);expect(practiceLocked(s)).toBe(true);expect(practiceLocked({...s,pre:{}})).toBe(true);expect(practiceLocked({...s,post:{}})).toBe(false)});

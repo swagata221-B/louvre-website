@@ -7,7 +7,9 @@ export function validAnswers(a:Answers) { return QUESTIONS.every(q => Number.isI
 export function score(a:Answers) { return QUESTIONS.reduce((n,q)=>n+Number(a[q.id]===q.answer),0); }
 export function newStudy(sessions:number,decisions:number):Study { return {id:crypto.randomUUID(),started:new Date().toISOString(),pre:null,post:null,completed:null,baselineSessions:sessions,baselineDecisions:decisions,missionObserved:false}; }
 export function loadStudy():Study|null { try { const s=JSON.parse(localStorage.getItem(STUDY_KEY)||'null'); return s && typeof s.id==='string' && (s.pre===null||validAnswers(s.pre)) && (s.post===null||validAnswers(s.post)) ? s:null; } catch{return null;} }
-export function saveStudy(s:Study|null) {try {if(s)localStorage.setItem(STUDY_KEY,JSON.stringify(s));else localStorage.removeItem(STUDY_KEY);return true;}catch{return false;}}
+export const STUDY_CHANGE='lg-study-change';
+export function practiceLocked(s:Study|null){return !!s && !s.post;}
+export function saveStudy(s:Study|null) {try {if(s)localStorage.setItem(STUDY_KEY,JSON.stringify(s));else localStorage.removeItem(STUDY_KEY);if(typeof window!=='undefined')window.dispatchEvent(new Event(STUDY_CHANGE));return true;}catch{return false;}}
 export function summary(s:Study) {if(!s.pre||!s.post)return null;const pre=score(s.pre),post=score(s.post);return {participant_code:s.id,question_count:QUESTIONS.length,pre_correct:pre,post_correct:post,gain_points:post-pre,gain_percentage_points:Math.round((post-pre)/QUESTIONS.length*10000)/100,mission_observed:s.missionObserved,started:s.started,completed:s.completed};}
 export function studyCSV(s:Study) {const row=summary(s);if(!row)return '';return Object.keys(row).join(',')+'\n'+Object.values(row).map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')+'\n';}
 

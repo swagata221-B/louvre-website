@@ -108,7 +108,7 @@ export const useDaily = create<DailyState>((set, get) => ({
     get().recordExamination(index);
     if (hit && index === kase.forged) {
       const seconds = Math.round(louvre.time - get().startedAt);
-      const rec: DailyRecord = { stars: starsFor(seconds, mistakes + get().hints), seconds, mistakes: mistakes + get().hints };
+      const rec: DailyRecord = { stars: starsFor(seconds, mistakes + get().hints), seconds, mistakes: mistakes + get().hints,verdicts:verdicts.map((v,i)=>i===index?'forgery':v) };
       const nextHistory = kase.practice ? history : recordResult(kase.key, rec);
       set({ verdicts: verdicts.map((v, i) => (i === index ? 'forgery' : v)), solvedAt: louvre.time, result: rec, history: nextHistory });
       louvre.clearWaypoint();

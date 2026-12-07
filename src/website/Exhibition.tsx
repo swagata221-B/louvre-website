@@ -1,3 +1,4 @@
+import { loadStudy, practiceLocked, STUDY_CHANGE } from './study';
 import { RoomView } from './RoomView';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sound } from '../heritage/sound';
@@ -194,6 +195,9 @@ export function Guide() {
 
 export function Quiz() {
   const [i, setI] = useState(0); const [picked, setPicked] = useState<number | null>(null); const [score, setScore] = useState(0);
+  const [locked,setLocked]=useState(()=>practiceLocked(loadStudy()));
+  useEffect(()=>{const sync=()=>{const next=practiceLocked(loadStudy());setLocked(next);if(next){setI(0);setPicked(null);setScore(0);}};window.addEventListener(STUDY_CHANGE,sync);window.addEventListener('storage',sync);return()=>{window.removeEventListener(STUDY_CHANGE,sync);window.removeEventListener('storage',sync);};},[]);
+  if(locked)return <section className="bf-quiz" aria-labelledby="bf-quiz-title"><h2 id="bf-quiz-title" className="bf-h2">Practice quiz paused</h2><p className="bf-lede">Finish your optional learning assessment first. The practice quiz reveals answers, so it stays hidden until you submit the post-test or leave the study.</p><a className="bf-btn" href="#learning-study">Return to assessment</a></section>;
   if (i >= QUIZ.length) {
     return (
       <section className="bf-quiz" aria-labelledby="bf-quiz-title">
