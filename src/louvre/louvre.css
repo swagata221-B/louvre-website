@@ -612,3 +612,13 @@ html, body, #root { height: 100dvh; overscroll-behavior: none; -webkit-tap-highl
 /* While a camera feed is open, its own controls own the bottom of the screen and the REC bar clears the case file. */
 .lv-shell.is-feed .lv-incidents:not(#x),.lv-shell.is-feed .lv-pursuit:not(#x),.lv-shell.is-feed .lv-prompt:not(#x){display:none}
 .lv-shell.is-feed:not(.touch) .lv-feed-top{padding-left:300px}
+/* Phones held upright: the move stick and thumb buttons fill the bottom ~240px, so the
+   alert, radio and chase lines sit above them and the minimap moves to the top right
+   (it used to cover the Map/CCTV buttons, and alert choices covered Sprint and Jump). */
+@media (orientation:portrait) and (max-width:760px){
+.lv-shell.touch .lv-minimap:not(#x){top:58px;bottom:auto;left:auto;right:12px;width:96px;height:96px}
+.lv-shell.touch .lv-incidents:not(#x),.lv-shell.touch .lv-dialogue:not(#x){bottom:252px;width:calc(100vw - 16px);min-width:0;max-height:34vh}
+.lv-shell.touch:has(.lv-incidents) .lv-dialogue:not(#x){bottom:calc(252px + min(34vh,var(--lv-alert-h,190px)) + 10px)}
+.lv-shell.touch .lv-radio-compact:not(#x){bottom:calc(252px + min(34vh,var(--lv-alert-h,190px)) + 8px)}
+.lv-shell.touch .lv-pursuit:not(#x){bottom:calc(252px + min(34vh,var(--lv-alert-h,0px)) + var(--lv-dlg-h,0px) + 14px)}
+}
