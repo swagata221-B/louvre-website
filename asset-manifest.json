@@ -117,10 +117,11 @@
     {
       "id": "security-agent-production-gltf",
       "type": "rigged-3d-model",
-      "source": "To be authored or licensed",
-      "license": "TBD before integration",
+      "source": "Replaced by the rigged CC0 characters added in December 2026",
+      "license": "Superseded: CC0 1.0 Quaternius characters (see characters-quaternius-modular)",
       "implementationStatus": "planned",
-      "verificationStatus": "not started"
+      "verificationStatus": "not started",
+      "use": "not used"
     },
     {
       "id": "guardian-ui",
