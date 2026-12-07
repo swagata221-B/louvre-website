@@ -1,4 +1,4 @@
-import { appendNote, suspectStatement, cameraStatement, canRecover, type CaseNote, type RecoveryState } from './mystery';
+import { appendNote, suspectStatement, cameraStatement, canRecover, sightingLooks, ACCOMPLICE_DESCRIPTION, type CaseNote, type RecoveryState } from './mystery';
 import { CLIMATE_EVIDENCE, addEvidence, evidenceComplete, type EvidenceId } from './investigation';
 import { create } from 'zustand';
 import { GUIDED_TOUR, HIGHLIGHT_BY_ID, HIGHLIGHTS, type Highlight, type Level } from './data';
@@ -109,6 +109,8 @@ interface LouvreState {
   caseNotes: CaseNote[];
   recovery: RecoveryState;
   recoveryWrong: number;
+  /** Title of the work taken in the theft, while it is missing. */
+  missingTitle: string | null;
   recordSuspectEvidence(id:string,kind:'witness'|'camera'):void;
   collectRecoveryEvidence(kind:'label'|'witness'):void;
   chooseRecovery(choice:string):void;
@@ -182,7 +184,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
   panel: null, card: null, feedRoom: null, toasts: [], dialogue: [], time: 0, visited: [], stamps: [], tourIndex: 0, tourWalking: false,
   score: 0, streak: 0, bestStreak: 0, incidents: [], guards: [], guardPos: {}, selected: null, offline: [], nextSpawn: 8, serial: 1,
   heist: null, powerCutUntil: 0, shiftOver: false, story: null, caughtFlash: 0, pursuit: null, waypoint: null, gps: null, tourAuto: false, tourVoice: false, tourFilter: 'all',
-  intro: false, introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, climateEvidence: [], caseNotes: [], recovery:'inactive', recoveryWrong:0,
+  intro: false, introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, climateEvidence: [], caseNotes: [], recovery:'inactive', recoveryWrong:0, missingTitle: null,
 
   start(mode, quality, intro = false) {
     const target = ['345', '703', '635', '705', '403', '338', '227', '801', '700'][Math.floor(random() * 9)];
@@ -191,7 +193,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
       feedRoom: null, toasts: [], dialogue: mode === 'story' ? [...PROLOGUE] : [], time: 0, visited: [], stamps: [], tourIndex: 0,
       tourWalking: false, score: 0, streak: 0, bestStreak: 0, incidents: [], guards: mode === 'security' ? createGuards() : [], guardPos: {},
       selected: null, offline: [], nextSpawn: 10, serial: 1, powerCutUntil: 0, shiftOver: false, caughtFlash: 0, pursuit: null, waypoint: null, gps: null,
-      intro: intro && mode === 'security', introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, climateEvidence: [], caseNotes: [], recovery:'inactive', recoveryWrong:0,
+      intro: intro && mode === 'security', introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, climateEvidence: [], caseNotes: [], recovery:'inactive', recoveryWrong:0, missingTitle: null,
       heist: mode === 'security' ? { target, revealed: 0, suspects: [], sightingUntil: 0, nextSighting: 55, caught: 0, outcome: 'pending', traitor: null, traitorRevealed: false } : null,
       story: mode === 'story' ? { step: 0, stepStartedAt: 0, minutes: NIGHT_START_MIN, hits: 0, hints: 0, hintShown: false, watchers: false, camerasDead: false, finaleDeadline: null, ending: null, badChoice: null, letters: [], cryptexSolved: false, uv: false } : null,
     });
@@ -215,7 +217,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
           set({ dialogue: [
             { who: 'Radio', text: 'Chief, someone found a note taped inside the pyramid.' },
             { who: 'Radio', text: '“Before the doors close, I will take a masterpiece from under your nose. — Le Caméléon”' },
-            { who: 'Radio', text: 'Check the cameras for a yellow hat. We need to find his accomplices before he makes a move.' },
+            { who: 'Radio', text: 'His accomplices wear a yellow hat and carry a drawing tube. Find them before he makes his move.' },
           ] });
           radioCall();
         }, 2500);
@@ -437,13 +439,13 @@ export const useLouvre = create<LouvreState>((set, get) => ({
   collectRecoveryEvidence(kind) {
     const state=get();const h=state.heist;if(state.mode!=='security'||state.recovery!=='investigating'||!h||state.player?.room!==h.target)return;
     const id='recovery-'+kind;if(state.caseNotes.some(n=>n.id===id))return;
-    const text=kind==='label'?'The display label is still here. A fictional movement slip mentions a temporary holding area.':'The attendant saw a wrapped object taken toward the staff holding area, not the public exit.';
+    const title=state.missingTitle??'the work';const text=kind==='label'?`The label for ${title} is still on the wall. Tucked behind it: a movement slip sending the work to the temporary holding area.`:`The attendant saw two people in restorer’s coats wheel a wrapped crate toward the staff holding area, not the public exit.`;
     set({caseNotes:appendNote(state.caseNotes,{id,kind:'recovery',text})});sfx.chime();
   },
   chooseRecovery(choice) {
     const state=get();const h=state.heist;if(state.mode!=='security'||state.recovery!=='investigating'||!h||state.player?.room!==h.target||!state.caseNotes.some(n=>n.id==='recovery-label')||!state.caseNotes.some(n=>n.id==='recovery-witness'))return;
     if(!canRecover(h.target,state.player?.room,state.caseNotes,choice)){set({recoveryWrong:state.recoveryWrong+1});state.toast('That lead does not match the evidence. Read the notes again.','bad');return;}
-    set({recovery:'recovered',score:state.score+500,caseNotes:appendNote(state.caseNotes,{id:'recovery-result',kind:'recovery',text:'Staff located the missing object in the holding area and secured it.'})});state.toast('Missing masterpiece recovered · +500 points','good');sfx.success();state.clearWaypoint();
+    const title=state.missingTitle??'The missing work';state.engine?.setMissing(null);set({recovery:'recovered',missingTitle:null,score:state.score+500,caseNotes:appendNote(state.caseNotes,{id:'recovery-result',kind:'recovery',text:`${title} was found crated in the holding area and is back on display.`}),dialogue:[{who:'Radio',text:`Holding area here. We have the crate. ${title} is undamaged.`},{who:'Radio',text:'It is back in its place. Good work, Chief.'}]});state.toast(`${title} recovered · +500 points`,'good');sfx.success();state.clearWaypoint();
   },
   collectClimateEvidence(id, evidence) {
     const state=get(); const incident=state.incidents.find(i=>i.id===id);
@@ -698,7 +700,7 @@ function startChameleonStory() {
   useLouvre.setState({ dialogue: [
     { who: 'Radio', text: 'Control room: a calling card was found taped inside the pyramid.' },
     { who: 'Radio', text: '“Before the doors close, I will take a masterpiece from under your nose. — Le Caméléon”' },
-    { who: 'Radio', text: 'Catch his accomplices to work out the target. Look for the yellow hat on the cameras.' },
+    { who: 'Radio', text: 'Catch his accomplices to work out the target. Look for a yellow hat and a drawing tube.' },
   ] });
   radioCall();
 }
@@ -802,11 +804,12 @@ function tickSecurity(dt: number, t: number) {
       const pool = ROOMS.filter(r => r.number !== undefined && r.level >= 0);
       const available=[...pool];const rooms=[0,1,2].map(()=>available.splice(Math.floor(random()*available.length),1)[0].id);
       const realIndex = Math.floor(random() * 3);
-      const suspects = rooms.map((room, i) => ({ id: `S${t.toFixed(0)}-${i}`, room, real: i === realIndex }));
+      const looks = sightingLooks(realIndex);
+      const suspects = rooms.map((room, i) => ({ id: `S${t.toFixed(0)}-${i}`, room, real: i === realIndex, look: looks[i] }));
       state.engine?.setSuspects(suspects);
       useLouvre.setState({ heist: { ...h, suspects, sightingUntil: t + 75 } });
       sfx.alarm();
-      useLouvre.setState({ dialogue: [{ who: 'Radio', text: `Facial recognition: possible accomplice in ${rooms.map(roomLabel).join(', ')}. Three people match the green coat — only the real one wears a yellow hat. Check the feeds, then send a guard.` }] });
+      useLouvre.setState({ dialogue: [{ who: 'Radio', text: `Three people in green coats on camera: ${rooms.map(roomLabel).join(', ')}. The accomplice wears ${ACCOMPLICE_DESCRIPTION}. Ask staff, check the feeds, then send a guard.` }] });
     }
     // The heist itself.
     if (t >= 540) {
@@ -814,10 +817,12 @@ function tickSecurity(dt: number, t: number) {
       const posted = Object.values(useLouvre.getState().guardPos).some(g => g.room === target && g.id !== (h.traitorRevealed ? h.traitor : ''));
       const playerThere = useLouvre.getState().player?.room === target;
       const stopped = posted || playerThere;
-      useLouvre.setState({ pursuit:null, recovery:stopped?'inactive':'investigating',heist: { ...h, outcome: stopped ? 'stopped' : 'stolen', suspects: [] }, score: useLouvre.getState().score + (stopped ? 1500 : -800),
+      // A theft is visible in the gallery: the work leaves its frame or plinth and a notice takes its place.
+      const missingTitle = stopped ? null : state.engine?.setMissing(target) ?? null;
+      useLouvre.setState({ pursuit:null, recovery:stopped?'inactive':'investigating', missingTitle, heist: { ...h, outcome: stopped ? 'stopped' : 'stolen', suspects: [] }, score: useLouvre.getState().score + (stopped ? 1500 : -800),
         dialogue: stopped
-          ? [{ who: 'Radio', text: `Le Caméléon walked into ${roomLabel(target)} disguised as a restorer — straight into your guards. Arrest made! +1500` }]
-          : [{ who: 'Radio', text: `Alarm in ${roomLabel(target)}. The display is empty. Check the case file for a recovery lead. −800` }] });
+          ? [{ who: 'Radio', text: `Le Caméléon walked into ${roomLabel(target)} disguised as a restorer, straight into your guards. Arrest made. +1500` }]
+          : [{ who: 'Radio', text: `Alarm in ${roomLabel(target)}. ${missingTitle ? `${missingTitle} is gone.` : 'The display is empty.'} Check the case file for a recovery lead. −800` }] });
       state.engine?.setSuspects([]);
       if (stopped) sfx.success(); else sfx.sting();
     }
@@ -846,6 +851,8 @@ function collectSeal() {
     if (event === 'reveal') sfx.sting();
   }
   const nextSeal = SEALS[step];
+  // Last seal: the Galerie d’Apollon alarm starts pulsing red, so the finale room is lit and easy to find.
+  if (!nextSeal) engine.setRoomAlarm(FINALE.room);
   if (nextSeal) {
     const anchor = engine.getAnchor(nextSeal.anchor);
     if (anchor) engine.setSeals([{ id: nextSeal.id, room: nextSeal.room, letter: nextSeal.letter, x: anchor.standX + (anchor.x - anchor.standX) * 0.45, z: anchor.standZ + (anchor.z - anchor.standZ) * 0.45 }]);

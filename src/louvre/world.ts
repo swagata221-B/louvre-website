@@ -170,7 +170,7 @@ function distToSeg(px: number, pz: number, ax: number, az: number, bx: number, b
 }
 
 // ── Public structures ───────────────────────────────────────────────────────
-export interface Anchor { id: string; room: string; level: Level; x: number; z: number; standX: number; standZ: number; facing: number; item: Highlight; /** Centre height of a hung painting. */ y?: number; /** The painted surface, for the Living Canvas. */ mesh?: THREE.Mesh }
+export interface Anchor { id: string; room: string; level: Level; x: number; z: number; standX: number; standZ: number; facing: number; item: Highlight; /** Centre height of a hung painting. */ y?: number; /** The painted surface, for the Living Canvas. */ mesh?: THREE.Mesh; /** A highlight sculpture or the crown, kept as its own mesh so a theft can remove it. */ object?: THREE.Object3D }
 export interface CctvMount { room: string; position: THREE.Vector3; target: THREE.Vector3 }
 export interface VisitorAgent { room: string; x: number; z: number; tx: number; tz: number; wait: number; speed: number; phase: number; yaw?: number; crowd?: { x: number; z: number; rx: number; rz: number; fx: number; fz: number } }
 
@@ -628,7 +628,30 @@ function buildRoom(room: LouvreRoom, doors: Door[], batch: Batch, group: THREE.G
       }, 5);
       chandeliers(room, wallH, batch, 10);
       break;
-    case 'hall': buildHall(room, batch, group, addObstacle); break;
+    case 'hall': {
+      buildHall(room, batch, group, addObstacle);
+      // Fill the vast floor the way the real hall is used: benches where people wait,
+      // wayfinding pylons, and the lattice shadow the pyramid throws on the floor.
+      const ccx = (x0 + x1) / 2; const ccz = (z0 + z1) / 2;
+      for (let i = 0; i < 16; i += 1) {
+        const a = i / 16 * Math.PI * 2; const bx = ccx + Math.cos(a) * 15; const bz = ccz + Math.sin(a) * 15;
+        if (!clear(bx, bz, 1.3)) continue;
+        batch.add(M.darkwood(), place(FITTINGS.bench(), [bx, 0, bz], [0, -a + Math.PI / 2, 0]));
+        addObstacle(bx, bz, 1.2, 1.2);
+      }
+      const signs: Array<[string, string]> = [['Denon', 'Mona Lisa · Salle des États'], ['Sully', 'Medieval Louvre · Egypt'], ['Richelieu', 'Napoleon III apartments'], ['Exit · Sortie', 'Pyramid escalator']];
+      signs.forEach(([wing, sub], i) => {
+        const a = Math.PI / 4 + i * Math.PI / 2; const px = ccx + Math.cos(a) * 8.5; const pz = ccz + Math.sin(a) * 8.5;
+        if (!clear(px, pz, 0.8)) return;
+        batch.box(colorMat('#14202b', 0.6), px, 1.35, pz, 0.35, 2.7, 1.1, -a);
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), new THREE.MeshBasicMaterial({ map: labelTexture([wing, sub], 512, 320, '#14202b', '#f0d58a') }));
+        face.position.set(px + Math.cos(a) * 0.18, 1.9, pz + Math.sin(a) * 0.18); face.rotation.y = Math.PI / 2 - a;
+        group.add(face);
+        addObstacle(px, pz, 0.7, 0.7);
+      });
+      group.add(pyramidShadow(ccx, ccz));
+      break;
+    }
     case 'plaza': buildPlaza(room, batch, group, addObstacle); break;
     case 'seats': {
       const rows = Math.floor((W - 8) / 1.3);
@@ -889,6 +912,22 @@ function buildCeiling(room: LouvreRoom, spec: ThemeSpec, themeKey: string, ceilM
   }
 }
 
+/** The diamond lattice of the glass pyramid, cast as soft shadow on the hall floor. */
+function pyramidShadow(cx: number, cz: number) {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(30,24,16,0.55)'; ctx.lineWidth = 5;
+  for (let i = -512; i <= 1024; i += 32) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 512, 512); ctx.stroke(); ctx.beginPath(); ctx.moveTo(i, 512); ctx.lineTo(i + 512, 0); ctx.stroke(); }
+  // Fade the edges so the shadow has no hard border.
+  const g = ctx.createRadialGradient(256, 256, 120, 256, 256, 256); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+  const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.32, depthWrite: false }));
+  mesh.rotation.x = -Math.PI / 2; mesh.rotation.z = Math.PI / 4; mesh.position.set(cx, 0.015, cz); mesh.renderOrder = 1;
+  return mesh;
+}
+
 function buildHall(room: LouvreRoom, batch: Batch, group: THREE.Group, addObstacle: (x: number, z: number, hx: number, hz: number) => void) {
   // Spiral staircase around the platform lift, as under the real pyramid.
   const [sx, sz] = [-11, -8];
@@ -1057,6 +1096,7 @@ function placeHighlightObject(
   // Face the longer free side of the room.
   const facing = room.axis === 'x' ? (pz < cz ? 0 : Math.PI) : (px < cx ? Math.PI / 2 : -Math.PI / 2);
   const scale = (spec.scale ?? 1) * (item.size?.[0] ?? 1);
+  let object: THREE.Object3D | undefined; let crown: THREE.Group | undefined;
   const plinthMat = item.shape === 'victory' ? M.limestone() : M.plinth();
   if (item.shape === 'victory') {
     // Stepped base evoking the Daru staircase landing.
@@ -1073,8 +1113,16 @@ function placeHighlightObject(
       const vx = room.axis === 'x' ? px + i * 3.6 : px; const vz = room.axis === 'x' ? pz : pz + i * 3.6;
       batch.box(M.vitrineBase(), vx, 0.5, vz, 1.4, 1.0, 1.4);
       batch.box(glass(), vx, 1.55, vz, 1.4, 1.1, 1.4);
-      batch.add(M.gold(), place(normalize(new THREE.CylinderGeometry(0.22, 0.26, 0.25, 16, 1, true)), [vx, 1.2, vz]));
-      batch.add(M.jewel(), place(normalize(new THREE.OctahedronGeometry(i === 0 ? 0.12 : 0.07)), [vx, 1.4, vz]));
+      if (i === 0) {
+        // The centre crown is its own object so the heist can take it.
+        crown = new THREE.Group();
+        crown.add(new THREE.Mesh(place(normalize(new THREE.CylinderGeometry(0.22, 0.26, 0.25, 16, 1, true)), [vx, 1.2, vz]), MATS.get(M.gold())!));
+        crown.add(new THREE.Mesh(place(normalize(new THREE.OctahedronGeometry(0.12)), [vx, 1.4, vz]), MATS.get(M.jewel())!));
+        group.add(crown);
+      } else {
+        batch.add(M.gold(), place(normalize(new THREE.CylinderGeometry(0.22, 0.26, 0.25, 16, 1, true)), [vx, 1.2, vz]));
+        batch.add(M.jewel(), place(normalize(new THREE.OctahedronGeometry(0.07)), [vx, 1.4, vz]));
+      }
       addObstacle(vx, vz, 0.75, 0.75);
     }
   } else {
@@ -1082,7 +1130,10 @@ function placeHighlightObject(
   }
   if (item.shape !== 'lamassu' && item.shape !== 'jewels') {
     const y = item.shape === 'victory' ? 2.0 : spec.plinth;
-    batch.add(spec.mat(), place(statue(spec.key), [px, y, pz], [0, facing, 0], [scale, scale, scale]));
+    // Its own mesh (not merged into the room batch) so the Day Shift theft can empty the plinth.
+    const mesh = new THREE.Mesh(place(statue(spec.key), [px, y, pz], [0, facing, 0], [scale, scale, scale]), MATS.get(spec.mat())!);
+    mesh.castShadow = true; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+    group.add(mesh); object = mesh;
     if (spec.vitrine) batch.box(glass(), px, spec.plinth + 0.9 * scale + 0.1, pz, spec.footprint * 1.3, 1.8 * scale, spec.footprint * 1.3);
     const half = item.shape === 'victory' ? 2.9 : spec.footprint * 0.65 + 0.1;
     addObstacle(px, pz, half, half);
@@ -1101,7 +1152,7 @@ function placeHighlightObject(
   label.position.set(lx, Math.min(spec.plinth, 1.1) * 0.7 + 0.1, lz);
   label.rotation.y = facing;
   if (item.shape !== 'victory' && item.shape !== 'lamassu' && item.shape !== 'jewels') group.add(label);
-  anchors.push({ id: item.id, room: room.id, level: room.level, x: px, z: pz, standX: px + Math.sin(facing) * standDist, standZ: pz + Math.cos(facing) * standDist, facing: facing + Math.PI, item });
+  anchors.push({ id: item.id, room: room.id, level: room.level, x: px, z: pz, standX: px + Math.sin(facing) * standDist, standZ: pz + Math.cos(facing) * standDist, facing: facing + Math.PI, item, object: object ?? crown });
 }
 
 /** Skylight glass for daylight, a low amber evening sun, or the blue of night. */

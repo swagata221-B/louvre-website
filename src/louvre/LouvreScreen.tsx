@@ -309,9 +309,24 @@ function Prompt() {
 /** GTA-style chase line: one sentence and the gap, nothing else. */
 function Pursuit() {
   const pursuit = useLouvre(s => s.pursuit);
+  const ref = useStackHeight<HTMLDivElement>('--lv-pur-h', !!pursuit);
   if (!pursuit) return null;
   const d = Math.round(pursuit.distance);
-  return <div className={`lv-pursuit ${d < 4 ? 'close' : d > 22 ? 'far' : ''}`} role="status"><span>Stop the man in the <b>yellow hat</b> · {d} m</span><span className="lv-chase-track" aria-hidden="true"><i style={{width:Math.max(0,Math.min(100,(34-d)/34*100))+'%'}}/></span><small>{d<4?'Almost there':d>22?'He’s getting away':'Keep him in sight · sprint to close the gap'}</small></div>;
+  return <div ref={ref} className={`lv-pursuit ${d < 4 ? 'close' : d > 22 ? 'far' : ''}`} role="status"><span>Stop the man with the <b>tube</b> · {d} m</span><span className="lv-chase-track" aria-hidden="true"><i style={{width:Math.max(0,Math.min(100,(34-d)/34*100))+'%'}}/></span><small>{d<4?'Almost there':d>22?'He’s getting away':'Keep him in sight · sprint to close the gap'}</small></div>;
+}
+
+/** Publishes an element's height as a CSS variable on the HUD shell, so bottom-stacked text never overlaps. */
+function useStackHeight<T extends HTMLElement>(name: string, active: boolean) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current; const shell = (el?.closest('.lv-shell') ?? document.querySelector('.lv-shell')) as HTMLElement | null;
+    if (!shell) return;
+    if (!el || !active || typeof ResizeObserver !== 'function') { shell.style.setProperty(name, '0px'); return; }
+    const ro = new ResizeObserver(() => shell.style.setProperty(name, `${Math.round(el.getBoundingClientRect().height)}px`));
+    ro.observe(el);
+    return () => { ro.disconnect(); shell.style.setProperty(name, '0px'); };
+  }, [name, active]);
+  return ref;
 }
 
 function Dialogue() {
@@ -319,11 +334,13 @@ function Dialogue() {
   const mode = useLouvre(s => s.mode);
   const decisionActive = useLouvre(s => s.incidents.some(i=>i.stage === 'verified'));
   const line = dialogue[0];
+  const compact = mode === 'security' && decisionActive;
+  const ref = useStackHeight<HTMLButtonElement>('--lv-dlg-h', !!line);
   useEffect(() => { if (line) (line.who === 'Phantom' ? sfx.whisper : sfx.radio)(); }, [line]);
   if (!line) return null;
-  if(mode==='security' && decisionActive) return <button className="lv-radio-compact" onClick={()=>useLouvre.getState().advanceDialogue()} title={line.text}>Radio · {dialogue.length} message{dialogue.length===1?'':'s'} · Next</button>;
+  if (compact) return <button ref={ref} className="lv-radio-compact" onClick={()=>useLouvre.getState().advanceDialogue()} title={line.text}>Radio · {dialogue.length} message{dialogue.length===1?'':'s'} · Next</button>;
   return (
-    <button className={`lv-dialogue who-${line.who.replace('É', 'E').toLowerCase()}`} onClick={() => useLouvre.getState().advanceDialogue()}>
+    <button ref={ref} className={`lv-dialogue who-${line.who.replace('É', 'E').toLowerCase()}`} onClick={() => useLouvre.getState().advanceDialogue()}>
       <span className="lv-speaker">{line.who === 'Radio' ? '📻 RADIO' : line.who.toUpperCase()}</span>
       <p>{line.text}</p>
       <small>{dialogue.length > 1 ? `Tap or Space · continue (${dialogue.length - 1} more)` : 'Tap or Space · close'}</small>
@@ -404,7 +421,7 @@ function SecurityHud() {
     const el = alertRef.current; const shell = el?.closest('.lv-shell') as HTMLElement | null;
     if (!el || !shell || typeof ResizeObserver !== 'function') return;
     const ro = new ResizeObserver(() => shell.style.setProperty('--lv-alert-h', `${Math.round(el.getBoundingClientRect().height)}px`));
-    ro.observe(el); return () => ro.disconnect();
+    ro.observe(el); return () => { ro.disconnect(); shell.style.setProperty('--lv-alert-h', '0px'); };
   }, []);
   const [expandedIncident, setExpandedIncident] = useState<string | null>(null);
   const first = incidents.find(i=>i.stage !== 'resolved');
@@ -485,7 +502,7 @@ function IncidentCard({ incident: i }: { incident: LiveIncident }) {
         <p className="lv-inc-detail">{i.type === 'climate' ? 'How will you handle it?' : i.log[i.log.length - 1]?.text}</p>
         {i.type === 'climate' && <aside className={`lv-conservator ${studied ? 'studied' : ''}`}><strong>{studied ? 'Your notes' : 'Tip'}</strong><p>{studied ? 'Canvas moves with humidity: keep the air stable and never trap moisture against the paint.' : 'Look closer at the Cana (E) for a conservation clue.'}</p></aside>}
         {i.type==='climate' && <div className="lv-investigation"><button type="button" className="lv-evidence-toggle" aria-expanded={evidenceOpen} onClick={()=>setEvidenceOpen(v=>!v)}>Investigate · {evidence.length}/3 checks {evidenceOpen?'−':'+'}</button>{evidenceOpen&&<div className="lv-evidence-list"><small>Optional checks · simulated readings</small>{CLIMATE_EVIDENCE.map(e=><div key={e.id}><button type="button" disabled={evidence.includes(e.id)} onClick={()=>store.collectClimateEvidence(i.id,e.id)}>{evidence.includes(e.id)?'✓ ':''}{e.label}</button>{evidence.includes(e.id)&&<p>{e.finding}</p>}</div>)}{evidenceComplete(evidence)&&<p className="lv-good">All checks recorded. Choose your response.</p>}</div>}</div>}
-        <div className="lv-options">{i.options.map(o => <button key={o} aria-label={i.type === 'climate' ? RESPONSES[o] : undefined} onClick={() => store.classify(i.id, o)}>{i.type === 'climate' ? choices[o] ?? RESPONSES[o] : RESPONSES[o]}</button>)}</div>
+        <div className="lv-options">{i.options.map(o => <button key={o} onClick={() => store.classify(i.id, o)}>{i.type === 'climate' ? choices[o] ?? RESPONSES[o] : RESPONSES[o]}</button>)}</div>
       </>}
       {i.stage === 'classified' && <div className="lv-row"><button className="lv-primary" onClick={() => store.dispatch(i.id)}>Dispatch nearest guard</button><small>or walk there yourself</small></div>}
       {i.stage === 'dispatched' && <p>🛡 {i.guard} is on the way…</p>}
@@ -590,7 +607,8 @@ function FinalePanel() {
   return (
     <section className="lv-panel lv-finale">
       <h2>Galerie d’Apollon</h2>
-      {dialogue.length ? <p className="lv-hint">Read the messages below…</p> : !story.cryptexSolved ? (
+      {/* The finale pauses the game and hides the subtitle bar, so its lines are read here. */}
+      {dialogue.length ? <div className="lv-finale-line" role="status"><p><b>{dialogue[0].who}</b> {dialogue[0].text}</p><button className="lv-primary" autoFocus onClick={() => store.advanceDialogue()}>{dialogue.length > 1 ? 'Continue' : 'Face the thief'}</button></div> : !story.cryptexSolved ? (
         <>
           <p>The shutter panel is locked by a brass cryptex. Arrange the seven letters from the seals.</p>
           <div className="lv-cryptex">{Array.from({ length: 7 }, (_, i) => <span key={i} className={word[i] !== undefined ? 'set' : ''}>{word[i] !== undefined ? letters[word[i]] : ''}</span>)}</div>

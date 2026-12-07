@@ -23,7 +23,7 @@ const LIGHTING: Record<LightingMood, { dark: number; warm: number; alarm: number
   alarm: { dark: 0.6, warm: 0, alarm: 1, sky: 'night' },
 };
 import { crowdTime } from './crowd';
-import { setAtlasQuality } from './textures';
+import { labelTexture, setAtlasQuality } from './textures';
 import type { CameraPose, RailInput } from '../cinematic/rail';
 import { createGrandDoors, type GrandDoors } from '../cinematic/doors';
 import { DOORS } from './layout';
@@ -131,6 +131,7 @@ export class LouvreEngine {
   private spot = new THREE.SpotLight('#fff1d8', 0, 16, 0.42, 0.6, 1.2);
   private torch = new THREE.SpotLight('#fff3dc', 0, 28, 0.5, 0.45, 1.1);
   private torchOn = true;
+  private torchNear = 1;
   private outdoor = false;
   private blob: THREE.Mesh;
   private frustum = new THREE.Frustum();
@@ -142,6 +143,7 @@ export class LouvreEngine {
   private nightTint = new THREE.Color('#6f86b8');
   private warmTint = new THREE.Color('#ffae66');
   private lighting: LightingMood = 'day';
+  private missing: { anchor: Anchor; sign: THREE.Group } | null = null;
   private grandDoors: GrandDoors | null = null;
   private projMat = new THREE.Matrix4();
 
@@ -162,7 +164,7 @@ export class LouvreEngine {
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = mode === 'story' ? 0.15 : 0.4;
+    this.scene.environmentIntensity = mode === 'story' ? 0.1 : 0.4;
 
     if (quality !== 'low') {
       const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: quality === 'high' ? 4 : 0 });
@@ -465,19 +467,26 @@ export class LouvreEngine {
     return [{ kind: 'walk', level: s.level, x: bx, z: bz, room: s.room }];
   }
 
-  setSuspects(list: Array<{ id: string; room: string; real: boolean }>) {
+  setSuspects(list: Array<{ id: string; room: string; real: boolean; look?: { hat: 'yellow' | 'dark'; tube: boolean } }>) {
     const ids = new Set(list.map(s => s.id));
     for (const [id, s] of this.suspects) if (!ids.has(id)) { this.scene.remove(s.group); this.suspects.delete(id); }
     for (const item of list) {
       if (this.suspects.has(item.id)) continue;
       const room = ROOM_BY_ID[item.room];
       const group = createPerson('#2e6b4a', '#d6a77e', 1);
-      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.12, 14), new THREE.MeshStandardMaterial({ color: item.real ? '#ffd21f' : '#3b3f46', emissive: item.real ? '#5a4600' : '#000000', roughness: 0.6 }));
+      const yellow = item.look ? item.look.hat === 'yellow' : item.real;
+      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.12, 14), new THREE.MeshStandardMaterial({ color: yellow ? '#ffd21f' : '#3b3f46', emissive: yellow ? '#5a4600' : '#000000', roughness: 0.6 }));
       const top = (group.userData.height as number | undefined) ?? 1.83;
       hat.position.y = top + 0.03;
       const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 18), hat.material);
       brim.position.y = top - 0.02;
       group.add(hat, brim);
+      if (item.look?.tube) {
+        // A cardboard drawing tube carried under the arm: the second identifying trait.
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.85, 10), new THREE.MeshStandardMaterial({ color: '#b58a52', roughness: 0.85 }));
+        tube.position.set(0.24, top * 0.6, 0.02); tube.rotation.z = 0.35;
+        group.add(tube);
+      }
       const [cx, cz] = roomCentre(room);
       const [fx, fz] = this.freeNear(room.level, cx + 2, cz - 1);
       group.position.set(fx, 0, fz);
@@ -1093,8 +1102,14 @@ export class LouvreEngine {
     this.spot.intensity = THREE.MathUtils.lerp(this.spot.intensity, (this.spot.userData.base ?? 0) * flick, 1 - Math.exp(-4 * dt));
     if (this.mode === 'story') {
       const on = this.torchOn && !this.feedRoom;
-      this.torch.intensity = on ? 70 * (this.flicker > 0 ? flick : 1) : 0;
       const dir = new THREE.Vector3(Math.sin(this.camYaw), -0.12 - (this.firstPerson ? Math.sin(this.pitch) : 0), Math.cos(this.camYaw));
+      // Dim the beam when something solid is close in front (a plinth, a wall): at full power
+      // pale marble a metre away burned to white. March the floor plan along the beam.
+      let reach = 8;
+      for (let d = 0.6; d < 8; d += 0.4) if (!walkable(this.level, this.pos.x + dir.x * d, this.pos.z + dir.z * d, 0.05)) { reach = d; break; }
+      const near = THREE.MathUtils.clamp(Math.pow(reach / 5, 1.4), 0.12, 1);
+      this.torchNear = THREE.MathUtils.lerp(this.torchNear, near, 1 - Math.exp(-8 * dt));
+      this.torch.intensity = on ? 46 * this.torchNear * (this.flicker > 0 ? flick : 1) : 0;
       this.torch.position.set(this.pos.x + dir.x * 0.3, 1.5, this.pos.z + dir.z * 0.3);
       this.torch.target.position.set(this.pos.x + dir.x * 8, 1.5 + dir.y * 8, this.pos.z + dir.z * 8);
     }
@@ -1150,6 +1165,59 @@ export class LouvreEngine {
     setSkyMood(LIGHTING[mood].sky);
   }
   getLighting() { return this.lighting; }
+
+  /**
+   * Day Shift theft: the main work in a gallery leaves its frame or plinth and a
+   * notice takes its place. null puts it back. Returns the work's title.
+   */
+  setMissing(roomId: string | null): string | null {
+    if (this.missing) {
+      const { anchor, sign } = this.missing;
+      if (anchor.mesh) anchor.mesh.visible = true;
+      if (anchor.object) anchor.object.visible = true;
+      sign.removeFromParent();
+      sign.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.MeshBasicMaterial).map?.dispose(); (o.material as THREE.Material).dispose(); } });
+      this.missing = null;
+    }
+    if (!roomId) return null;
+    const candidates: Anchor[] = [];
+    for (const world of this.levels.values()) for (const a of world.anchors) if (a.room === roomId && (a.mesh || a.object)) candidates.push(a);
+    // Prefer the room's highlight sculpture or crown; otherwise its largest painting.
+    const area = (a: Anchor) => { const g = a.mesh?.geometry as THREE.PlaneGeometry | undefined; return g?.parameters ? g.parameters.width * g.parameters.height : 0; };
+    const anchor = candidates.find(a => a.object) ?? candidates.sort((a, b) => area(b) - area(a))[0];
+    const world = anchor && this.levels.get(anchor.level);
+    if (!anchor || !world) return null;
+    if (anchor.mesh) anchor.mesh.visible = false;
+    if (anchor.object) anchor.object.visible = false;
+    const sign = new THREE.Group();
+    const notice = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.42), new THREE.MeshBasicMaterial({ map: labelTexture(['Temporarily removed', 'Security investigation in progress'], 768, 360, '#f3efe6', '#1d1b18') }));
+    if (anchor.mesh) {
+      // On the empty wall, where the canvas hung.
+      notice.position.copy(anchor.mesh.position); notice.rotation.copy(anchor.mesh.rotation);
+      notice.position.x += Math.sin(anchor.mesh.rotation.y) * 0.02; notice.position.z += Math.cos(anchor.mesh.rotation.y) * 0.02;
+    } else {
+      // A free-standing notice on the empty plinth, facing the visitor path.
+      const yaw = anchor.facing + Math.PI;
+      notice.position.set(anchor.x, 1.35, anchor.z); notice.rotation.y = yaw;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 8), new THREE.MeshBasicMaterial({ color: '#2b2b2b' }));
+      post.position.set(anchor.x, 0.75, anchor.z); sign.add(post);
+      // Yellow tape around the plinth.
+      const tape = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.025, 6, 40), new THREE.MeshBasicMaterial({ color: '#f2c230' }));
+      tape.rotation.x = Math.PI / 2; tape.position.set(anchor.x, 0.95, anchor.z); sign.add(tape);
+    }
+    sign.add(notice);
+    world.group.add(sign);
+    this.missing = { anchor, sign };
+    return anchor.item.title;
+  }
+
+  /** A pulsing alarm light in the middle of a room (null switches it off). */
+  setRoomAlarm(roomId: string | null, strength = 0.7) {
+    const room = roomId ? ROOM_BY_ID[roomId] : null;
+    if (!room) { this.setMood(this.mood.dark, 0); return; }
+    const [x, z] = roomCentre(room);
+    this.setMood(this.mood.dark, strength, { x, y: 3.2, z });
+  }
 
   /** After-hours darkness (0–1) and a pulsing alarm light (0–1) at a point. */
   setMood(dark: number, alarm = 0, at?: { x: number; y: number; z: number }) {
