@@ -60,7 +60,7 @@ Without `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, the app runs in a visi
 
 ## Controls
 
-WASD move (camera-relative, GTA-style) · Shift sprint · **C** walk/jog · **Space** jump · controller supported · click the view for GTA-style mouse look (Esc frees the cursor) · ← → turn the camera · wheel to zoom · **V** first/third person · **E** inspect / use stairs · **M** museum map with search and routes · **N** next tour stop · **Tab** security control room · **F** torch · **U** UV lamp · **Space** continue dialogue · **Esc** pause.
+WASD or arrow keys move (camera-relative) · Shift sprint · **C** walk/jog · **Space** jump · controller supported · click the view for GTA-style mouse look (Esc frees the cursor) · **J / L** turn the camera · wheel to zoom · **V** first/third person · **E** inspect / use stairs · **M** museum map with search and routes · **N** next tour stop · **Tab** security control room · **F** torch · **U** UV lamp · **Space** continue dialogue · **Esc** pause.
 
 ## Quality checks
 
