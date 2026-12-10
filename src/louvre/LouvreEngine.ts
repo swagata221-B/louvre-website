@@ -286,7 +286,7 @@ export class LouvreEngine {
     if (this.paused) return;
     if (k === 'v' && !e.repeat) this.firstPerson = !this.firstPerson;
     if (k === 'c' && !e.repeat) this.walkToggle = !this.walkToggle;
-    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown'].includes(k) && this.autoPath) this.stopAutoWalk();
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k) && this.autoPath) this.stopAutoWalk();
     this.keys.add(k);
   };
   private onKeyUp = (e: KeyboardEvent) => this.keys.delete(e.key.toLowerCase());
@@ -689,12 +689,12 @@ export class LouvreEngine {
     // smoothly toward it and carries momentum; Shift sprints, C walks, Space jumps.
     const pad = this.readPad(dt);
     let fwd = Number(this.keys.has('w') || this.keys.has('arrowup')) - Number(this.keys.has('s') || this.keys.has('arrowdown'));
-    let side = Number(this.keys.has('d')) - Number(this.keys.has('a'));
+    let side = Number(this.keys.has('d') || this.keys.has('arrowright')) - Number(this.keys.has('a') || this.keys.has('arrowleft'));
     let analog = 1;
     if (pad && (pad.x || pad.y) && !fwd && !side) { fwd = pad.y; side = pad.x; analog = Math.min(1, Math.hypot(pad.x, pad.y)); }
     if ((this.touchMove.x || this.touchMove.y) && !fwd && !side) { fwd = this.touchMove.y; side = this.touchMove.x; analog = Math.min(1, Math.hypot(fwd, side)); }
     if (this.cine) { fwd = 0; side = 0; }
-    const turn = this.cine ? 0 : Number(this.keys.has('arrowleft')) - Number(this.keys.has('arrowright'));
+    const turn = this.cine ? 0 : Number(this.keys.has('j')) - Number(this.keys.has('l'));
     if (turn && !this.feedRoom) { this.yaw += turn * 2.4 * dt; this.lastLook = this.time; }
     this.camYaw = this.camYaw + angleDelta(this.camYaw, this.yaw) * (1 - Math.exp(-28 * dt));
 

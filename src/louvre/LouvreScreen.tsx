@@ -910,7 +910,7 @@ function Controls() {
     return <dl className="lv-controls">{t.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
   }
   const rows: Array<[string, string]> = [
-    ['WASD', 'Move (camera-relative) · Shift sprint · C walk/jog'], ['Space', 'Jump'], ['Controller', 'Left stick move · right stick look · A jump · RT sprint'], ['Click + mouse', 'Free look like GTA · Esc frees the cursor'], ['← →', 'Turn the camera · wheel to zoom'], ['V', 'First / third person'], ['E', 'Inspect · use stairs'], ['M', 'Museum map with search'],
+    ['WASD / Arrow keys', 'Move (camera-relative) · Shift sprint · C walk/jog'], ['Space', 'Jump'], ['Controller', 'Left stick move · right stick look · A jump · RT sprint'], ['Click + mouse', 'Free look like GTA · Esc frees the cursor'], ['J / L', 'Turn the camera · wheel to zoom'], ['V', 'First / third person'], ['E', 'Inspect · use stairs'], ['M', 'Museum map with search'],
     ...(mode === 'tour' ? [['N', 'Next stop on the guided route']] as Array<[string, string]> : []),
     ...(mode === 'security' ? [['Tab', 'Security control room'], ['Walk in', 'Enter an alarm room to verify it yourself']] as Array<[string, string]> : []),
     ...(mode === 'story' ? [['F', 'Torch on / off'], ['U', 'Ultraviolet lamp: reveals hidden seals and letters'], ['Space', 'Continue dialogue'], ['Watchers', 'They only move when you look away']] as Array<[string, string]> : []),
