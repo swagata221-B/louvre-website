@@ -24,6 +24,7 @@ interface Style {
   pad?: 'warm' | 'glass' | 'dark' | 'organ' | 'strings';
   drone?: boolean;
   arp?: { inst: Instrument; pattern: number[]; per: 1 | 2 | 4; octave: number };
+  theme?: { inst: Instrument; phrases: Array<Array<number | null>> };
   melody?: { inst: Instrument; density: number; octave: number };
   bass?: { pattern: number[]; inst: 'pluck' | 'pizz' | 'sub' };
   perc?: 'frame' | 'tick' | 'brush' | 'pulse' | 'tabla';
@@ -32,11 +33,26 @@ interface Style {
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11]; const MINOR = [0, 2, 3, 5, 7, 8, 10];
 const DORIAN = [0, 2, 3, 5, 7, 9, 10]; const LYDIAN = [0, 2, 4, 6, 7, 9, 11]; const MIXO = [0, 2, 4, 5, 7, 9, 10];
-const PHRYG_DOM = [0, 1, 4, 5, 7, 8, 10]; const HIJAZ = [0, 1, 4, 5, 7, 8, 11]; const LOCRIAN = [0, 1, 3, 5, 6, 8, 10];
+const PHRYG_DOM = [0, 1, 4, 5, 7, 8, 10]; const HIJAZ = [0, 1, 4, 5, 7, 8, 11];
 const PENTA = [0, 2, 4, 7, 9, 12, 14];
 
 export const STYLES: Record<StyleId, Style> = {
-  title: { label: 'Main theme', bpm: 72, beats: 4, root: 50, scale: MINOR, progressions: [[0, 5, 2, 6], [0, 3, 5, 4], [5, 3, 0, 4]], pad: 'strings', arp: { inst: 'piano', pattern: [0, 2, 4, 7, 4, 2], per: 2, octave: 1 }, melody: { inst: 'flute', density: 0.45, octave: 2 }, bass: { pattern: [0, -1, -1, -1], inst: 'sub' }, level: 0.9 },
+  title: {
+    label: 'After Hours at the Louvre', bpm: 76, beats: 4, root: 57, scale: MINOR,
+    progressions: [[0, 5, 2, 6, 0, 3, 5, 4]], pad: 'strings',
+    arp: { inst: 'piano', pattern: [0, 4, 2, 4, 7, 4, 2, 4], per: 4, octave: -1 },
+    bass: { pattern: [0, -1], inst: 'pizz' }, level: 0.95,
+    theme: { inst: 'piano', phrases: [
+      [7, null, 9, 11, 10, null, 9, null],
+      [7, null, null, null, 4, null, 5, null],
+      [9, null, 11, 12, 11, null, 9, null],
+      [8, null, null, null, 6, null, null, null],
+      [7, null, 9, 11, 14, null, 12, null],
+      [10, null, 9, null, 7, null, null, null],
+      [9, null, 7, null, 5, null, 4, null],
+      [6, null, null, 8, 11, null, null, null],
+    ] },
+  },
   courtyard: { label: 'Glass and sunlight (Cour Napoléon)', bpm: 96, beats: 4, root: 60, scale: LYDIAN, progressions: [[0, 4, 5, 3], [0, 1, 4, 0], [5, 4, 0, 1]], pad: 'glass', arp: { inst: 'bell', pattern: [0, 4, 7, 9, 7, 4], per: 4, octave: 1 }, melody: { inst: 'marimba', density: 0.3, octave: 1 }, perc: 'tick', level: 0.75 },
   hall: { label: 'Under the pyramid (Hall Napoléon)', bpm: 80, beats: 4, root: 53, scale: LYDIAN, progressions: [[0, 1, 0, 4], [3, 4, 0, 0]], pad: 'glass', arp: { inst: 'bell', pattern: [0, 7, 4, 11], per: 2, octave: 2 }, level: 0.7 },
   medieval: { label: 'Medieval Louvre (moat & crypts)', bpm: 58, beats: 4, root: 50, scale: DORIAN, progressions: [[0, 0, 6, 0], [0, 3, 6, 0]], pad: 'organ', drone: true, melody: { inst: 'chant', density: 0.55, octave: 1 }, level: 0.85 },
@@ -49,9 +65,9 @@ export const STYLES: Record<StyleId, Style> = {
   northern: { label: 'Flemish & Dutch masters', bpm: 80, beats: 4, root: 53, scale: MIXO, progressions: [[0, 6, 3, 0], [0, 4, 6, 0]], pad: 'warm', arp: { inst: 'pluck', pattern: [0, 2, 4, 2], per: 2, octave: 0 }, melody: { inst: 'flute', density: 0.5, octave: 1 }, level: 0.75 },
   sculpture: { label: 'French sculpture courts', bpm: 56, beats: 4, root: 58, scale: MAJOR, progressions: [[0, 3, 0, 4], [5, 3, 0, 0]], pad: 'glass', melody: { inst: 'piano', density: 0.22, octave: 1 }, level: 0.7 },
   oceania: { label: 'Arts of Africa, Asia, Oceania & the Americas', bpm: 92, beats: 4, root: 55, scale: PENTA, progressions: [[0, 3, 4, 0]], arp: { inst: 'marimba', pattern: [0, 2, 4, 2, 5, 4], per: 4, octave: 0 }, perc: 'frame', level: 0.7 },
-  night: { label: 'Night shift', bpm: 50, beats: 4, root: 48, scale: LOCRIAN, progressions: [[0, 1, 0, 4], [0, 6, 1, 0]], pad: 'dark', drone: true, melody: { inst: 'bell', density: 0.18, octave: 2 }, level: 0.8 },
-  heist: { label: 'Operation Chameleon', bpm: 118, beats: 4, root: 45, scale: MINOR, progressions: [[0, 0, 5, 6], [0, 3, 5, 4]], pad: 'dark', bass: { pattern: [0, 0, 7, 0, 0, 7, 0, 5], inst: 'pluck' }, arp: { inst: 'pluck', pattern: [7, 0, 7, 0], per: 4, octave: 1 }, perc: 'pulse', level: 0.7 },
-  detective: { label: 'Forgery Hunt', bpm: 92, beats: 4, root: 43, scale: [0, 2, 3, 5, 7, 8, 10], progressions: [[0, 3, 4, 0], [0, 5, 3, 4]], pad: 'warm', bass: { pattern: [0, 2, 4, 5, 4, 2, 0, 6], inst: 'pizz' }, melody: { inst: 'brass', density: 0.3, octave: 2 }, perc: 'brush', level: 0.75 },
+  night: { label: 'Footsteps in the Dark', bpm: 64, beats: 4, root: 50, scale: MINOR, progressions: [[0, 1, 5, 4]], pad: 'dark', bass: { pattern: [0, -1, 4, -1], inst: 'pizz' }, theme: { inst: 'bell', phrases: [[11, null, null, null, 8, null, null, null], [null, null, 7, null, null, null, null, null], [12, null, null, null, 9, null, null, null], [null, null, 6, null, null, null, null, null]] }, level: 0.8 },
+  heist: { label: 'The Empty Frame', bpm: 108, beats: 4, root: 50, scale: DORIAN, progressions: [[0, 5, 3, 4]], pad: 'warm', bass: { pattern: [0, -1, 7, 4, -1, 0, 2, -1], inst: 'pizz' }, arp: { inst: 'marimba', pattern: [0, 4, 7, 2], per: 2, octave: 1 }, perc: 'pulse', level: 0.75 },
+  detective: { label: 'A Detail Out of Place', bpm: 84, beats: 3, root: 55, scale: MINOR, progressions: [[0, 3, 5, 4]], pad: 'warm', arp: { inst: 'piano', pattern: [0, 4, 2], per: 2, octave: 0 }, bass: { pattern: [0, -1, 4], inst: 'pizz' }, melody: { inst: 'marimba', density: 0.5, octave: 1 }, perc: 'brush', level: 0.8 },
 };
 
 /** Which style plays where. */
@@ -239,6 +255,11 @@ class Score {
         const p = s.bass.pattern[Math.floor(stepInBar / per) % s.bass.pattern.length];
         if (p >= 0) this.bassNote(t, mtof(this.note(chord + p, -1)), eighth * per * 0.9, s.bass.inst, out);
       }
+    }
+    if (s.theme && sec !== 3) {
+      const phrase = s.theme.phrases[this.bar % s.theme.phrases.length];
+      const degree = phrase[stepInBar];
+      if (degree != null) this.voice(s.theme.inst, t, mtof(this.note(degree, 0)), eighth * 2.2, 0.22, out);
     }
     // Melody: a gentle random walk over the scale, phrased in two-bar sentences.
     if (s.melody && (sec === 1 || sec === 2 || (sec === 0 && this.bar % 4 === 3))) {

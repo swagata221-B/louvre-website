@@ -1,16 +1,14 @@
 /* ── Menu ───────────────────────────────────────────────────────────────── */
-.lg-menu { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; padding: 2rem 1.5rem; overflow: auto; }
+.lg-menu { display: flex; flex-direction: column; align-items: center; height: 100%; overflow: auto; }
 .lg-menu::before { background:
   linear-gradient(180deg, rgba(4,8,18,.35) 0%, rgba(4,8,18,0) 28%, rgba(4,8,18,.1) 55%, rgba(4,6,12,.85) 100%),
-  url('/images/louvre-hero.jpg') center 38% / cover no-repeat !important; opacity: 1 !important; animation: lgKen 40s ease-in-out infinite alternate; }
-@keyframes lgKen { from { transform: scale(1.02); } to { transform: scale(1.1) translateY(-1.5%); } }
-.lg-credit { position: absolute; z-index: 1; right: 12px; bottom: 8px; font-size: .62rem; color: #ffffff8a; }
+  url('/images/louvre-hero.jpg') center 38% / cover no-repeat !important; opacity: 1 !important; }
+.lg-credit { position: relative; z-index: 1; margin: 0; text-align: center; font-size: .68rem; color: #ffffffb0; }
 .lg-credit a { color: inherit; }
 .lg-hero { position: relative; z-index: 1; text-align: center; }
 .lg-hero h1 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(2.6rem, 7vw, 5.4rem); filter: drop-shadow(0 4px 18px rgba(0,0,0,.65)); letter-spacing: .14em; text-transform: uppercase; margin: .2rem 0;
   background: linear-gradient(180deg, #fff3cf, #d9b45e 55%, #8a6526); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 40px rgba(225,180,90,.2); }
 .lg-hero .lead { margin: 0 auto; text-align: center; font-size: 1.1rem; color: #f3ead8; text-shadow: 0 2px 10px #000; }
-.lg-menu { justify-content: flex-end; padding-bottom: 2.4rem; }
 .lg-mode { background: linear-gradient(160deg, rgba(14,20,32,.86), rgba(8,11,18,.92)); backdrop-filter: blur(10px); }
 .lg-modes { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; width: min(1180px, 100%); }
 .lg-mode { position: relative; display: flex; flex-direction: column; gap: .55rem; padding: 1.5rem 1.4rem 1.3rem; border-radius: 14px; overflow: hidden;
@@ -284,14 +282,14 @@
 .lg-stair { background: #e8c56a !important; }
 
 /* ── Start screen v2: let the Louvre show through ───────────────────────── */
-.lg-menu { justify-content: space-between !important; gap: .8rem !important; padding: 2rem 1.5rem 1rem !important; }
+.start-screen.lg-menu { min-height: 0; gap: clamp(.55rem, 1.4vh, 1rem); padding: clamp(.75rem, 2.7vh, 2rem) clamp(.8rem, 2vw, 1.5rem) .7rem; }
+.lg-menu > :not(.lg-stage) { flex-shrink: 0; }
 .lg-menu::before { background:
   linear-gradient(180deg, rgba(3,6,14,.62) 0%, rgba(3,6,14,.12) 24%, rgba(3,6,14,0) 40%, rgba(3,6,14,0) 62%, rgba(3,6,12,.7) 84%, rgba(3,5,10,.92) 100%),
   url('/images/louvre-hero.jpg') center 58% / cover no-repeat !important; }
-.lg-hero h1 { font-size: clamp(2.2rem, 5.2vw, 4.4rem) !important; margin: .1rem 0 !important; letter-spacing: .16em; }
+.lg-hero h1 { font-size: clamp(2rem, min(5.2vw, 8vh), 4.4rem) !important; margin: .1rem 0 !important; letter-spacing: .16em; }
 .lg-hero .lead { font-size: 1rem !important; }
-.lg-stage { flex: 1; min-height: 18vh; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
-.lg-stage span { font: italic .8rem Georgia, serif; letter-spacing: .3em; text-transform: uppercase; color: #f3e6c4cc; text-shadow: 0 2px 8px #000; padding: .3rem 1rem; border-top: 1px solid #e0c27a66; }
+.lg-stage { flex: 1 1 0; min-height: 0; }
 .lg-modes { gap: .8rem !important; width: min(1100px, 100%) !important; }
 .lg-mode { padding: .95rem 1.05rem .9rem !important; gap: .3rem !important; border-radius: 12px !important;
   background: linear-gradient(160deg, rgba(10,14,24,.5), rgba(6,9,15,.72)) !important; backdrop-filter: blur(5px) saturate(1.1) !important; }
@@ -343,13 +341,16 @@
 /* ── Start screen: daily case card + install ─────────────────────────────── */
 .lg-modes { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; width: min(1320px, 100%) !important; }
 .lg-daily { border-color: #e0c27a !important; box-shadow: 0 0 0 1px #e0c27a66, 0 18px 50px #000a, 0 0 40px #e0c27a22 !important; }
-.lg-daily::after { content: 'NEW'; position: absolute; left: 1.4rem; top: -1px; font-size: .58rem; font-weight: 800; letter-spacing: .18em; padding: .2rem .5rem; border-radius: 0 0 6px 6px; background: #e0c27a; color: #18120a; }
 .lg-daily .lg-row { display: flex; gap: .5rem; margin-top: .6rem; }
 .lg-daily .lg-row .primary-button { flex: 1; margin-top: 0 !important; }
-.lg-daily .secondary-button { border-radius: 8px; }
+.lg-daily .secondary-button { border-radius: 8px; padding: .6rem .75rem; font-size: .9rem; }
 .lg-done { flex: 0 !important; color: #ffd479 !important; font-weight: 600; font-size: .8rem !important; }
 .lg-install { position: relative; z-index: 1; border: 1px solid #e0c27a88; background: #0b111acc; color: #f1e3bd; border-radius: 999px; padding: .55rem 1.1rem; font-weight: 700; cursor: pointer; }
-@media (max-width: 1100px) { .lg-modes { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-width: 820px) { .lg-modes { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-height: 650px) and (min-width: 641px) {
+  .lg-hero .eyebrow { margin: .15rem 0; }
+  .lg-mode { padding: .7rem .8rem !important; }
+}
 @media (max-width: 640px) {
   .lg-modes { grid-template-columns: 1fr !important; }
   .lg-hero h1 { font-size: 2.2rem !important; }
@@ -464,11 +465,10 @@ html, body, #root { height: 100dvh; overscroll-behavior: none; -webkit-tap-highl
 .lv-shell.touch .lv-nowplaying { bottom: auto; top: 108px; }
 /* Mode menu: badge sits in the flow so it never overlaps the kicker; engraved title. */
 .lg-badge { position: relative !important; top: auto !important; right: auto !important; align-self: flex-start; order: -1; }
-.lg-daily::after { top: auto; bottom: -1px; border-radius: 6px 6px 0 0; }
 .lg-hero h1 { font-family: 'Cinzel', Georgia, serif !important; font-weight: 700; letter-spacing: .08em !important; text-transform: none !important;
   background: linear-gradient(100deg, #9c7a32, #c9a24a 25%, #f3dc9a 45%, #fff6d8 50%, #f3dc9a 55%, #c9a24a 75%, #8a6a28); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lg-hero .lead { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 1.25rem !important; }
-.lg-mode h2 { font-family: 'Cormorant Garamond', Georgia, serif !important; font-weight: 600; font-size: 1.6rem !important; }
+.lg-mode h2 { font-family: 'Cormorant Garamond', Georgia, serif !important; font-weight: 600; font-size: clamp(1.35rem, 3.6vh, 1.6rem) !important; }
 .lv-shell.touch .lv-nowplaying { top: 168px; }
 .lv-note { text-align: left; margin: .6rem 0; padding: .7rem .9rem; border-radius: 10px; background: #1b2a3a; border-left: 3px solid #e0c27a; }
 .lv-note strong { font-size: .82rem; color: #f1e3bd; }

@@ -21,7 +21,7 @@ function DailyCard({ onPlay }: { onPlay: (practice: boolean) => void }) {
       <span className="lg-badge">New case every day · 3 min</span>
       <p className="lg-kicker">Daily puzzle · Forgery Hunt #{caseNumber(today)}</p>
       <h2>Spot the Forgery</h2>
-      <p>A forger swapped one of three real paintings for a copy with a single mistake. Track down the suspects, compare them with the catalogue and expose the fake. Same case for everyone today.</p>
+      <p>Compare three paintings with the catalogue and spot the one detail that exposes the forgery.</p>
       {done
         ? <p className="lg-done">Solved {'★'.repeat(done.stars)}{'☆'.repeat(3 - done.stars)} · 🔥 {history.streak}-day streak · next case in {Math.floor(left / 3600000)}h {Math.floor((left % 3600000) / 60000)}m</p>
         : history.streak > 0 && <p className="lg-done">🔥 {history.streak}-day streak — keep it going</p>}
@@ -34,9 +34,9 @@ function DailyCard({ onPlay }: { onPlay: (practice: boolean) => void }) {
 }
 
 const MODES: Array<{ id: EngineMode; kicker: string; title: string; text: string; cta: string; badge: string }> = [
-  { id: 'story', kicker: 'Story · Mystical thriller', title: 'Night Shift: The Seven Seals', text: 'Riddles in real masterpieces, a UV lamp, and marble that moves when you look away. Unmask the Phantom before dawn.', cta: 'Begin the night', badge: '20 min · Horror' },
-  { id: 'security', kicker: 'Strategy · Security command', title: 'Day Shift: Operation Chameleon', text: 'Command 14 guards across 445 rooms, read the CCTV, catch the accomplices and stop Le Caméléon’s heist.', cta: 'Start the shift', badge: '10 min · Tactics' },
-  { id: 'tour', kicker: 'Explore · Virtual visit', title: 'Virtual Tour of the Louvre', text: 'Walk every floor from the medieval moat to the Mona Lisa, or follow the guided route to 40 masterpieces.', cta: 'Enter the museum', badge: 'Free roam' },
+  { id: 'story', kicker: 'Story · Mystical thriller', title: 'Night Shift: The Seven Seals', text: 'Follow clues in real masterpieces and unmask the Phantom before dawn.', cta: 'Begin the night', badge: '20 min · Horror' },
+  { id: 'security', kicker: 'Strategy · Security command', title: 'Day Shift: Operation Chameleon', text: 'Command 14 guards, check CCTV, and stop Le Caméléon’s heist.', cta: 'Start the shift', badge: '10 min · Tactics' },
+  { id: 'tour', kicker: 'Explore · Virtual visit', title: 'Virtual Tour of the Louvre', text: 'Explore five floors freely or follow a guided route to 40 masterpieces.', cta: 'Enter the museum', badge: 'Free roam' },
 ];
 
 export function StartScreen() {
@@ -64,7 +64,7 @@ export function StartScreen() {
         <h1>Louvre Guardian</h1>
         <p className="lead">Protect the world’s most visited museum by day — and survive it by night.</p>
       </div>
-      <div className="lg-stage" aria-hidden="true"><span>Cour Napoléon · Musée du Louvre</span></div>
+      <div className="lg-stage" aria-hidden="true" />
       <div className="lg-modes">
         <DailyCard onPlay={playDaily} />
         {MODES.map(mode => (
