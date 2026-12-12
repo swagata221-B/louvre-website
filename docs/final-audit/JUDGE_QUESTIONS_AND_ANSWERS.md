@@ -30,11 +30,11 @@ Short, honest answers you can say in under 30 seconds. "We don't know yet" is fi
 18. **Where do the characters come from?** CC0 models and animations by Quaternius. We wrote a tool to retarget 15 animations onto them and blend walking speed so feet don't slide.
 19. **How do you draw a crowd without killing the frame rate?** GPU skinning with instanced meshes: one draw call per outfit, with animation baked into a texture and visitors outside the view culled.
 20. **How fast does it run?** Honest answer: we could only measure on a software renderer with no GPU, at roughly 1–3 frames per second there. Real hardware will be much faster, but we haven't measured it yet. Low/Medium/High settings exist.
-21. **How do you know it works?** 92 unit tests and 20 browser tests run in CI; one workflow gates deployment, another runs every gameplay suite. We also played each mode with QA scripts and recorded videos.
+21. **How do you know it works?** 95 unit tests and 21 browser tests run in CI; one workflow gates deployment, another runs every gameplay suite. We also played each mode with QA scripts and recorded videos.
 22. **What broke recently?** The Night Shift finale could not be finished: its lines were hidden behind a panel. The QA pass caught it and a browser test now guards it.
 23. **Does it work on phones?** The layout and touch controls work in phone emulation, portrait and landscape. We haven't confirmed it on physical devices yet.
 24. **Accessibility?** Keyboard controls, visible focus, reduced-motion support, screen-reader-visible AI labels, and accessible names that match the visible text. Not yet audited with a real screen reader user.
-25. **How long does it take to load?** The website paints in about 0.3 s locally and downloads about 5.6 MB, mostly images. The game downloads about 19 MB before the first shift (1.4 MB of code, 1.6 MB of character models, the rest painting images and atlases). On our machine with no GPU it took about a minute to become playable. Real hardware should be faster, but we haven't measured it.
+25. **How long does it take to load?** The website paints in about 0.3 s locally and downloads about 5.6 MB, mostly images. The game downloads about 19 MB before the first shift (1.4 MB of code, 1.6 MB of character models, the rest painting images and atlases). On our machine with no GPU it took about 24 s to become playable at the default Medium setting (about 48 s on High, which downloads larger textures). Real hardware should be faster, but we haven't measured it.
 
 ## Ethics, licensing and AI
 

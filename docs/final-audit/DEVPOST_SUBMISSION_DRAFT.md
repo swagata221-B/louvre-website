@@ -36,7 +36,7 @@ Most virtual museum tours stop at looking. You see the painting, read a caption 
 - Characters are CC0 models by Quaternius. We retargeted 15 animations onto them with our own tool, blended walk, jog and sprint by speed, and drew the crowd as GPU-skinned instanced meshes.
 - Zustand stores, with shared browser storage linking the website and game. No server is needed.
 - All sound is generated live with Web Audio.
-- 92 unit tests (Vitest) and 20 browser tests (Playwright) cover the website, the four game modes and regressions. A GitHub Actions workflow deploys to GitHub Pages; a second one runs every browser suite on each push.
+- 95 unit tests (Vitest) and 21 browser tests (Playwright) cover the website, the four game modes and regressions. A GitHub Actions workflow deploys to GitHub Pages; a second one runs every browser suite on each push.
 
 ## Challenges we ran into
 
