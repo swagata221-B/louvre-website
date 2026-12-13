@@ -8,6 +8,7 @@ import { setMuted, sound } from '../heritage/sound';
 import { ArtworkStory, Conservation, Guide, Invitation, Layers, Quiz, Timeline } from './Exhibition';
 import { Film } from './Film';
 import { MonaGaze } from './MonaGaze';
+import { Catalogue } from './Catalogue';
 import { startAmbience } from './ambience';
 import { knowledgeFor, useHeritage } from '../heritage/heritageStore';
 
@@ -69,6 +70,7 @@ export function Website() {
           </div>
         </section>
         <div id="mona-story" />
+        <Catalogue playHref={GAME_URL} />
         <ArtworkStory id="mona-lisa" onInspect={setInspect} intro="Lisa Gherardini, painted by Leonardo over many years. Behind glass in the middle of the room, she is the most visited painting in the world. Scroll to look closer." />
         <MonaGaze />
         <div id="cana" />

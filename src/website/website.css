@@ -453,3 +453,80 @@ a { color: var(--gilt-hi); }
   .bf-gaze-art { order: -1; width: min(100%, 24rem); }
   .bf-gaze-p { font-size: 1.04rem; }
 }
+
+/* ── The Guardian's catalogue: a hardcover book on a lamp-lit desk ── */
+.bf-cat { --pw: min(29vw, 24rem, calc((100vh - 15rem) / 1.36)); --ph: calc(var(--pw) * 1.36); padding: clamp(4.5rem, 9vh, 6.5rem) clamp(1rem, 4vw, 3rem) 3.5rem; background: radial-gradient(ellipse 55% 50% at 50% 56%, #2b2116 0%, #120e0a 58%, #080605 100%); overflow: hidden; }
+.bf-cat-head { text-align: center; max-width: 40rem; margin: 0 auto 1rem; }
+.bf-desk { position: relative; height: calc(var(--ph) + 6rem); perspective: 2200px; display: grid; place-items: center; }
+.bf-desk::before { content: ''; position: absolute; inset: -10% -20%; background: radial-gradient(ellipse 34% 46% at 46% 50%, rgba(255, 205, 135, .2), rgba(255, 190, 110, .06) 55%, transparent 72%); pointer-events: none; }
+.bf-lamp { position: absolute; left: max(2%, calc(50% - var(--pw) * 1.65)); top: -.5rem; width: clamp(5rem, 9vw, 8rem); aspect-ratio: 2 / 1.1; border-radius: 50% 50% 8% 8% / 90% 90% 10% 10%; background: linear-gradient(170deg, #3c3a2a, #16140e 70%); box-shadow: inset 0 -4px 0 #b08b3e, 0 18px 60px 20px rgba(255, 196, 120, .16); }
+.bf-lamp::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: -6px; height: 10px; border-radius: 50%; background: radial-gradient(#fff6dc, #ffcf7a 60%, transparent 70%); filter: blur(2px); }
+.bf-prop { position: absolute; pointer-events: none; }
+.bf-pencil { right: max(3%, calc(50% - var(--pw) * 1.5)); bottom: 2.2rem; width: clamp(7rem, 12vw, 10rem); height: 9px; border-radius: 2px; transform: rotate(-24deg); background: linear-gradient(90deg, #2a2622 0 6%, #c8a050 6% 88%, #e9d4a7 88% 94%, #3a3430 94%); box-shadow: 0 8px 14px rgba(0, 0, 0, .55); }
+.bf-ticket { left: max(3%, calc(50% - var(--pw) * 1.45)); bottom: 1.6rem; width: 7.5rem; padding: .55rem .7rem; transform: rotate(9deg); background: #efe6d2; color: #3a2e1c; box-shadow: 0 10px 22px rgba(0, 0, 0, .55); display: grid; gap: .15rem; font: 600 .72rem/1.2 'Cinzel', Georgia, serif; letter-spacing: .05em; }
+.bf-ticket span { font: italic 500 .85rem/1 'Cormorant Garamond', Georgia, serif; }
+.bf-book-tilt { transform-style: preserve-3d; transition: transform .6s ease-out; }
+.bf-book { position: relative; width: calc(var(--pw) * 2); height: var(--ph); transform-style: preserve-3d; transform: translateX(calc(var(--pw) * -.5)) scale(.9); transition: transform 1s cubic-bezier(.45, .05, .2, 1); outline: none; }
+.bf-desk.is-open .bf-book { transform: translateX(0) scale(1); }
+.bf-book:focus-visible { outline: 2px solid var(--gilt-hi); outline-offset: 14px; }
+/* Back board under the pages, and its shadow on the desk. */
+.bf-book::before { content: ''; position: absolute; left: 50%; top: -6px; width: calc(50% + 6px); height: calc(100% + 12px); border-radius: 2px 6px 6px 2px; background: #15203a; box-shadow: 0 30px 60px rgba(0, 0, 0, .7), 0 0 0 1px rgba(201, 162, 74, .25); transform: translateZ(-2px); }
+.bf-book::after { content: ''; position: absolute; right: 50%; top: -6px; width: calc(50% + 6px); height: calc(100% + 12px); border-radius: 6px 2px 2px 6px; background: #15203a; box-shadow: 0 30px 60px rgba(0, 0, 0, .7); transform: translateZ(-2px); opacity: 0; transition: opacity .3s .45s; }
+.bf-desk.is-open .bf-book::after { opacity: 1; }
+.bf-leaf { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; transform-origin: left center; transform-style: preserve-3d; transition: transform .95s cubic-bezier(.45, .05, .2, 1); }
+.bf-leaf.is-drag { transition: none; }
+.bf-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; background: #f2ecdd; color: #2a2419; cursor: pointer; user-select: none; touch-action: pan-y; }
+.bf-front { border-radius: 0 3px 3px 0; background-image: linear-gradient(90deg, rgba(60, 40, 15, .22), rgba(60, 40, 15, 0) 9%), linear-gradient(180deg, #f6f1e4, #ece4d1); }
+.bf-back { transform: rotateY(180deg); border-radius: 3px 0 0 3px; background-image: linear-gradient(270deg, rgba(60, 40, 15, .22), rgba(60, 40, 15, 0) 9%), linear-gradient(180deg, #f6f1e4, #ece4d1); }
+.bf-leaf.is-cover .bf-front { background: #17233f; background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, .025) 0 2px, transparent 2px 5px), linear-gradient(90deg, rgba(0, 0, 0, .35), transparent 7%); }
+.bf-cover { height: 100%; box-sizing: border-box; display: grid; align-content: center; justify-items: center; gap: .9rem; padding: 12% 10%; text-align: center; color: #e6c77a; border: 1px solid rgba(230, 199, 122, .45); outline: 1px solid rgba(230, 199, 122, .25); outline-offset: -12px; }
+.bf-cover h3 { margin: 0; font: 600 clamp(1.4rem, 2.6vw, 2.2rem)/1.15 'Cinzel', Georgia, serif; letter-spacing: .04em; }
+.bf-cover p { margin: 0; font: italic 500 clamp(.95rem, 1.3vw, 1.15rem)/1.2 'Cormorant Garamond', Georgia, serif; }
+.bf-cover small { margin-top: 1.4rem; font: 600 .72rem/1 'Cinzel', Georgia, serif; letter-spacing: .14em; opacity: .7; }
+.bf-cover-rule { width: 40%; height: 1px; background: currentColor; opacity: .6; }
+.bf-endpaper { height: 100%; display: grid; place-items: end center; padding: 0 10% 14%; box-sizing: border-box; background: radial-gradient(circle at 20% 30%, #233761 0 12%, transparent 13%), radial-gradient(circle at 70% 60%, #2d4573 0 16%, transparent 17%), radial-gradient(circle at 40% 80%, #1c2c50 0 10%, transparent 11%), repeating-radial-gradient(circle at 50% 50%, #1a2948 0 6px, #22365f 6px 11px); }
+.bf-endpaper p { margin: 0; padding: .7rem 1rem; background: #f2ecdd; color: #3a2e1c; font: italic 500 .95rem/1.35 'Cormorant Garamond', Georgia, serif; text-align: center; box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
+.bf-page { position: relative; height: 100%; box-sizing: border-box; padding: 11% 10% 14%; display: flex; flex-direction: column; font-family: 'Cormorant Garamond', Georgia, serif; }
+.bf-page h3 { margin: .2rem 0 .5rem; font: 600 clamp(1.2rem, 1.9vw, 1.7rem)/1.15 'Cormorant Garamond', Georgia, serif; color: #1f1a12; }
+.bf-page-room { margin: 0; font: 600 .7rem/1 'Cinzel', Georgia, serif; letter-spacing: .16em; color: #8a6a2a; }
+.bf-page-by { margin: 0; font: italic 500 1.05rem/1.3 'Cormorant Garamond', Georgia, serif; }
+.bf-page-facts { margin: .35rem 0 0; font-size: .95rem; color: #5a4e3c; }
+.bf-page-body { margin: 1rem 0 .8rem; font-size: clamp(1rem, 1.25vw, 1.14rem); line-height: 1.5; }
+.bf-page a { margin-top: auto; align-self: flex-start; font: 600 .82rem/1.2 'Cormorant Garamond', Georgia, serif; color: #7a5a1e; }
+.bf-folio { position: absolute; left: 0; right: 0; bottom: 5%; margin: 0; text-align: center; font: italic 500 .9rem/1 'Cormorant Garamond', Georgia, serif; color: #8a7a60; }
+.bf-plate-page figure { margin: 0; flex: 1; display: grid; place-items: center; align-content: center; gap: .7rem; min-height: 0; }
+.bf-plate-page img, .bf-both img { display: block; max-width: 100%; max-height: calc(var(--ph) * .62); object-fit: contain; box-shadow: 0 0 0 5px #fff, 0 0 0 6px #c9b58a, 0 10px 24px rgba(40, 25, 5, .3); }
+.bf-plate-page figcaption { font: italic 500 .8rem/1.2 'Cormorant Garamond', Georgia, serif; color: #7a6c55; }
+.bf-contents h3 { font-family: 'Cinzel', Georgia, serif; letter-spacing: .06em; }
+.bf-contents ol { min-height: 0; overflow: auto; margin: .4rem 0 0; padding: 0; list-style: none; display: grid; gap: .1rem; counter-reset: c; }
+.bf-contents li button { all: unset; box-sizing: border-box; display: grid; width: 100%; padding: .32rem 0; border-bottom: 1px dotted #b6a582; cursor: pointer; }
+.bf-contents li button span { font: 600 1rem/1.2 'Cormorant Garamond', Georgia, serif; color: #241d12; }
+.bf-contents li button i { font-size: .85rem; color: #6d5f48; }
+.bf-contents li button:hover span, .bf-contents li button:focus-visible span { color: #8a6a2a; text-decoration: underline; }
+.bf-contents li button:focus-visible { outline: 2px solid #8a6a2a; outline-offset: 2px; }
+.bf-end { justify-content: center; align-items: center; text-align: center; gap: .6rem; }
+.bf-end p { margin: 0 0 1rem; font-size: 1.1rem; }
+.bf-end .bf-btn { align-self: center; margin-top: 0; color: var(--night); }
+/* The corner lifts when the pointer comes near. */
+.bf-curl { position: absolute; right: 0; bottom: 0; width: 0; height: 0; background: linear-gradient(315deg, transparent 50%, #e1d7c0 50%, #fffaf0 70%, #d9ceb5 100%); box-shadow: -4px -4px 10px rgba(0, 0, 0, .18); transition: width .25s, height .25s; pointer-events: none; }
+.bf-front:hover .bf-curl { width: 2.6rem; height: 2.6rem; }
+.bf-leaf.is-cover .bf-curl { display: none; }
+.bf-cat-nav { display: flex; align-items: center; justify-content: center; gap: 1.2rem; margin-top: .4rem; flex-wrap: wrap; }
+.bf-cat-nav p { margin: 0; min-width: 14rem; text-align: center; font: italic 500 1.05rem/1.3 'Cormorant Garamond', Georgia, serif; color: var(--gilt-hi); }
+.bf-btn-ghost { background: transparent; color: var(--gilt-hi); box-shadow: inset 0 0 0 1px var(--gilt); }
+/* One page at a time on narrow screens. */
+.bf-desk.is-single .bf-book { width: var(--pw); transform: scale(.94); }
+.bf-desk.is-single.is-open .bf-book { transform: scale(1); }
+.bf-desk.is-single .bf-book::before { left: 0; width: calc(100% + 6px); }
+.bf-desk.is-single .bf-book::after { display: none; }
+.bf-desk.is-single .bf-leaf { left: 0; width: 100%; }
+.bf-desk.is-single .bf-leaf.is-turned { opacity: 0; transition: transform .8s cubic-bezier(.45, .05, .2, 1), opacity .25s .55s; }
+.bf-both img { max-height: calc(var(--ph) * .3); align-self: center; margin: .8rem 0 .2rem; }
+.bf-both .bf-page-body { margin: .6rem 0 .5rem; font-size: 1rem; }
+@media (max-width: 760px) {
+  .bf-cat { --pw: min(84vw, 23rem); }
+  .bf-lamp, .bf-pencil, .bf-ticket { display: none; }
+  .bf-desk { height: calc(var(--ph) + 2.5rem); }
+  .bf-cat-nav p { order: -1; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .bf-leaf, .bf-book, .bf-book-tilt { transition: none; } }
