@@ -304,6 +304,8 @@ function Prompt() {
   if (player.stairs.length > 1) player.stairs.forEach((s, i) => lines.push(`${i + 1} · ${s.name} → Level ${s.toLevel}`));
   if (!lines.length) return null;
   const touch = document.querySelector('.lv-shell.touch') !== null;
+  // On touch screens the big action button already says this; only stair choices need words.
+  if (touch && lines.length === 1) return null;
   return <div className="lv-prompt" onClick={() => useLouvre.getState().interact()}>{lines.map(l => <span key={l}>{touch ? l.replace(/^E · /, '👆 ') : l}</span>)}</div>;
 }
 
@@ -339,7 +341,7 @@ function Dialogue() {
   const ref = useStackHeight<HTMLButtonElement>('--lv-dlg-h', !!line);
   useEffect(() => { if (line) (line.who === 'Phantom' ? sfx.whisper : sfx.radio)(); }, [line]);
   if (!line) return null;
-  if (compact) return <button ref={ref} className="lv-radio-compact" onClick={()=>useLouvre.getState().advanceDialogue()} title={line.text}>Radio · {dialogue.length} message{dialogue.length===1?'':'s'} · Next</button>;
+  if (compact) return <button ref={ref} className="lv-radio-compact" onClick={()=>useLouvre.getState().advanceDialogue()} title={line.text}>📻 Radio · {dialogue.length} · Next</button>;
   return (
     <button ref={ref} className={`lv-dialogue who-${line.who.replace('É', 'E').toLowerCase()}`} onClick={() => useLouvre.getState().advanceDialogue()}>
       <span className="lv-speaker">{line.who === 'Radio' ? '📻 RADIO' : line.who.toUpperCase()}</span>
@@ -457,9 +459,9 @@ function SecurityHud() {
         <p className="lv-hint">Tab console · M map · walk into an alarm room to handle it yourself</p>
         </div>}
       </aside>
-      <div ref={alertRef} className={`lv-incidents ${alarmsOpen ? 'alarms-open' : 'alarms-closed'} ${incidents.some(i => i.stage !== 'resolved') ? '' : 'quiet'}`}>
-        <button className="lv-alarm-toggle" aria-expanded={alarmsOpen} onClick={() => setAlarmsOpen(v => !v)}>{incidents.filter(i=>i.stage!=='resolved').length} active alerts {alarmsOpen ? '−' : '+'}</button>
-        {alarmsOpen && focused && <IncidentCard key={focused.id} incident={focused} />}
+      <div ref={alertRef} className={`lv-incidents ${alarmsOpen ? 'alarms-open' : 'alarms-closed'} ${incidents.some(i => i.stage !== 'resolved') ? '' : 'quiet'} ${alarmsOpen && focused?.stage === 'verified' ? 'deciding' : ''}`}>
+        <button className="lv-alarm-toggle" aria-expanded={alarmsOpen} onClick={() => setAlarmsOpen(v => !v)}>{(n => `${alarmsOpen && focused?.stage === 'verified' ? 'Later · ' : ''}${n} active alert${n === 1 ? '' : 's'}`)(incidents.filter(i=>i.stage!=='resolved').length)} {alarmsOpen ? '−' : '+'}</button>
+        {alarmsOpen && focused && (focused.stage === 'verified' ? <DecisionBar key={focused.id} incident={focused} /> : <IncidentCard key={focused.id} incident={focused} />)}
         {alarmsOpen && incidents.filter(i=>i.stage!=='resolved' && i.id!==focused?.id).map(i=><button key={i.id} className="lv-queued-alert" onClick={()=>setExpandedIncident(i.id)}>{i.title} · {i.room}</button>)}
         {alarmsOpen && !focused && <div className="lv-calm">All quiet. Patrol the galleries…</div>}
       </div>
@@ -474,6 +476,49 @@ function TargetClue() {
   if (heist.revealed === 1) return <strong>{room.wing} wing · level ?</strong>;
   if (heist.revealed === 2) return <strong>{room.wing} wing · Level {room.level}</strong>;
   return <strong className="lv-gold">{roomTitle(room.id)} <button className="lv-mini" onClick={() => useLouvre.getState().sendGuardTo(room.id)}>Stake out</button></strong>;
+}
+
+/** Short words for each response, as in a game's choice wheel. The full wording stays in the tooltip. */
+const SHORT: Partial<Record<string, [string, string]>> = {
+  escort: ['🚧', 'Escort them back'], warn: ['🗣', 'Calm warning'], cordon: ['🚨', 'Cordon off, call bomb squad'], medic: ['⛑', 'Send first aid'],
+  technician: ['🔧', 'Send a technician'], lockdown: ['🚪', 'Close the room'], crowd: ['↔', 'Open the overflow route'], reunite: ['🧒', 'Take child to the desk'],
+  dismiss: ['✋', 'False alarm'], climate: ['🌬', 'Limit entry, ventilate slowly'], cover: ['🛡', 'Cover the canvas'],
+};
+const CLIMATE_LONG: Partial<Record<string, string>> = { climate: 'Limit entry and adjust ventilation gradually', lockdown: 'Close the room to visitors', cover: 'Cover the canvas with a moisture barrier', dismiss: 'Watch the sensor; keep the room open' };
+
+/** One decision at a time: a title, a timer, a few short choices. Details only when asked for. */
+function DecisionBar({ incident: i }: { incident: LiveIncident }) {
+  const time = useLouvre(s => s.time);
+  const evidence = useLouvre(s => s.climateEvidence);
+  const studied = useHeritage(s => s.knowledge.includes('cana-canvas'));
+  const store = useLouvre.getState();
+  const [checks, setChecks] = useState(false);
+  const left = i.deadlineAt - time;
+  const total = Math.max(1, i.deadlineAt - i.createdAt);
+  const climate = i.type === 'climate';
+  return (
+    <section className="lv-decide" role="group" aria-label={`Decide: ${i.title}`}>
+      <div className="lv-decide-head">
+        <b>{i.title}</b>
+        {!i.escalated && <span className={left < 15 ? 'warn' : ''}>{fmt(left)}</span>}
+        {i.escalated && <span className="warn">Escalated</span>}
+        <i aria-hidden="true" style={{ transform: `scaleX(${Math.max(0, Math.min(1, left / total)).toFixed(3)})` }} />
+      </div>
+      {checks && climate && (
+        <div className="lv-decide-checks">
+          <p>{studied ? 'Your notes: canvas moves with humidity. Keep the air stable, never trap moisture on the paint.' : 'Tip: look closer at the Cana (E) for a conservation clue.'}</p>
+          {CLIMATE_EVIDENCE.map(e => <div key={e.id}><button type="button" disabled={evidence.includes(e.id)} onClick={() => store.collectClimateEvidence(i.id, e.id)}>{evidence.includes(e.id) ? '✓ ' : ''}{e.label}</button>{evidence.includes(e.id) && <small>{e.finding}</small>}</div>)}
+        </div>
+      )}
+      <div className="lv-decide-opts">
+        {i.options.map(o => { const [icon, label] = climate && o === 'dismiss' ? ['👁', 'Just watch the sensor'] : SHORT[o] ?? ['•', RESPONSES[o]]; const long = climate ? CLIMATE_LONG[o] ?? RESPONSES[o] : RESPONSES[o];
+          return <button key={o} type="button" title={long} onClick={() => store.classify(i.id, o)}><span aria-hidden="true">{icon}</span>{label}</button>; })}
+      </div>
+      {climate && <div className="lv-decide-foot">
+        <button type="button" aria-expanded={checks} onClick={() => setChecks(v => !v)}>{checks ? 'Hide checks' : `Check first · ${evidence.length}/3`}</button>
+      </div>}
+    </section>
+  );
 }
 
 function IncidentCard({ incident: i }: { incident: LiveIncident }) {

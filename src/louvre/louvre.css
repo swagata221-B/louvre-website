@@ -622,3 +622,40 @@ html, body, #root { height: 100dvh; overscroll-behavior: none; -webkit-tap-highl
 .lv-shell.touch .lv-radio-compact:not(#x){bottom:calc(252px + min(34vh,var(--lv-alert-h,190px)) + 8px)}
 .lv-shell.touch .lv-pursuit:not(#x){bottom:calc(252px + min(34vh,var(--lv-alert-h,0px)) + var(--lv-dlg-h,0px) + 14px)}
 }
+
+/* ── One decision at a time (glass bar, like a booking card in a 3D space) ── */
+.lv-shell .lv-incidents.deciding:not(#x) .lv-queued-alert{display:none}
+.lv-shell .lv-incidents.deciding:not(#x) .lv-alarm-toggle{order:-1;font-size:.76rem;padding:.3rem .9rem;border-radius:999px;background:rgba(9,13,21,.74)!important;border:1px solid rgba(255,255,255,.16)!important;text-shadow:none;color:#e6e1d4}
+.lv-shell .lv-incidents:not(#x) .lv-decide{text-shadow:none;align-self:center;width:min(560px,100%);box-sizing:border-box;padding:.65rem .7rem .55rem;border-radius:16px;background:rgba(9,13,21,.74);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(255,255,255,.13);box-shadow:0 14px 40px rgba(0,0,0,.45);display:grid;gap:.5rem;animation:lvIn .3s ease-out}
+.lv-decide *{text-shadow:none!important}
+.lv-decide-head{position:relative;display:flex;align-items:baseline;gap:.6rem;padding-bottom:.4rem}
+.lv-decide-head b{flex:1;font-size:.92rem;color:#fff;letter-spacing:.01em}
+.lv-decide-head span{font-variant-numeric:tabular-nums;font-weight:700;color:#ffe2a0;font-size:.9rem}
+.lv-decide-head span.warn{color:#ff7b6b;animation:lvPulse .8s infinite}
+.lv-decide-head i{position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:#e8c56a;transform-origin:0 50%;transition:transform .4s linear}
+.lv-decide-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+.lv-shell .lv-decide-opts button:not(#x){display:flex;align-items:center;gap:.5rem;min-height:44px;padding:.45rem .65rem;border-radius:11px;background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.14)!important;color:#fff!important;font-size:.82rem;font-weight:600;line-height:1.2;text-align:left;cursor:pointer;transition:border-color .2s,background .2s}
+.lv-shell .lv-decide-opts button:not(#x):hover,.lv-shell .lv-decide-opts button:not(#x):focus-visible{border-color:#e8c56a!important;background:rgba(232,197,106,.14)!important}
+.lv-decide-opts button span{font-size:1.05rem}
+.lv-decide-foot{display:flex;justify-content:space-between;gap:.6rem}
+.lv-shell .lv-decide-foot button:not(#x){background:none!important;border:0!important;padding:.15rem .2rem;font-size:.76rem;color:#cfd4da!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:28px}
+.lv-shell .lv-decide-foot button:not(#x):hover{color:#ffe2a0!important}
+.lv-decide-checks{display:grid;gap:.35rem;max-height:30vh;overflow:auto;padding:.1rem 0 .2rem;border-bottom:1px solid rgba(255,255,255,.1)}
+.lv-decide-checks p{margin:0;font-size:.78rem;line-height:1.4;color:#e6e1d4}
+.lv-shell .lv-decide-checks button:not(#x){width:100%;text-align:left;padding:.4rem .6rem;border-radius:9px;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;color:#fff!important;font-size:.76rem}
+.lv-decide-checks small{display:block;margin:.2rem .2rem .1rem;font-size:.72rem;line-height:1.35;color:#c9d0d6}
+@media (min-width:900px){.lv-shell:not(.touch) .lv-decide-opts{grid-template-columns:repeat(4,minmax(0,1fr))}.lv-shell:not(.touch) .lv-incidents:not(#x) .lv-decide{width:min(860px,100%)}}
+/* Radio waiting behind a decision: one small chip, not a sentence. */
+.lv-shell .lv-radio-compact:not(#x){padding:.25rem .75rem;border-radius:999px;background:rgba(9,13,21,.7)!important;border:1px solid rgba(232,197,106,.35)!important;text-shadow:none}
+/* Touch: a decision owns the bottom of the screen; the sticks come back with "Later" or once it is decided. */
+.lv-shell.touch:has(.lv-decide) .lv-touch,.lv-shell.touch:has(.lv-decide) .lv-tbtns,.lv-shell.touch:has(.lv-decide) .lv-act{display:none}
+@media (orientation:portrait) and (max-width:760px){
+.lv-shell.touch .lv-incidents.deciding:not(#x){bottom:10px;max-height:62vh}
+.lv-shell.touch:has(.lv-incidents.deciding) .lv-radio-compact:not(#x){bottom:calc(10px + min(62vh,var(--lv-alert-h,190px)) + 8px)}
+.lv-shell.touch:has(.lv-incidents.deciding) .lv-dialogue:not(#x){bottom:calc(10px + min(62vh,var(--lv-alert-h,190px)) + 10px)}
+}
+@media (orientation:landscape) and (max-height:500px){
+.lv-shell.touch .lv-incidents.deciding:not(#x){bottom:8px;max-height:70vh;width:min(560px,calc(100vw - 260px))}
+.lv-shell.touch .lv-decide-opts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lv-shell.touch .lv-decide-opts button:not(#x){min-height:40px;font-size:.74rem;padding:.35rem .45rem;gap:.3rem}
+}
