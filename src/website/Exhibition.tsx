@@ -13,6 +13,8 @@ import { damp } from './motion';
 
 const KIND: Record<Hotspot['kind'], string> = { technique: 'Technique', history: 'History', composition: 'Composition', conservation: 'Conservation' };
 
+const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
 /** Scroll progress through a tall section (0 at its top, 1 when its end reaches the bottom of the screen). */
 function useSectionProgress<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -57,6 +59,10 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
   const zoom = hotspot ? (id === 'cana' ? 2.6 : 2.1) : 1;
   const tx = hotspot ? (50 - hotspot.x) : 0; const ty = hotspot ? (50 - hotspot.y) : 0;
   const wide = id === 'cana';
+  // The painting arrives in horizontal bands that slide together as you scroll in, and is always whole once it settles.
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reveal = reduced ? 1 : smooth(0, 0.6 / steps, p);
+  const BANDS = 7;
   const goToDetail = (index: number) => { const el = ref.current; if (!el) return; const progress = index === 0 ? 0 : (index + 0.25) / steps; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + progress * Math.max(0, el.offsetHeight - window.innerHeight), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 
   return (
@@ -66,7 +72,16 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
         <div className="bf-projection-floor" aria-hidden="true" />
         <figure className={`bf-canvas ${wide ? 'wide' : 'tall'} ${hotspot ? 'zoomed' : ''} ${step === 0 ? 'intro' : ''}`}>
           <div className="bf-canvas-move" style={{ transform: `scale(${zoom}) translate(${tx * (wide ? 0.85 : 0.8)}%, ${ty * 0.8}%)` }}>
-            <img src={art.image} alt={`${art.title} by ${art.artist}`} style={{ filter: conditionFilter(condition) }} draggable={false} />
+            <img src={art.image} alt={`${art.title} by ${art.artist}`} style={{ filter: conditionFilter(condition), opacity: reveal < 1 ? 0 : 1 }} draggable={false} />
+            {reveal < 1 && (
+              <div className="bf-bands" aria-hidden="true" style={{ filter: conditionFilter(condition) }}>
+                {Array.from({ length: BANDS }, (_, i) => {
+                  const r = smooth(i * 0.05, 0.62 + i * 0.05, reveal);
+                  const dir = i % 2 ? 1 : -1;
+                  return <span key={i} style={{ backgroundImage: `url(${art.image})`, clipPath: `inset(${(i * 100) / BANDS}% 0 ${100 - ((i + 1) * 100) / BANDS}% 0)`, transform: `translate3d(${(dir * (1 - r) * (38 + i * 7)).toFixed(2)}%, 0, 0)`, opacity: (0.25 + r * 0.75).toFixed(3) }} />;
+                })}
+              </div>
+            )}
             {art.hotspots.map((h, i) => (
               <span key={h.id} className={`bf-mark ${hotspot?.id === h.id ? 'on' : ''} ${knowledge.includes(h.id) ? 'seen' : ''}`} style={{ left: `${h.x}%`, top: `${h.y}%`, transform: `translate(-50%, -50%) scale(${1 / zoom})` }} aria-hidden="true">{i + 1}</span>
             ))}
@@ -128,29 +143,105 @@ export function Conservation({ onPlay }: { onPlay: string }) {
   );
 }
 
+/** What a Venetian painting on canvas is usually made of, from the surface down. General workshop practice, not a technical study of the Cana. */
+const LAYERS = [
+  { key: 'varnish', name: 'Varnish', text: 'A clear resin film over everything. It deepens the colours and protects the paint, but it yellows with age, so restorers can take it off and lay a fresh one.' },
+  { key: 'paint', name: 'Paint', text: 'Pigments ground in oil, laid on in several passes: opaque colour first, then thin, see-through glazes that make shadows glow.' },
+  { key: 'ground', name: 'Ground', text: 'A smooth preparation of chalk or gypsum mixed with animal glue. It fills the weave so the brush glides, and its tone shows through the paint.' },
+  { key: 'size', name: 'Size', text: 'A thin coat of animal glue that seals the fibres, so the oil in the paint does not rot the cloth.' },
+  { key: 'canvas', name: 'Canvas', text: 'Woven linen. A picture as wide as the Cana could not come from one loom, so canvases this size were sewn together from strips.' },
+  { key: 'stretcher', name: 'Wooden frame', text: 'Timber bars hold the canvas taut from behind. Wood, glue and linen all swell in damp air, and not by the same amount.' },
+] as const;
+
+export function Layers() {
+  const [ref, p] = useSectionProgress<HTMLElement>();
+  const explode = smooth(0.02, 0.2, p);
+  const active = p < 0.22 ? -1 : Math.min(LAYERS.length - 1, Math.floor(((p - 0.22) / 0.68) * LAYERS.length));
+  const done = p > 0.93;
+  const jump = (i: number) => {
+    const el = ref.current; if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const at = 0.22 + ((i + 0.5) / LAYERS.length) * 0.68;
+    window.scrollTo({ top: top + at * (el.offsetHeight - window.innerHeight), behavior: 'smooth' });
+  };
+  return (
+    <section ref={ref} className="bf-layers-sec" style={{ height: '340vh' }} data-layer={active < 0 ? 'none' : LAYERS[active].key} aria-labelledby="bf-layers-title">
+      <div className="bf-layers-stage" style={{ ['--e' as string]: explode.toFixed(3) }}>
+        <div className="bf-layers-copy">
+          <h2 id="bf-layers-title" className="bf-h2">A painting is built in layers</h2>
+          <p className="bf-lede">What you see is only the top few tenths of a millimetre. Underneath, a painting on canvas is a stack of very different materials.</p>
+          <ol className="bf-layer-list">
+            {LAYERS.map((l, i) => (
+              <li key={l.key} className={i === active ? 'is-on' : ''} aria-current={i === active ? 'step' : undefined}>
+                <button type="button" onClick={() => jump(i)}><span className="bf-layer-n" aria-hidden="true">{i + 1}</span>{l.name}</button>
+                <p>{l.text}</p>
+              </li>
+            ))}
+          </ol>
+          <p className={`bf-layers-end${done ? ' is-on' : ''}`}>When the air changes, every layer moves its own way. Where they pull against each other, the paint cracks. That is why the next room watches the air.</p>
+        </div>
+        <div className="bf-stack-wrap" aria-hidden="true">
+          <div className="bf-stack">
+            {LAYERS.map((l, i) => (
+              <div key={l.key} className={`bf-plate bf-plate-${l.key}${i === active ? ' is-on' : ''}${active >= 0 && i !== active ? ' is-dim' : ''}`} style={{ ['--i' as string]: i }}>
+                {l.key === 'paint' && <img src={MASTERPIECES.cana.image} alt="" />}
+                <span className="bf-plate-tag">{l.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Timeline() {
   const [ref, p] = useSectionProgress<HTMLElement>();
-  const trackRef = useRef<HTMLOListElement>(null);
-  const [shift, setShift] = useState(0);
+  const ringRef = useRef<HTMLOListElement>(null);
+  const [radius, setRadius] = useState(560);
+  const n = TIMELINE.length;
+  const step = 360 / n;
   useEffect(() => {
-    const el = trackRef.current; if (!el) return;
-    const max = Math.max(0, el.scrollWidth - window.innerWidth + 64);
-    setShift(-p * max);
-  }, [p]);
+    const measure = () => {
+      const li = ringRef.current?.querySelector('li'); if (!li) return;
+      setRadius(Math.round(li.offsetWidth / 2 / Math.tan(Math.PI / n) + 28));
+    };
+    measure(); addEventListener('resize', measure);
+    return () => removeEventListener('resize', measure);
+  }, [n]);
+  // Each card rests at the front for a moment before the ring moves on.
+  const raw = p * (n - 1);
+  const turn = Math.floor(raw) + smooth(0.3, 0.7, raw - Math.floor(raw));
+  const front = Math.min(n - 1, Math.max(0, Math.round(turn)));
+  // Moving keyboard focus to a card turns the ring to it.
+  const focusItem = (i: number) => {
+    const el = ref.current; if (!el || i === front) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top + (i / (n - 1)) * (el.offsetHeight - window.innerHeight) });
+  };
   return (
-    <section ref={ref} className="bf-time" style={{ height: '360vh' }} aria-labelledby="bf-time-title">
+    <section ref={ref} className="bf-time" style={{ height: '420vh' }} aria-labelledby="bf-time-title">
       <div className="bf-time-stage">
         <h2 id="bf-time-title" className="bf-h2">Five centuries in one room</h2>
-        <ol ref={trackRef} className="bf-time-track" style={{ transform: `translate3d(${shift}px, 0, 0)` }}>
-          {TIMELINE.map(t => (
-            <li key={t.year + t.text} className={t.artwork ? `on-${t.artwork}` : ''}>
-              {t.artwork && <img src={MASTERPIECES[t.artwork].image} alt="" />}
-              <time>{t.year}</time>
-              <p>{t.text}</p>
-              <a href={t.sources[0].url} target="_blank" rel="noreferrer">{t.sources[0].label}</a>
-            </li>
-          ))}
-        </ol>
+        <p className="bf-time-count" aria-hidden="true"><b>{TIMELINE[front].year}</b><span>{front + 1} / {n}</span></p>
+        <div className="bf-ring-view">
+          <ol ref={ringRef} className="bf-ring" style={{ transform: `translateZ(${-radius}px) rotateY(${(-turn * step).toFixed(2)}deg)` }}>
+            {TIMELINE.map((t, i) => {
+              const d = Math.abs(i - turn);
+              return (
+                <li key={t.year + t.text} onFocus={() => focusItem(i)}
+                  className={`${t.artwork ? `on-${t.artwork}` : ''}${i === front ? ' is-front' : ''}`}
+                  style={{ transform: `rotateY(${i * step}deg) translateZ(${radius}px)`, opacity: Math.max(0, 1 - d * 0.32).toFixed(3) }}>
+                  {t.artwork && <img src={MASTERPIECES[t.artwork].image} alt="" />}
+                  <time>{t.year}</time>
+                  <p>{t.text}</p>
+                  <a href={t.sources[0].url} target="_blank" rel="noreferrer">{t.sources[0].label}</a>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        <div className="bf-ring-bar" aria-hidden="true"><i style={{ transform: `scaleX(${p.toFixed(3)})` }} /></div>
       </div>
     </section>
   );
@@ -230,9 +321,31 @@ export function Quiz() {
 }
 
 export function Invitation({ href }: { href: string }) {
+  const ref = useRef<HTMLElement>(null);
+  const aim = useRef({ x: 0.62, y: 0.45, t: -1e9 });
+  // A guard's torch: it follows the pointer or finger, and drifts slowly along the gallery when left alone.
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0; let on = false; let x = 0.62; let y = 0.45; let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+      const a = aim.current; const idle = now - a.t > 2500;
+      const tx = idle && !reduced ? 0.6 + Math.sin(now / 2600) * 0.22 : a.x;
+      const ty = idle && !reduced ? 0.48 + Math.sin(now / 1900) * 0.1 : a.y;
+      x = reduced ? tx : damp(x, tx, 6, dt); y = reduced ? ty : damp(y, ty, 6, dt);
+      el.style.setProperty('--tx', `${(x * 100).toFixed(2)}%`); el.style.setProperty('--ty', `${(y * 100).toFixed(2)}%`);
+      if (on) raf = requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; cancelAnimationFrame(raf); if (on) { last = performance.now(); raf = requestAnimationFrame(tick); } });
+    io.observe(el);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, []);
   return (
-    <section className="bf-invite" aria-labelledby="bf-invite-title">
+    <section ref={ref} className="bf-invite" aria-labelledby="bf-invite-title" onPointerMove={e => { const r = e.currentTarget.getBoundingClientRect(); aim.current = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, t: performance.now() }; }}>
       <div className="bf-invite-bg" aria-hidden="true" />
+      <div className="bf-torch" aria-hidden="true" />
+      <p className="bf-torch-hint" aria-hidden="true">Night shift. Move your torch along the gallery.</p>
       <div className="bf-invite-body">
         <p className="bf-triad"><span>Discover art</span><span>Understand art</span><span>Protect art</span></p>
         <h2 id="bf-invite-title" className="bf-monument">Become the Guardian</h2>

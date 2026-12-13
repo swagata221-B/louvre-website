@@ -328,3 +328,112 @@ a { color: var(--gilt-hi); }
 .bf-study-entry{padding:1rem clamp(1rem,5vw,4rem);background:#101b2e;border-bottom:1px solid #c9a24a55}.bf-study{padding:clamp(4rem,9vh,7rem) clamp(1.2rem,7vw,7rem);background:#111e32}.bf-study-panel{display:grid;gap:1rem;max-width:52rem;background:#080f1c;border:1px solid #c9a24a55;padding:clamp(1rem,3vw,2rem);margin:1.4rem 0}.bf-study-panel fieldset{min-width:0;border:1px solid #ffffff25;padding:1rem;display:grid;gap:.5rem}.bf-study-panel legend{padding:.3rem;font-weight:600}.bf-study-panel label{display:flex;align-items:flex-start;gap:.6rem;line-height:1.4;cursor:pointer}.bf-study-panel input{flex:none;accent-color:#c9a24a;margin-top:.3rem}.bf-study-panel .bf-btn{justify-self:start}.bf-study-panel button:disabled{opacity:.45;cursor:not-allowed}.bf-study-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}.bf-study-stats div{background:#ffffff0b;padding:.6rem;display:grid;gap:.4rem}.bf-study-stats strong{color:var(--gilt-hi);font-size:clamp(1.3rem,4vw,2.6rem)}.bf-study-delete{background:none;border:0;cursor:pointer;color:var(--ivory)}
 
 .bf-study-entry{display:flex;flex-wrap:wrap;gap:1rem}.bf-audio-error{position:fixed;z-index:80;top:70px;right:1rem;background:#111b2e;color:#fff;padding:.8rem;max-width:85vw}.bf-legacy-compare{max-width:65rem;margin:2rem auto;display:grid;gap:.6rem}.bf-compare-image{position:relative;overflow:hidden;border:1px solid #c9a24a77}.bf-compare-image img{display:block;width:100%;height:auto}.bf-compare-image img+img{position:absolute;inset:0}.bf-compare-image i{position:absolute;top:0;bottom:0;border-left:2px solid #e8c56a;pointer-events:none}.bf-legacy-compare label{display:grid;gap:.5rem}.bf-legacy-compare input{width:100%;accent-color:#c9a24a}
+
+/* Opening: a giant LOUVRE behind the palace (decorative; the h1 still reads "Louvre, Beyond the Frame"). */
+.bf-giant { display: grid; justify-items: center; align-content: start; padding-top: var(--giant-top, 9vh); mix-blend-mode: lighten; opacity: var(--title-o); }
+.bf-giant span { font: 700 clamp(5.5rem, 22vw, 26rem)/.78 'Cinzel', 'Trajan Pro', Georgia, serif; letter-spacing: var(--title-spread); text-transform: uppercase; color: var(--giant-ink, #5d5967); filter: blur(var(--title-blur)); transform: translate3d(calc(var(--mx) * -.45%), calc(var(--my) * -.3%), 0); white-space: nowrap; }
+.bf-name span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.bf-name span:last-child { font-size: clamp(1.9rem, 3.6vw, 3rem); }
+@media (max-width: 700px) { .bf-giant { --giant-top: 22svh; } .bf-giant span { font-size: 24vw; } }
+.bf-name { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--ivory); }
+
+/* ── A painting is built in layers: the Cana's stack pulled apart by scroll ── */
+@property --mood { syntax: '<color>'; inherits: true; initial-value: #1b2a47; }
+@property --lift { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.bf-layers-sec { position: relative; --mood: #1b2a47; background: radial-gradient(ellipse 70% 80% at 68% 50%, var(--mood), var(--night) 75%); transition: --mood .9s ease; }
+.bf-layers-sec[data-layer='varnish'] { --mood: #3a3320; }
+.bf-layers-sec[data-layer='paint'] { --mood: #1d3657; }
+.bf-layers-sec[data-layer='ground'] { --mood: #3b3a35; }
+.bf-layers-sec[data-layer='size'] { --mood: #44301a; }
+.bf-layers-sec[data-layer='canvas'] { --mood: #3a3324; }
+.bf-layers-sec[data-layer='stretcher'] { --mood: #3b2616; }
+.bf-layers-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: grid; grid-template-columns: minmax(18rem, 32rem) minmax(0, 1fr); gap: clamp(1rem, 4vw, 4rem); align-items: center; padding: 4.5rem clamp(1.2rem, 5vw, 4.5rem) 2rem; box-sizing: border-box; }
+.bf-layers-copy .bf-lede { margin: 0 0 1.2rem; }
+.bf-layer-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(201, 162, 74, .25); }
+.bf-layer-list li { border-bottom: 1px solid rgba(201, 162, 74, .25); }
+.bf-layer-list button { all: unset; box-sizing: border-box; display: flex; align-items: baseline; gap: .9rem; width: 100%; padding: .55rem 0; cursor: pointer; font: 600 1.05rem/1.3 'Cinzel', Georgia, serif; letter-spacing: .04em; color: rgba(239, 230, 210, .55); transition: color .35s; }
+.bf-layer-list button:hover, .bf-layer-list li.is-on button { color: var(--gilt-hi); }
+.bf-layer-list button:focus-visible { outline: 2px solid var(--gilt-hi); outline-offset: 3px; }
+.bf-layer-n { font: italic 500 1rem/1 'Cormorant Garamond', Georgia, serif; color: var(--gilt); min-width: 1rem; }
+.bf-layer-list p { margin: 0; max-height: 0; overflow: hidden; opacity: 0; font: 500 1.12rem/1.45 'Cormorant Garamond', Georgia, serif; color: var(--ivory); transition: max-height .5s ease, opacity .4s ease, margin .4s ease; }
+.bf-layer-list li.is-on p { max-height: 9rem; opacity: 1; margin: 0 0 .8rem 1.9rem; }
+.bf-layers-end { margin: 1.1rem 0 0; font: italic 500 1.15rem/1.45 'Cormorant Garamond', Georgia, serif; color: var(--gilt-hi); opacity: .35; transition: opacity .5s; }
+.bf-layers-end.is-on { opacity: 1; }
+.bf-stack-wrap { perspective: 1900px; display: grid; place-items: center; min-width: 0; height: 100%; }
+.bf-stack { position: relative; width: min(40vw, 640px); aspect-ratio: 994 / 677; transform-style: preserve-3d; transform: rotateX(calc(var(--e) * 56deg)) rotateZ(calc(var(--e) * -34deg)) scale(calc(1 - var(--e) * .12)); translate: 0 calc(var(--e) * 5vh); }
+.bf-plate { position: absolute; inset: 0; transform-style: preserve-3d; transform: translateZ(calc((2.5 - var(--i)) * (2px + var(--e) * var(--spread, 64px)) + var(--lift))); transition: --lift .5s cubic-bezier(.2, .7, .2, 1), opacity .45s, filter .45s, box-shadow .45s; box-shadow: 0 0 0 1px rgba(255, 236, 190, .14); }
+.bf-plate.is-on { --lift: 46px; box-shadow: 0 0 0 1px var(--gilt-hi), 0 0 50px rgba(236, 210, 142, .35); }
+.bf-plate.is-dim { opacity: .3; filter: saturate(.5); }
+.bf-plate img { display: block; width: 100%; height: 100%; }
+.bf-plate-varnish { background: linear-gradient(118deg, rgba(255, 244, 214, .04) 0%, rgba(255, 238, 196, .32) 34%, rgba(255, 255, 255, .06) 50%, rgba(214, 170, 90, .2) 100%); }
+.bf-plate-ground { background: #e8dfcb repeating-radial-gradient(circle at 30% 40%, rgba(90, 70, 40, .06) 0 1px, transparent 1px 3px); }
+.bf-plate-size { background: linear-gradient(135deg, rgba(196, 136, 52, .7), rgba(126, 82, 26, .62)); }
+.bf-plate-canvas { background-color: #b49c74; background-image: linear-gradient(90deg, transparent 32.8%, rgba(60, 40, 18, .55) 33%, transparent 33.3%, transparent 66.4%, rgba(60, 40, 18, .55) 66.6%, transparent 66.9%), repeating-linear-gradient(0deg, rgba(80, 58, 28, .38) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(255, 240, 210, .22) 0 1px, transparent 1px 4px); }
+.bf-plate-stretcher { box-sizing: border-box; border: clamp(9px, 1.4vw, 18px) solid #7a5430; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35), 0 0 0 1px rgba(255, 236, 190, .14); background: linear-gradient(90deg, transparent calc(50% - .6vw), #6d4a28 calc(50% - .6vw), #6d4a28 calc(50% + .6vw), transparent calc(50% + .6vw)); }
+.bf-plate-tag { position: absolute; left: 100%; top: 0; margin-left: 1.2rem; white-space: nowrap; font: 600 .95rem/1 'Cinzel', Georgia, serif; letter-spacing: .06em; color: var(--gilt-hi); opacity: calc((var(--e) - .6) * 2.5); }
+.bf-plate-tag::before { content: ''; display: inline-block; width: 1.6rem; height: 1px; margin-right: .5rem; vertical-align: middle; background: var(--gilt); }
+@media (max-width: 760px) {
+  .bf-layers-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; padding-top: 4rem; gap: .4rem; }
+  .bf-layers-copy { display: contents; }
+  .bf-layers-copy .bf-h2 { grid-row: 1; }
+  .bf-layers-copy .bf-lede { display: none; }
+  .bf-stack-wrap { grid-row: 2; height: 34svh; }
+  .bf-stack { width: 58vw; --spread: 26px; }
+  .bf-plate-tag { display: none; }
+  .bf-layer-list, .bf-layers-end { grid-row: 3; }
+  .bf-layers-end { display: none; }
+  .bf-layer-list button { padding: .35rem 0; font-size: .95rem; min-height: 32px; }
+  .bf-layer-list li.is-on p { font-size: 1rem; margin-bottom: .5rem; }
+  .bf-layers-stage { grid-template-rows: auto 34svh auto; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .bf-layers-stage { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); padding-top: 3.4rem; }
+  .bf-layers-copy .bf-lede, .bf-layers-end { display: none; }
+  .bf-layers-copy .bf-h2 { font-size: 1.4rem; margin-bottom: .4rem; }
+  .bf-layer-list button { padding: .2rem 0; font-size: .85rem; }
+  .bf-layer-list li.is-on p { font-size: .92rem; line-height: 1.3; margin-bottom: .3rem; }
+  .bf-stack { width: 30vw; --spread: 22px; }
+  .bf-plate-tag { display: none; }
+}
+
+/* ── Five centuries: a ring of dated cards turned by scroll ── */
+.bf-time-stage { position: sticky; }
+.bf-time-count { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; pointer-events: none; z-index: 0; }
+.bf-time-count b { font: 700 clamp(6rem, 19vw, 18rem)/1 'Cinzel', Georgia, serif; color: rgba(201, 162, 74, .06); white-space: nowrap; }
+.bf-time-count span { position: absolute; right: clamp(1.2rem, 5vw, 4.5rem); top: 4.6rem; font: italic 500 1.1rem/1 'Cormorant Garamond', Georgia, serif; color: var(--gilt); }
+.bf-time .bf-h2 { position: relative; z-index: 1; }
+.bf-ring-view { position: relative; z-index: 1; perspective: 1500px; height: min(64vh, 34rem); height: min(64svh, 34rem); display: grid; place-items: center; }
+.bf-ring { list-style: none; margin: 0; padding: 0; position: relative; width: clamp(14rem, 21vw, 18.5rem); height: 100%; transform-style: preserve-3d; }
+.bf-ring li { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; box-sizing: border-box; padding: 1.1rem 1.15rem 1.2rem; background: linear-gradient(180deg, rgba(27, 42, 71, .96), rgba(9, 16, 31, .97)); border: 1px solid rgba(201, 162, 74, .32); backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: border-color .4s, box-shadow .4s; }
+.bf-ring li.is-front { border-color: var(--gilt); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 60px rgba(201, 162, 74, .16); }
+.bf-ring li:focus-within { outline: 2px solid var(--gilt-hi); outline-offset: 3px; }
+.bf-ring img { display: block; height: 6.5rem; width: auto; max-width: 100%; margin-bottom: .9rem; box-shadow: 0 0 0 3px #8a6a2a; }
+.bf-ring time { display: block; font: 700 clamp(1.6rem, 2.6vw, 2.3rem)/1 'Cinzel', Georgia, serif; color: var(--gilt-hi); }
+.bf-ring p { margin: .55rem 0 .7rem; font: 500 1.12rem/1.42 'Cormorant Garamond', Georgia, serif; }
+.bf-ring a { font-size: .95rem; color: rgba(236, 210, 142, .85); }
+.bf-ring-bar { position: relative; z-index: 1; height: 1px; margin: 1rem auto 0; width: min(28rem, 70vw); background: rgba(201, 162, 74, .22); }
+.bf-ring-bar i { position: absolute; inset: 0; background: var(--gilt-hi); transform-origin: 0 50%; }
+@media (max-width: 760px) {
+  .bf-ring { width: 15.5rem; }
+  .bf-ring img { height: 4.6rem; }
+  .bf-ring p { font-size: 1.02rem; }
+  .bf-time-count span { top: auto; bottom: 1.2rem; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .bf-ring-view { height: 72svh; }
+  .bf-ring img { display: none; }
+  .bf-ring li { padding: .7rem .9rem; }
+  .bf-ring p { font-size: .95rem; margin: .3rem 0; }
+}
+
+/* Story intro: the painting slides together from horizontal bands. */
+.bf-bands { position: absolute; inset: 0; pointer-events: none; }
+.bf-bands span { position: absolute; inset: 0; background-size: cover; background-position: center; will-change: transform; }
+
+/* Become the Guardian: a torch in the dark gallery. */
+.bf-invite { --tx: 62%; --ty: 45%; touch-action: pan-y; }
+.bf-torch { position: absolute; inset: 0; pointer-events: none; background: rgba(3, 6, 14, .86); -webkit-mask-image: radial-gradient(circle clamp(9rem, 22vw, 19rem) at var(--tx) var(--ty), transparent 0, transparent 35%, rgba(0, 0, 0, .55) 62%, #000 100%); mask-image: radial-gradient(circle clamp(9rem, 22vw, 19rem) at var(--tx) var(--ty), transparent 0, transparent 35%, rgba(0, 0, 0, .55) 62%, #000 100%); }
+.bf-torch::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle clamp(7rem, 16vw, 14rem) at var(--tx) var(--ty), rgba(255, 214, 150, .16), transparent 70%); mix-blend-mode: screen; }
+.bf-torch-hint { position: absolute; right: clamp(1.2rem, 5vw, 4.5rem); bottom: 1.6rem; margin: 0; font: italic 500 1.05rem/1.3 'Cormorant Garamond', Georgia, serif; color: rgba(236, 210, 142, .75); }
+.bf-invite-body { z-index: 1; }
+@media (max-width: 760px) { .bf-torch-hint { left: 1.25rem; right: auto; bottom: 1rem; font-size: .95rem; } }

@@ -132,6 +132,8 @@ export function Film() {
       <div ref={stageRef} className="bf-stage">
         <div className="bf-layers" aria-hidden="true">
           <div className="bf-shot bf-shot-photo" />
+          {/* The giant word sits behind the palace: with "lighten", the lit façades and the pyramid are brighter than the letters and show in front of them, while the dark sky lets the letters through. */}
+          <div className="bf-giant"><span>Louvre</span></div>
           <div className="bf-shot bf-shot-approach" />
           <div className="bf-shot bf-shot-hall" />
           <div className="bf-shot bf-shot-corridor" />
