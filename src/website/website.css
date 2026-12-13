@@ -437,3 +437,19 @@ a { color: var(--gilt-hi); }
 .bf-torch-hint { position: absolute; right: clamp(1.2rem, 5vw, 4.5rem); bottom: 1.6rem; margin: 0; font: italic 500 1.05rem/1.3 'Cormorant Garamond', Georgia, serif; color: rgba(236, 210, 142, .75); }
 .bf-invite-body { z-index: 1; }
 @media (max-width: 760px) { .bf-torch-hint { left: 1.25rem; right: auto; bottom: 1rem; font-size: .95rem; } }
+
+/* Is she watching you? The Mona Lisa's eyes follow the pointer. */
+.bf-gaze { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(1.5rem, 5vw, 5rem); align-items: center; min-height: 100vh; min-height: 100svh; box-sizing: border-box; padding: clamp(5rem, 10vh, 7rem) clamp(1.2rem, 5vw, 4.5rem); background: radial-gradient(ellipse 60% 70% at 72% 50%, #2c2a1a, var(--night) 72%); }
+.bf-gaze-copy { max-width: 36rem; }
+.bf-gaze-p { font: 500 1.18rem/1.5 'Cormorant Garamond', Georgia, serif; color: var(--ivory); }
+.bf-gaze-try { margin: 1.4rem 0 1rem; font: italic 600 1.3rem/1.4 'Cormorant Garamond', Georgia, serif; color: var(--gilt-hi); }
+.bf-gaze-toggle[aria-pressed='true'] { background: transparent; color: var(--gilt-hi); box-shadow: inset 0 0 0 1px var(--gilt); }
+.bf-gaze-art { margin: 0; justify-self: center; width: min(100%, 36rem); }
+.bf-gaze-art canvas { display: block; width: 100%; height: auto; aspect-ratio: 340 / 300; box-shadow: 0 0 0 2px #c9a24a66, 0 0 0 9px #302619, 0 40px 110px rgba(0, 0, 0, .7); cursor: crosshair; touch-action: pan-y; }
+.bf-gaze-art canvas:focus-visible { outline: 2px solid var(--gilt-hi); outline-offset: 12px; }
+.bf-gaze-art figcaption { margin-top: 1.3rem; font: italic 500 1rem/1.3 'Cormorant Garamond', Georgia, serif; color: var(--stone); text-align: center; }
+@media (max-width: 760px) {
+  .bf-gaze { grid-template-columns: minmax(0, 1fr); padding-top: 4.5rem; gap: 1.2rem; }
+  .bf-gaze-art { order: -1; width: min(100%, 24rem); }
+  .bf-gaze-p { font-size: 1.04rem; }
+}
