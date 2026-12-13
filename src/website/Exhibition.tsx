@@ -21,7 +21,8 @@ function useSectionProgress<T extends HTMLElement>() {
     let raf = 0; let cur = 0; let last = performance.now();
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      // A rAF timestamp can be a little earlier than performance.now() on the first frame: never step backwards.
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
       const el = ref.current;
       if (el) {
         const r = el.getBoundingClientRect();
