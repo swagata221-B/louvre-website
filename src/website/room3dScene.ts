@@ -112,6 +112,11 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
     g.rotation.y = left ? Math.PI / 2 : -Math.PI / 2;
   });
 
+  // The visitor's route, drawn on the floor a few steps ahead of you: corner, Mona Lisa, then across to the Cana.
+  const curve = new THREE.CatmullRomCurve3([[11.5, 15], [7, 10], [5.1, 6.2], [3.2, 3.4], [0.9, 2.1], [-0.6, -2], [0, -9.5], [0.4, -16.4]].map(([x, z]) => new THREE.Vector3(x, 0.03, z)));
+  const route = new THREE.Mesh(new THREE.TubeGeometry(curve, 240, 0.07, 6, false), new THREE.MeshBasicMaterial({ color: '#f3d27a', transparent: true, opacity: 0.85 }));
+  route.geometry.setDrawRange(0, 0); scene.add(route); scene.userData.route = route;
+
   // Light: a cool skylight wash, warm picture lights on the two masterpieces.
   scene.add(new THREE.HemisphereLight('#9fb2dc', '#3a2616', 1.5));
   scene.add(new THREE.AmbientLight('#2a3a5c', 0.6));
@@ -157,6 +162,8 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, o
     camera.position.set(c.pos[0], c.pos[1], c.pos[2]);
     camera.lookAt(c.pos[0] + Math.sin(yaw) * Math.cos(pitch), c.pos[1] + Math.sin(pitch), c.pos[2] + Math.cos(yaw) * Math.cos(pitch));
     if (Math.abs(camera.fov - c.fov) > 0.01) { camera.fov = c.fov; camera.updateProjectionMatrix(); }
+    const route = scene.userData.route as THREE.Mesh | undefined;
+    if (route) { const n = route.geometry.index?.count ?? 0; const want = Math.floor(n * Math.min(1, 0.32 + p) / 6) * 6; if (route.geometry.drawRange.count !== want) { route.geometry.setDrawRange(0, want); dirty = true; } }
     if (dirty || before !== p || L.dragging || Math.abs(L.yaw) > 1e-4 || Math.abs(L.pitch) > 1e-4) { renderer.render(scene, camera); dirty = false; }
     const q = Math.round(p * 400) / 400; if (q !== shown) { shown = q; onProgress(q); }
     if (on) raf = requestAnimationFrame(tick);

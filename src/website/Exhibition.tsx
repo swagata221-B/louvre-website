@@ -40,10 +40,44 @@ function useSectionProgress<T extends HTMLElement>() {
   return [ref, p] as const;
 }
 
+
+/** Leonardo's construction of the Mona Lisa, as lines in percent of the painting. */
+const ML_RATIO = 1435 / 960; // height / width of the reproduction, so the sketch is drawn without stretching
+const SKETCH = [
+  { id: 'pyramid', text: 'Head and folded hands make a pyramid, which gives the figure its calm.', d: 'M50 9 L22 89 L80 89 Z', dots: [[50, 9], [22, 89], [80, 89]], label: [50, 6, 'A pyramid'] },
+  { id: 'horizon', text: 'The horizon runs level with her gaze, carried from the lake on the right to the one on the left.', d: 'M2 25 L98 25', dots: [[2, 25], [98, 25]], label: [86, 22.5, 'The horizon'] },
+  { id: 'bridge', text: 'On the right, a bridge continues the line of her shoulder.', d: 'M66 49 L93 44.5', dots: [[66, 49], [93, 44.5]], label: [84, 41.5, 'The bridge'] },
+] as const;
+
+function Sketch({ on, t }: { on: boolean; t: number }) {
+  return (
+    <div className={`bf-sketch ${on ? 'on' : ''}`} aria-hidden="true">
+      <svg viewBox={`0 0 100 ${100 * ML_RATIO}`} preserveAspectRatio="none">
+        {SKETCH.map((l, i) => {
+          const k = Math.max(0, Math.min(1, (t - 0.08 - i * 0.24) / 0.3));
+          return <path key={l.id} d={l.d.replace(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g, (_, x, y) => `${x} ${(Number(y) * ML_RATIO).toFixed(2)}`)} pathLength={1} style={{ strokeDashoffset: 1 - k }} />;
+        })}
+      </svg>
+      {SKETCH.map((l, i) => {
+        const k = Math.max(0, Math.min(1, (t - 0.08 - i * 0.24) / 0.3));
+        return (
+          <span key={l.id} style={{ opacity: k }}>
+            {l.dots.map(([x, y]) => <i key={`${x}-${y}`} className="bf-sketch-dot" style={{ left: `${x}%`, top: `${y}%` }} />)}
+            <b className="bf-sketch-label" style={{ left: `${l.label[0]}%`, top: `${l.label[1]}%` }}>{l.label[2]}</b>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspect: (id: ArtworkId) => void; intro: string }) {
   const art = MASTERPIECES[id];
   const artist = ARTISTS[id === 'mona-lisa' ? 0 : 1];
-  const steps = art.hotspots.length + 2;
+  // The Mona Lisa gets one more step: Leonardo's composition, drawn over the painting like a sketch.
+  const hasSketch = id === 'mona-lisa';
+  const steps = art.hotspots.length + 2 + (hasSketch ? 1 : 0);
+  const sketchStep = hasSketch ? art.hotspots.length + 1 : -1;
   const [ref, p] = useSectionProgress<HTMLElement>();
   const step = Math.min(steps - 1, Math.floor(p * steps * 0.999));
   const hotspot = step >= 1 && step <= art.hotspots.length ? art.hotspots[step - 1] : null;
@@ -82,6 +116,7 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
                 })}
               </div>
             )}
+            {hasSketch && <Sketch on={step === sketchStep} t={Math.max(0, Math.min(1, p * steps - sketchStep))} />}
             {art.hotspots.map((h, i) => (
               <span key={h.id} className={`bf-mark ${hotspot?.id === h.id ? 'on' : ''} ${knowledge.includes(h.id) ? 'seen' : ''}`} style={{ left: `${h.x}%`, top: `${h.y}%`, transform: `translate(-50%, -50%) scale(${1 / zoom})` }} aria-hidden="true">{i + 1}</span>
             ))}
@@ -102,6 +137,14 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
             <p>{h.text}</p>
           </div>
         ))}
+        {hasSketch && (
+          <div className={`bf-detail ${step === sketchStep ? 'show' : ''} kind-composition`} aria-hidden={step !== sketchStep}>
+            <p className="bf-detail-n">{String(art.hotspots.length + 1).padStart(2, '0')} <span>{KIND.composition}</span></p>
+            <h3>How Leonardo built her</h3>
+            <ul className="bf-sketch-list">{SKETCH.map(l => <li key={l.id}>{l.text}</li>)}</ul>
+            <p className="bf-sketch-src">After the Louvre’s own close reading (focus.louvre.fr).</p>
+          </div>
+        )}
         <div className={`bf-story-end ${step === steps - 1 ? 'show' : ''}`} aria-hidden={step !== steps - 1}>
           <h3>How it is protected</h3>
           <ul>{art.protection.map(t => <li key={t}>{t}</li>)}</ul>

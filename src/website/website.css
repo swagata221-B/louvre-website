@@ -672,3 +672,23 @@ html.bf-locked .bf-cursor { opacity: 0; }
   .bf-ex-cta { gap: .6rem; }
   .bf-ex-cta .bf-btn { padding: .7rem 1rem; font-size: .85rem; }
 }
+
+/* ── Mona Lisa: Leonardo's construction drawn over the painting ── */
+.bf-sketch { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s; }
+.bf-sketch.on { opacity: 1; }
+.bf-sketch svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bf-sketch path { fill: none; stroke: #f3dc95; stroke-width: .42; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; filter: drop-shadow(0 0 3px rgba(0, 0, 0, .8)); }
+.bf-sketch-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #f3dc95; box-shadow: 0 0 0 3px rgba(243, 220, 149, .25), 0 0 10px rgba(0, 0, 0, .7); }
+.bf-sketch-label { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; padding: .15rem .5rem; border-radius: 999px; background: rgba(8, 13, 24, .72); color: #f3dc95; font: italic 600 .85rem/1.2 'Cormorant Garamond', Georgia, serif; }
+.bf-sketch-list { margin: .4rem 0 .5rem; padding-left: 1.1rem; display: grid; gap: .35rem; }
+.bf-sketch-src { margin: 0; font: italic 500 .85rem/1.3 'Cormorant Garamond', Georgia, serif; opacity: .75; }
+/* A slowly turning ring of words around the Mona Lisa close-up. */
+.bf-gaze-art { position: relative; isolation: isolate; }
+.bf-gaze-art canvas { position: relative; z-index: 1; }
+.bf-gaze-ring { position: absolute; left: 50%; top: 0; width: 134%; height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); margin-top: calc(50% * 300 / 340); z-index: 0; pointer-events: none; animation: bfSpin 60s linear infinite; }
+.bf-gaze-ring text { font: 600 7.4px 'Cinzel', Georgia, serif; fill: rgba(236, 210, 142, .62); text-transform: uppercase; }
+@keyframes bfSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bf-gaze-ring { animation: none; } }
+.bf-gaze-art figcaption { position: relative; z-index: 1; margin-top: calc(17% + 1rem); }
+.bf-gaze { overflow-x: clip; }
+@media (max-width: 760px) { .bf-gaze-ring { display: none; } .bf-gaze-art figcaption { margin-top: 1.3rem; } }

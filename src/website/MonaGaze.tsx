@@ -141,6 +141,10 @@ export function MonaGaze() {
         <p className="bf-note">A digital effect drawn on a photograph of the painting. Only this close-up moves; the painting does not.</p>
       </div>
       <figure className="bf-gaze-art">
+        <svg className="bf-gaze-ring" viewBox="0 0 200 200" aria-hidden="true">
+          <defs><path id="bf-ring-path" d="M100 100 m-88 0 a88 88 0 1 1 176 0 a88 88 0 1 1 -176 0" /></defs>
+          <text><textPath href="#bf-ring-path" textLength="550" lengthAdjust="spacing">Is she watching you · the Mona Lisa effect · Room 711 ·</textPath></text>
+        </svg>
         <canvas ref={canvasRef} width={CROP.w} height={CROP.h} tabIndex={0} role="img" onKeyDown={onKey}
           aria-label="Close-up of the Mona Lisa's face. Her eyes follow your pointer; arrow keys move them too." />
         <figcaption>Leonardo da Vinci, Mona Lisa (detail)</figcaption>
