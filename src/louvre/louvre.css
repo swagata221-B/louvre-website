@@ -659,3 +659,21 @@ html, body, #root { height: 100dvh; overscroll-behavior: none; -webkit-tap-highl
 .lv-shell.touch .lv-decide-opts{grid-template-columns:repeat(4,minmax(0,1fr))}
 .lv-shell.touch .lv-decide-opts button:not(#x){min-height:40px;font-size:.74rem;padding:.35rem .45rem;gap:.3rem}
 }
+
+/* ── Quiet top bar: one compact chip, the room name only when you walk in ── */
+.lv-shell .lv-brand:not(#x) { display: none; }
+.lv-shell .lv-where:not(#x) { opacity: 0; transform: translateY(-6px); transition: opacity .6s, transform .6s; pointer-events: none; }
+.lv-shell .lv-where.show:not(#x) { opacity: 1; transform: none; }
+.lv-shell .lv-stats:not(#x) { gap: .3rem; }
+.lv-shell .lv-stat:not(#x) { display: inline-flex; align-items: center; gap: .3rem; min-width: 0; padding: .3rem .65rem; border-radius: 999px; background: rgba(8, 12, 18, .58); border: 1px solid rgba(255, 255, 255, .1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.lv-shell .lv-stat:not(#x) > span:not(.lv-sr) { display: none; }
+.lv-shell .lv-stat:not(#x) i { font-style: normal; font-size: .85rem; opacity: .85; }
+.lv-shell .lv-stat:not(#x) strong { font-size: .95rem; font-variant-numeric: tabular-nums; }
+.lv-shell .lv-case-toggle:not(#x) { width: auto; padding: .3rem .7rem; border-radius: 999px; font-size: .9rem; position: relative; }
+.lv-dot { display: inline-block; width: 7px; height: 7px; margin-left: .35rem; border-radius: 50%; background: #ff7b6b; vertical-align: middle; }
+.lv-quick { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 .8rem; }
+.lv-quick button { padding: .45rem .8rem; border-radius: 999px; }
+.lv-shell .lv-heist.case-closed:not(#x) { width: auto; padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+.lv-shell .lv-tip { transition: opacity .8s; }
+.lv-shell.quiet .lv-tip:not(.locked) { opacity: 0; pointer-events: none; }
+.lv-shell.quiet .lv-gait:not(#x) { padding-bottom: 0; }

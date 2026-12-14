@@ -107,10 +107,14 @@ export function LouvreScreen() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // Control tips show for the first moments of a mode, then fade; they stay in the pause menu (Controls).
+  const [quiet, setQuiet] = useState(false);
+  useEffect(() => { setQuiet(false); const t = setTimeout(() => setQuiet(true), 15000); return () => clearTimeout(t); }, [mode]);
+
   if (failed) return <main className="lv-fail"><h1>WebGL 2 is unavailable</h1><p>Enable hardware acceleration in your browser to enter the museum.</p><button className="primary-button" onClick={exit}>Back to menu</button></main>;
 
   return (
-    <main aria-label="Louvre Guardian game" className={`lv-shell mode-${mode} ${feedRoom ? 'is-feed' : ''} ${touch ? 'touch' : 'desktop'}`}>
+    <main aria-label="Louvre Guardian game" className={`lv-shell mode-${mode} ${feedRoom ? 'is-feed' : ''} ${touch ? 'touch' : 'desktop'} ${quiet ? 'quiet' : ''}`}>
       <h1 className="lv-sr">Louvre Guardian</h1>
       <div className="lv-canvas" ref={mountRef} />
       {!loading && touch && !feedRoom && !panel && <TouchControls />}
@@ -221,25 +225,23 @@ function TopBar() {
   const stamps = useLouvre(s => s.stamps.length);
   const visited = useLouvre(s => s.visited.length);
   const story = useLouvre(s => s.story);
-  const [muted, setMutedState] = useState(isMuted());
-  const [music, setMusic] = useState(musicScore.on);
   const room = player ? ROOM_BY_ID[player.room] : undefined;
   const info = room ? describeRoom(room) : null;
+  // Like an open-world game: the room's name appears when you walk in, then gets out of the way.
+  const [whereShown, setWhereShown] = useState(true);
+  useEffect(() => { setWhereShown(true); const t = setTimeout(() => setWhereShown(false), 4500); return () => clearTimeout(t); }, [room?.id]);
   return (
     <header className="lv-top">
       <div className="lv-brand"><span className="lv-mark">◆</span><div><strong>LOUVRE GUARDIAN</strong><small>{mode === 'tour' ? 'VIRTUAL TOUR' : mode === 'security' ? 'DAY SHIFT · OPERATION CHAMELEON' : mode === 'daily' ? 'DAILY FORGERY HUNT' : 'NIGHT SHIFT · THE SEVEN SEALS'}</small></div></div>
-      <div className="lv-where">
+      <div className={`lv-where ${whereShown ? 'show' : ''}`} aria-live="polite">
         {room && <><span style={{ color: WING_COLORS[room.wing] }}>{info!.wingLine.toUpperCase()}</span><strong>{info!.title}</strong><em>{info!.collection.label} · {info!.collection.period}</em></>}
       </div>
       <div className="lv-stats">
-        {mode === 'tour' && <><Stat label="Stamps" value={`${stamps}/${HIGHLIGHTS.length}`} /><Stat label="Rooms explored" value={`${visited}/${ROOMS.length}`} /></>}
-        {mode === 'security' && <><Stat label="Shift" value={fmt(SHIFT_SECONDS - time)} warn={SHIFT_SECONDS - time < 60} /><Stat label="Score" value={score.toLocaleString()} /><Stat label="Streak" value={streak >= 3 ? `×${multiplier(streak)}` : String(streak)} hot={streak >= 3} /></>}
+        {mode === 'tour' && <><Stat label="Stamps" icon="🏅" value={`${stamps}/${HIGHLIGHTS.length}`} /><Stat label="Rooms explored" icon="🚪" value={`${visited}/${ROOMS.length}`} /></>}
+        {mode === 'security' && <><Stat label="Shift" icon="⏱" value={fmt(SHIFT_SECONDS - time)} warn={SHIFT_SECONDS - time < 60} /><Stat label="Score" icon="★" value={score.toLocaleString()} />{streak >= 2 && <Stat label="Streak" icon="🔥" value={streak >= 3 ? `×${multiplier(streak)}` : String(streak)} hot={streak >= 3} />}</>}
         {mode === 'daily' && <DailyStat />}
-        {mode === 'story' && story && <><Stat label="Night" value={clockLabel(story.minutes)} warn={NIGHT_END_MIN - story.minutes < 60} /><Stat label="Seals" value={`${Math.min(story.step, 7)}/7`} hot={story.step >= 6} /></>}
-        <button className={`lv-icon ${music ? '' : 'off'}`} aria-label={music ? 'Music off' : 'Music on'} title="Music" onClick={() => { musicScore.setEnabled(!music); setMusic(!music); }}>{music ? '🎵' : '🎵̸'}</button>
-        <button className="lv-icon" aria-label={muted ? 'Unmute' : 'Mute'} onClick={() => { setMuted(!muted); setMutedState(!muted); }}>{muted ? '🔇' : '🔊'}</button>
-        {typeof document !== 'undefined' && document.documentElement.requestFullscreen && <button className="lv-icon" aria-label="Full screen" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape').catch(() => {})).catch(() => {}); }}>⛶</button>}
-        <button className="lv-icon" aria-label="Pause" onClick={() => useLouvre.getState().setPanel('pause')}>❚❚</button>
+        {mode === 'story' && story && <><Stat label="Night" icon="🌙" value={clockLabel(story.minutes)} warn={NIGHT_END_MIN - story.minutes < 60} /><Stat label="Seals" icon="◆" value={`${Math.min(story.step, 7)}/7`} hot={story.step >= 6} /></>}
+        <button className="lv-icon" aria-label="Pause" title="Pause, settings and sound" onClick={() => useLouvre.getState().setPanel('pause')}>❚❚</button>
       </div>
     </header>
   );
@@ -248,11 +250,11 @@ function TopBar() {
 function DailyStat() {
   const history = useDaily(s => s.history);
   const verdicts = useDaily(s => s.verdicts);
-  return <><Stat label="Checked" value={`${verdicts.filter(Boolean).length}/3`} /><Stat label="Streak" value={`🔥 ${history.streak}`} hot={history.streak >= 3} /></>;
+  return <><Stat label="Checked" icon="✓" value={`${verdicts.filter(Boolean).length}/3`} />{history.streak >= 2 && <Stat label="Streak" icon="🔥" value={String(history.streak)} hot={history.streak >= 3} />}</>;
 }
 
-function Stat({ label, value, warn, hot }: { label: string; value: string; warn?: boolean; hot?: boolean }) {
-  return <div className={`lv-stat ${warn ? 'warn' : ''} ${hot ? 'hot' : ''}`}><span>{label}</span><strong>{value}</strong></div>;
+function Stat({ label, value, warn, hot, icon }: { label: string; value: string; warn?: boolean; hot?: boolean; icon?: string }) {
+  return <div className={`lv-stat ${warn ? 'warn' : ''} ${hot ? 'hot' : ''}`} title={label}><span className="lv-sr">{label} </span>{icon && <i aria-hidden="true">{icon}</i>}<strong>{value}</strong></div>;
 }
 
 function GpsBanner() {
@@ -277,7 +279,7 @@ function GaitChip() {
   const panel = useLouvre(s => s.panel);
   if (panel) return null;
   const icon = gait === 'Sprint' ? '🏃‍♂️💨' : gait === 'Walk' ? '🚶' : '🏃';
-  return <div className={`lv-gait gait-${gait.toLowerCase()}`}><b>{icon} {gait}</b><span>Shift sprint · C walk · Space jump</span></div>;
+  return <div className={`lv-gait gait-${gait.toLowerCase()}`}><b>{icon} {gait}</b><span className="lv-tip">Shift sprint · C walk · Space jump</span></div>;
 }
 
 function LookHint() {
@@ -289,7 +291,7 @@ function LookHint() {
     return () => document.removeEventListener('pointerlockchange', on);
   }, []);
   if (panel) return null;
-  return <div className={`lv-look ${locked ? 'locked' : ''}`}>{locked ? 'Mouse: look around · Esc: free the cursor' : '🖱 Click the view to look around with the mouse'}</div>;
+  return <div className={`lv-look lv-tip ${locked ? 'locked' : ''}`}>{locked ? 'Mouse: look around · Esc: free the cursor' : '🖱 Click the view to look around with the mouse'}</div>;
 }
 
 function Prompt() {
@@ -400,7 +402,7 @@ function TourHud() {
         <label><input type="checkbox" checked={voice} onChange={e => store.setTourOption({ tourVoice: e.target.checked })} /> 🎧 Audio guide</label>
       </div>
       <div className="lv-stamps">{list.map(id => <i key={id} title={HIGHLIGHT_BY_ID[id].title} className={`${stamps.includes(id) ? 'got' : ''} ${id === item.id ? 'now' : ''}`} />)}</div>
-      <p className="lv-hint">Purple arrows lead the way · N next stop · M map · E inspect any painting · V first person</p>
+      <p className="lv-hint lv-tip">Purple arrows lead the way · N next stop · M map · E inspect any painting · V first person</p>
     </aside>
   );
 }
@@ -432,7 +434,7 @@ function SecurityHud() {
   return (
     <>
       <aside className={`lv-side lv-heist ${caseOpen ? 'case-open' : 'case-closed'}`}>
-        <button className="lv-case-toggle" aria-expanded={caseOpen} onClick={() => setCaseOpen(v => !v)}>Case file · {heist?.caught ?? 0}/3 {recovery==='investigating'?' · Recovery lead':recovery==='recovered'?' · Recovered':heist?.suspects.length ? ' · New sighting' : ''} {caseOpen ? '−' : '+'}</button>
+        <button className="lv-case-toggle" aria-expanded={caseOpen} aria-label={`Case file: ${heist?.caught ?? 0} of 3 accomplices caught${recovery==='investigating'?', recovery lead':recovery==='recovered'?', recovered':heist?.suspects.length ? ', new sighting' : ''}`} onClick={() => setCaseOpen(v => !v)}><span aria-hidden="true">🗂 {heist?.caught ?? 0}/3{(recovery==='investigating' || (!recovery && heist?.suspects.length)) ? <b className="lv-dot" /> : null}</span></button>
         {caseOpen && <div className="lv-case-body">
         <p className="lv-kicker">Le Caméléon</p>
         <div className="lv-heist-grid">
@@ -456,7 +458,7 @@ function SecurityHud() {
         {heist && recovery==='investigating' && <div className="lv-recovery"><strong>Missing masterpiece</strong><p>Visit {roomTitle(heist.target)} and examine the recovery leads.</p>{playerRoom!==heist.target?<button onClick={()=>store.setWaypoint(heist.target)}>Guide me to the gallery</button>:<><button disabled={notes.some(n=>n.id==='recovery-label')} onClick={()=>store.collectRecoveryEvidence('label')}>Examine the display label</button><button disabled={notes.some(n=>n.id==='recovery-witness')} onClick={()=>store.collectRecoveryEvidence('witness')}>Question the attendant</button>{notes.filter(n=>n.kind==='recovery').map(n=><p key={n.id}>{n.text}</p>)}{notes.some(n=>n.id==='recovery-label')&&notes.some(n=>n.id==='recovery-witness')&&RECOVERY_OPTIONS.map(o=><button key={o.id} onClick={()=>store.chooseRecovery(o.id)}>{o.label}</button>)}</>}</div>}
         {recovery==='recovered'&&<p className="lv-good">Object recovered. Finish your shift.</p>}
         {!!notes.length&&<><button className="lv-case-notes-toggle" aria-expanded={notesOpen} onClick={()=>setNotesOpen(v=>!v)}>Evidence log · {notes.length} {notesOpen?'−':'+'}</button>{notesOpen&&<ol className="lv-case-notes">{notes.slice().reverse().map(n=><li key={n.id}>{n.text}</li>)}</ol>}</>}
-        <p className="lv-hint">Tab console · M map · walk into an alarm room to handle it yourself</p>
+        <p className="lv-hint lv-tip">Tab console · M map · walk into an alarm room to handle it yourself</p>
         </div>}
       </aside>
       <div ref={alertRef} className={`lv-incidents ${alarmsOpen ? 'alarms-open' : 'alarms-closed'} ${incidents.some(i => i.stage !== 'resolved') ? '' : 'quiet'} ${alarmsOpen && focused?.stage === 'verified' ? 'deciding' : ''}`}>
@@ -637,9 +639,9 @@ function StoryHud() {
         ? <><h2>Stop the Phantom</h2><p className="lv-riddle">Reach the Galerie d’Apollon — Room 705, Denon wing, Level 1.</p><p className="lv-countdown">{fmt(story.finaleDeadline - time)}</p></>
         : seal && <><p className="lv-riddle">“{seal.riddle}”</p>
           {story.hintShown ? <p className="lv-hint-on">🕯 {seal.hint}</p> : canHint ? <button className="lv-mini" onClick={() => useLouvre.getState().showHint()}>Reveal a hint (−100)</button> : story.step > 0 && <p className="lv-hint">A hint unlocks in {Math.ceil(60 - (time - story.stepStartedAt))}s · search the map (M)</p>}</>}
-      <div className="lv-seals">{SEALS.map((s, i) => <i key={s.id} className={i < story.step ? 'got' : i === story.step ? 'now' : ''}>{i < story.step ? story.letters[i] : '✦'}</i>)}</div>
-      <p className={`lv-uv ${story.uv ? 'on' : ''}`}>U · Ultraviolet lamp {story.uv ? 'ON — hidden marks revealed' : 'off'}</p>
-      <p className="lv-hint">F torch {torch ? 'on' : 'off'} · {story.watchers ? 'never look away from the marble' : 'E take seal · M map · V first person'}</p>
+      {story.step > 0 && <div className="lv-seals">{SEALS.map((s, i) => <i key={s.id} className={i < story.step ? 'got' : i === story.step ? 'now' : ''}>{i < story.step ? story.letters[i] : '✦'}</i>)}</div>}
+      {story.uv && <p className="lv-uv on">U · Ultraviolet lamp ON — hidden marks revealed</p>}
+      <p className="lv-hint lv-tip">F torch {torch ? 'on' : 'off'} · {story.watchers ? 'never look away from the marble' : 'E take seal · M map · V first person'}</p>
     </aside>
   );
 }
@@ -893,12 +895,28 @@ function CardPanel() {
   );
 }
 
+
+/** Music, sound and full screen live in the pause menu, not on the game screen. */
+function QuickToggles() {
+  const [music, setMusic] = useState(musicScore.on);
+  const [muted, setMutedState] = useState(isMuted());
+  const canFull = typeof document !== 'undefined' && !!document.documentElement.requestFullscreen;
+  return (
+    <div className="lv-quick" role="group" aria-label="Sound and screen">
+      <button type="button" aria-pressed={music} aria-label={music ? 'Music off' : 'Music on'} onClick={() => { musicScore.setEnabled(!music); setMusic(!music); }}>{music ? '🎵 Music on' : '🎵 Music off'}</button>
+      <button type="button" aria-pressed={!muted} aria-label={muted ? 'Unmute' : 'Mute'} onClick={() => { setMuted(!muted); setMutedState(!muted); }}>{muted ? '🔇 Sound off' : '🔊 Sound on'}</button>
+      {canFull && <button type="button" aria-label="Full screen" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape').catch(() => {})).catch(() => {}); }}>⛶ Full screen</button>}
+    </div>
+  );
+}
+
 function PausePanel() {
   const exit = useGameStore(s => s.exitLouvre);
   const store = useLouvre.getState();
   return (
     <section className="lv-panel lv-pause">
       <h2>Paused</h2>
+      <QuickToggles />
       <Controls />
       <LightingPicker />
       <AudioMixer />
