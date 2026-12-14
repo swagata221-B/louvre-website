@@ -35,7 +35,7 @@ export function Film() {
     const onPointer = (e: PointerEvent) => { if (e.pointerType === 'touch') return; st.tmx = (e.clientX / window.innerWidth - 0.5) * 2; st.tmy = (e.clientY / window.innerHeight - 0.5) * 2; };
     window.addEventListener('pointermove', onPointer);
     const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - st.last) / 1000); st.last = now;
+      const dt = Math.min(0.05, Math.max(0, (now - st.last) / 1000)); st.last = now;
       const el = sectionRef.current;
       if (el) {
         const rect = el.getBoundingClientRect();
@@ -115,10 +115,14 @@ export function Film() {
 
       const c = chapterAt(p);
       setChapter(prev => (prev === c ? prev : c));
-      raf = requestAnimationFrame(frame);
+      if (visible) raf = requestAnimationFrame(frame);
     };
+    // The film only animates while it is on screen.
+    let visible = true;
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; cancelAnimationFrame(raf); if (visible) { st.last = performance.now(); raf = requestAnimationFrame(frame); } });
+    if (sectionRef.current) io.observe(sectionRef.current);
     raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', onPointer); };
+    return () => { io.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('pointermove', onPointer); };
   }, []);
 
   const jumpTo = (at: number) => {

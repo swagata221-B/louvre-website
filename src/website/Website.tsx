@@ -1,5 +1,4 @@
 import { LearningStudy } from './LearningStudy';
-import { RoomView } from './RoomView';
 import { useEffect, useState } from 'react';
 import { ArtworkInspector } from '../heritage/HeritageUI';
 import type { ArtworkId } from '../heritage/heritageStore';
@@ -9,6 +8,7 @@ import { Film } from './Film';
 import { MonaGaze } from './MonaGaze';
 import { Catalogue } from './Catalogue';
 import { Loader } from './Loader';
+import { Room3D } from './Room3D';
 import { Cursor } from './Cursor';
 import { holdScroll, startSmoothScroll } from './smooth';
 import { startAmbience } from './ambience';
@@ -68,13 +68,13 @@ export function Website() {
         <Film />
         <div className="bf-study-entry"><a className="bf-link" href="more/#living-canvas">Living Canvas — check your painting after a shift</a> <a className="bf-link" href="#learning-study">Participating in the optional learning study? Start the pre-test before exploring.</a></div>
         <div id="exhibition" />
-        <section className="bf-collection" aria-labelledby="bf-collection-title"><RoomView />
-          <div className="bf-collection-heading"><p className="bf-room">The collection · Room 711</p><h2 id="bf-collection-title" className="bf-h2">Inside Room 711</h2><p className="bf-lede">Explore the two paintings before your first shift. What you learn here may help you on duty.</p><p className="bf-count" aria-live="polite">Your discoveries: {mona.found + cana.found} / {mona.total + cana.total}</p></div>
+        <Room3D>        
+          <div className="bf-collection-heading"><p className="bf-room">The collection · Room 711</p><h2 id="bf-collection-title" className="bf-h2">Inside Room 711</h2><p className="bf-lede">The Louvre’s largest room. Scroll to walk in, drag to look around. What you learn here may help you on duty.</p><p className="bf-count" aria-live="polite">Your discoveries: {mona.found + cana.found} / {mona.total + cana.total}</p></div>
           <div className="bf-collection-grid">
             <a className="bf-collection-card" href="#mona-story"><img src="/artwork/mona-lisa.jpg" alt="" loading="lazy" decoding="async" /><span>01 · Leonardo da Vinci</span><strong>Mona Lisa</strong><small>{mona.found} / {mona.total} discovered · Explore →</small></a>
             <a className="bf-collection-card" href="#cana"><img src="/artwork/wedding-at-cana.jpg" alt="" loading="lazy" decoding="async" /><span>02 · Paolo Veronese</span><strong>The Wedding Feast at Cana</strong><small>{cana.found} / {cana.total} discovered · Explore →</small></a>
           </div>
-        </section>
+        </Room3D>
         <div id="mona-story" />
         <Catalogue playHref={GAME_URL} />
         <ArtworkStory id="mona-lisa" onInspect={setInspect} intro="Lisa Gherardini, painted by Leonardo over many years. Behind glass in the middle of the room, she is the most visited painting in the world. Scroll to look closer." />

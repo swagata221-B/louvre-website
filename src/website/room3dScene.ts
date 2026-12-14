@@ -1,0 +1,172 @@
+import * as THREE from 'three';
+import { MASTERPIECES } from '../heritage/masterpieces';
+import { ROOM_711_WORKS } from './room711';
+
+// The three.js half of the 3D Room 711. It is loaded on demand by Room3D.tsx (dynamic import),
+// only when the visitor approaches the room, so the opening of the site never downloads three.js.
+
+const ROOM = { w: 30, d: 44, h: 13 };
+const CANA = { w: 9.94, h: 6.77, z: -ROOM.d / 2 + 0.06, bottom: 1.3 };
+const MONA = { w: 0.53, h: 0.77, z: 5.75, cy: 1.6 };
+
+/** Camera shots: position, heading (0 looks toward +z, π toward -z), pitch and field of view. */
+export interface Shot { id: string; label: string; s: number; pos: [number, number, number]; yaw: number; pitch: number; fov: number }
+export const SHOTS: Shot[] = [
+  { id: 'room', label: 'Whole room', s: 0, pos: [11.5, 5.4, 15], yaw: -2.55, pitch: -0.13, fov: 58 },
+  { id: 'mona', label: 'Mona Lisa', s: 0.3, pos: [0.35, 1.6, 2.2], yaw: -0.06, pitch: 0, fov: 46 },
+  { id: 'turn', label: 'Turn around', s: 0.56, pos: [0.35, 1.68, 2.0], yaw: Math.PI, pitch: 0.07, fov: 60 },
+  { id: 'cana', label: 'The Cana', s: 0.8, pos: [0, 2.1, -9.5], yaw: Math.PI, pitch: 0.13, fov: 56 },
+  { id: 'close', label: 'Up close', s: 1, pos: [0.9, 3.7, -16.6], yaw: Math.PI + 0.03, pitch: 0.04, fov: 46 },
+];
+
+export const smooth = (t: number) => t * t * (3 - 2 * t);
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const damp = (c: number, t: number, l: number, dt: number) => c + (t - c) * (1 - Math.exp(-l * dt));
+
+/** Camera at scroll progress s: holds at each shot, eases between them. */
+function shotAt(s: number) {
+  let i = 0; while (i < SHOTS.length - 2 && s > SHOTS[i + 1].s) i++;
+  const a = SHOTS[i], b = SHOTS[i + 1];
+  const span = b.s - a.s, hold = span * 0.16;
+  const t = smooth(clamp((s - a.s - hold) / Math.max(1e-4, span - hold * 2), 0, 1));
+  const lerp = (x: number, y: number) => x + (y - x) * t;
+  return { pos: [lerp(a.pos[0], b.pos[0]), lerp(a.pos[1], b.pos[1]), lerp(a.pos[2], b.pos[2])] as const, yaw: lerp(a.yaw, b.yaw), pitch: lerp(a.pitch, b.pitch), fov: lerp(a.fov, b.fov) };
+}
+/** 0..1: how close s is to a shot, for the captions. */
+const near = (s: number, at: number, w = 0.075) => clamp(1 - Math.abs(s - at) / w, 0, 1);
+
+function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  draw(cv.getContext('2d')!);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#05080f');
+  scene.fog = new THREE.Fog('#05080f', 34, 70);
+  const loader = new THREE.TextureLoader();
+  const aniso = renderer.capabilities.getMaxAnisotropy();
+  const tex = (url: string) => { const t = loader.load(url, onLoad); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, aniso); return t; };
+
+  // Walls in the room's midnight blue, a waxed parquet floor and a glass ceiling.
+  const wallMat = new THREE.MeshStandardMaterial({ color: '#203560', roughness: 0.88 });
+  const parquet = canvasTexture(512, 512, c => {
+    c.fillStyle = '#4a2f1b'; c.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 32) for (let x = -128; x < 512; x += 128) {
+      const off = (y / 32) % 2 ? 64 : 0; const g = 70 + (((x + 128) * 7 + y * 13) % 14);
+      c.fillStyle = `rgb(${g + 36},${g + 6},${g - 26})`; c.fillRect(x + off, y + 1, 126, 30);
+    }
+  });
+  parquet.wrapS = parquet.wrapT = THREE.RepeatWrapping; parquet.repeat.set(14, 20); parquet.anisotropy = Math.min(8, aniso);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), new THREE.MeshStandardMaterial({ map: parquet, roughness: 0.32, metalness: 0.05 }));
+  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  const wall = (w: number, h: number, x: number, z: number, ry: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat); m.position.set(x, h / 2, z); m.rotation.y = ry; scene.add(m); };
+  wall(ROOM.w, ROOM.h, 0, -ROOM.d / 2, 0); wall(ROOM.w, ROOM.h, 0, ROOM.d / 2, Math.PI);
+  wall(ROOM.d, ROOM.h, -ROOM.w / 2, 0, Math.PI / 2); wall(ROOM.d, ROOM.h, ROOM.w / 2, 0, -Math.PI / 2);
+  const sky = canvasTexture(256, 512, c => {
+    const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#26324a'); g.addColorStop(1, '#1b2438'); c.fillStyle = g; c.fillRect(0, 0, 256, 512);
+    c.strokeStyle = 'rgba(10,14,24,.9)'; c.lineWidth = 6; for (let x = 0; x <= 256; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 512); c.stroke(); } for (let y = 0; y <= 512; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y); c.stroke(); }
+  });
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w * 0.7, ROOM.d * 0.78), new THREE.MeshBasicMaterial({ map: sky }));
+  ceiling.rotation.x = Math.PI / 2; ceiling.position.y = ROOM.h; scene.add(ceiling);
+  const cove = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), new THREE.MeshStandardMaterial({ color: '#0d1424', roughness: 1 }));
+  cove.rotation.x = Math.PI / 2; cove.position.y = ROOM.h - 0.02; scene.add(cove);
+  // Gilded cornice along the top of the walls.
+  const gilt = new THREE.MeshStandardMaterial({ color: '#b48c3c', metalness: 0.7, roughness: 0.35 });
+  for (const [w, x, z, ry] of [[ROOM.w, 0, -ROOM.d / 2 + 0.2, 0], [ROOM.w, 0, ROOM.d / 2 - 0.2, 0], [ROOM.d, -ROOM.w / 2 + 0.2, 0, Math.PI / 2], [ROOM.d, ROOM.w / 2 - 0.2, 0, Math.PI / 2]] as const) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, 0.4), gilt); m.position.set(x, ROOM.h - 1.2, z); m.rotation.y = ry; scene.add(m);
+  }
+
+  // A painting at its real size, in a gilded frame, facing along +z before rotation.
+  const hang = (url: string, w: number, h: number, frame: number) => {
+    const g = new THREE.Group();
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex(url), roughness: 0.75 }));
+    pic.position.z = 0.02; g.add(pic);
+    const bar = (bw: number, bh: number, x: number, y: number) => { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, frame * 0.6), gilt); b.position.set(x, y, 0.02); g.add(b); };
+    bar(w + frame * 2, frame, 0, h / 2 + frame / 2); bar(w + frame * 2, frame, 0, -h / 2 - frame / 2);
+    bar(frame, h, -w / 2 - frame / 2, 0); bar(frame, h, w / 2 + frame / 2, 0);
+    scene.add(g); return g;
+  };
+  const cana = hang(MASTERPIECES.cana.image, CANA.w, CANA.h, 0.42);
+  cana.position.set(0, CANA.bottom + CANA.h / 2, CANA.z);
+
+  // The Mona Lisa: on a free-standing wall in the middle of the room, behind glass, facing the Cana.
+  const partition = new THREE.Mesh(new THREE.BoxGeometry(7.5, 4.4, 0.5), new THREE.MeshStandardMaterial({ color: '#1a2948', roughness: 0.9 }));
+  partition.position.set(0, 2.2, MONA.z + 0.27); scene.add(partition);
+  const mona = hang(MASTERPIECES['mona-lisa'].image, MONA.w, MONA.h, 0.07);
+  mona.position.set(0, MONA.cy, MONA.z); mona.rotation.y = Math.PI;
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.45, 0.42), new THREE.MeshPhysicalMaterial({ color: '#cfe3ff', transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0, depthWrite: false }));
+  glass.position.set(0, MONA.cy, MONA.z - 0.22); scene.add(glass);
+  // A curved rail keeps visitors at a distance.
+  const brass = new THREE.MeshStandardMaterial({ color: '#c9a24a', metalness: 0.8, roughness: 0.3 });
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.03, 8, 48, Math.PI), brass);
+  rail.rotation.x = Math.PI / 2; rail.position.set(0, 0.95, MONA.z - 0.3); rail.rotation.z = Math.PI; scene.add(rail);
+  for (let i = 0; i <= 6; i++) { const a = Math.PI + (i / 6) * Math.PI; const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.95, 10), brass); p.position.set(Math.cos(a) * 2.4, 0.47, MONA.z - 0.3 + Math.sin(a) * 2.4); scene.add(p); }
+
+  // The other Venetian paintings of the room along the side walls, at their real sizes.
+  ROOM_711_WORKS.forEach((w, i) => {
+    const left = i % 2 === 0; const slot = Math.floor(i / 2);
+    const g = hang(`/artwork/collection/${w.ark}.jpg`, w.w, w.h, Math.max(0.06, Math.min(0.2, w.w * 0.05)));
+    g.position.set(left ? -ROOM.w / 2 + 0.06 : ROOM.w / 2 - 0.06, Math.max(2.2, 1.3 + w.h / 2), -9 + slot * 9);
+    g.rotation.y = left ? Math.PI / 2 : -Math.PI / 2;
+  });
+
+  // Light: a cool skylight wash, warm picture lights on the two masterpieces.
+  scene.add(new THREE.HemisphereLight('#9fb2dc', '#3a2616', 1.5));
+  scene.add(new THREE.AmbientLight('#2a3a5c', 0.6));
+  const spot = (x: number, y: number, z: number, tx: number, ty: number, tz: number, i: number, angle: number) => {
+    const s = new THREE.SpotLight('#ffe2b8', i, 40, angle, 0.55, 1.2); s.position.set(x, y, z); s.target.position.set(tx, ty, tz); scene.add(s, s.target);
+  };
+  spot(-4, 11, -12, -2, 4.6, CANA.z, 160, 0.42); spot(4, 11, -12, 2, 4.6, CANA.z, 160, 0.42);
+  spot(0, 5, MONA.z - 4.5, 0, MONA.cy, MONA.z, 18, 0.16);
+  spot(-6, 11, 6, -ROOM.w / 2, 3, -2, 120, 1.0); spot(6, 11, 6, ROOM.w / 2, 3, -2, 120, 1.0);
+  spot(0, 12, 10, 0, 2, -12, 90, 1.1);
+  return scene;
+}
+
+
+export interface Look { yaw: number; pitch: number; dragging: boolean; px: number; py: number }
+
+/** Mounts the scene into host and animates it from the scroll position of section. Returns a cleanup. */
+export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, onProgress: (s: number) => void, onFail: () => void): () => void {
+  let renderer: THREE.WebGLRenderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+  catch { onFail(); return () => {}; }
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 760 ? 1.25 : 1.6));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  host.appendChild(renderer.domElement);
+  renderer.domElement.setAttribute('aria-hidden', 'true');
+  let dirty = true;
+  const scene = buildScene(renderer, () => { dirty = true; });
+  const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 120);
+  const resize = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); dirty = true; };
+  resize(); const ro = new ResizeObserver(resize); ro.observe(host);
+  let p = 0, raf = 0, on = false, last = performance.now(), shown = -1;
+  const tick = (now: number) => {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    const r = section.getBoundingClientRect();
+    const target = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
+    const before = p; p = reduced ? target : damp(p, target, 6, dt); if (Math.abs(p - target) < 1e-4) p = target;
+    const L = look;
+    if (!L.dragging) { L.yaw = damp(L.yaw, reduced ? 0 : L.px * 0.05, 2.2, dt); L.pitch = damp(L.pitch, reduced ? 0 : -L.py * 0.03, 2.2, dt); }
+    const c = shotAt(p);
+    const yaw = c.yaw + L.yaw, pitch = c.pitch + L.pitch;
+    camera.position.set(c.pos[0], c.pos[1], c.pos[2]);
+    camera.lookAt(c.pos[0] + Math.sin(yaw) * Math.cos(pitch), c.pos[1] + Math.sin(pitch), c.pos[2] + Math.cos(yaw) * Math.cos(pitch));
+    if (Math.abs(camera.fov - c.fov) > 0.01) { camera.fov = c.fov; camera.updateProjectionMatrix(); }
+    if (dirty || before !== p || L.dragging || Math.abs(L.yaw) > 1e-4 || Math.abs(L.pitch) > 1e-4) { renderer.render(scene, camera); dirty = false; }
+    const q = Math.round(p * 400) / 400; if (q !== shown) { shown = q; onProgress(q); }
+    if (on) raf = requestAnimationFrame(tick);
+  };
+  const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; cancelAnimationFrame(raf); if (on) { last = performance.now(); dirty = true; raf = requestAnimationFrame(tick); } }, { rootMargin: '200px' });
+  io.observe(section);
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); onFail(); });
+  return () => {
+    io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf);
+    scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mat = m.material as THREE.MeshStandardMaterial | undefined; mat?.map?.dispose(); mat?.dispose?.(); });
+    renderer.dispose(); renderer.domElement.remove();
+  };
+}
