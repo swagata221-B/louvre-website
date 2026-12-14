@@ -548,7 +548,8 @@ a { color: var(--gilt-hi); }
 @keyframes bfRing { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: .42; } }
 .bf-ld-lines line:nth-child(2) { animation-delay: .12s; }
 @keyframes bfDraw { to { stroke-dashoffset: 0; } }
-.bf-ld-name { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: .5rem; padding: 1.2rem 2.4rem; background: radial-gradient(closest-side, #0b1426 55%, rgba(11, 20, 38, 0)); animation: bfName 1.2s .35s cubic-bezier(.2, .7, .2, 1) both; transition: opacity .3s; }
+.bf-ld-name { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: .5rem; padding: 1.2rem 2.4rem; background: radial-gradient(closest-side, #0b1426 55%, rgba(11, 20, 38, 0)); transition: opacity .3s; }
+.bf-ld-name b, .bf-ld-name span { animation: bfName 1.2s .35s cubic-bezier(.2, .7, .2, 1) both; }
 .bf-ld-name b { font: 600 clamp(2.4rem, 7vw, 5.4rem)/1 'Cinzel', Georgia, serif; color: #f0d692; letter-spacing: .32em; margin-right: -.32em; text-transform: uppercase; }
 .bf-ld-name span { font: italic 500 clamp(1.05rem, 2vw, 1.5rem)/1 'Cormorant Garamond', Georgia, serif; color: rgba(239, 230, 210, .8); }
 @keyframes bfName { from { opacity: 0; letter-spacing: .6em; filter: blur(6px); } to { opacity: 1; filter: none; } }
