@@ -731,10 +731,28 @@ html.bf-locked .bf-cursor { opacity: 0; }
 .bf-more-cond[open] { display: grid; gap: .4rem; }
 @media (prefers-reduced-motion: reduce) { .bf-layers-sec .bf-layers-stage { transition: none; } .bf-layer-panel p { animation: none; } }
 @media (max-width: 760px) {
-  .bf-layers-sec .bf-layers-stage { grid-template-rows: auto auto 30svh auto; }
+  .bf-layers-sec .bf-layers-stage,
+  .bf-layers-sec[data-layer='room'] .bf-layers-stage {
+    grid-template-rows: auto auto auto 1fr;
+    gap: .7rem;
+  }
+  .bf-layers-sec .bf-stack-wrap,
+  .bf-layers-sec[data-layer='room'] .bf-stack-wrap {
+    grid-row: 2;
+    height: clamp(11rem, 58vw, 20rem);
+  }
+  .bf-layers-sec .bf-stack,
+  .bf-layers-sec[data-layer='room'] .bf-stack {
+    width: min(76vw, 27rem);
+    --spread: 21px;
+    translate: none;
+  }
+  .bf-layers-sec .bf-ex-tabs { grid-row: 3; margin: 0; }
+  .bf-layers-sec .bf-ex-tabs button,
+  .bf-layer-tabs button { min-height: 44px; }
   .bf-layers-sec .bf-ex-layers, .bf-layers-sec .bf-ex-room { grid-row: 4; }
   .bf-layer-tabs { gap: .3rem; margin: .2rem 0 .6rem; }
-  .bf-layer-tabs button { min-height: 36px; padding: .3rem .6rem; font-size: .8rem; }
+  .bf-layer-tabs button { padding: .3rem .6rem; font-size: .8rem; }
   .bf-layer-panel { min-height: 0; }
   .bf-layer-panel h3 { font-size: 1.4rem; }
   .bf-layer-panel p { font-size: 1.05rem; }
@@ -747,7 +765,7 @@ html.bf-locked .bf-cursor { opacity: 0; }
 /* Through the Frame: the copy of the painting that travels from the gallery wall to the exhibit. */
 .bf-ttf { position: fixed; inset: 0; z-index: 90; touch-action: none; }
 .bf-ttf-back { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 70% 80% at 60% 50%, #1b2a47, #05080f 75%); }
-.bf-ttf-img { position: absolute; display: block; object-fit: fill; box-shadow: 0 30px 90px rgba(0, 0, 0, .55); }
+.bf-ttf-img { position: absolute; display: block; object-fit: fill; transform-origin: top left; box-shadow: 0 30px 90px rgba(0, 0, 0, .55); }
 
 /* ── Visitor map in the Chapters menu ── */
 .bf-index:has(.bf-map) { width: min(27rem, calc(100vw - 2rem)); }

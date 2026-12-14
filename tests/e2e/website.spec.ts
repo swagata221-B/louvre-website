@@ -147,3 +147,25 @@ test('the visitor map in Chapters walks the 3D room to a stop and follows Back',
   await page.goBack();
   await expect(page.locator('.bf-r3-stops a[aria-current="location"]')).toHaveAttribute('aria-label', 'The Wedding Feast at Cana', { timeout: 10_000 });
 });
+
+test('the phone exhibit frames the Cana before its touch controls', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => sessionStorage.setItem('bf-loader-seen', '1'));
+  await page.goto('/#room711-cana');
+  await page.getByRole('button', { name: 'Inspect the Cana' }).click();
+  const stage = page.locator('.bf-layers-stage');
+  await expect(stage.getByRole('heading', { name: 'The painting remembers' })).toBeFocused();
+  const painting = stage.locator('.bf-frame-target');
+  const controls = stage.getByRole('group', { name: 'Parts of this exhibit' });
+  await expect(painting).toBeInViewport({ ratio: 0.95 });
+  await expect(controls).toBeInViewport();
+  const paintingBounds = await painting.boundingBox();
+  const controlsBounds = await controls.boundingBox();
+  expect(paintingBounds!.y + paintingBounds!.height).toBeLessThan(controlsBounds!.y);
+  expect(await stage.getByRole('tab', { name: /Varnish/ }).evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await controls.getByRole('button', { name: 'Change the room' }).click();
+  await expect(painting).toBeInViewport({ ratio: 0.95 });
+  await expect(stage.getByRole('slider', { name: /Relative humidity/ })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

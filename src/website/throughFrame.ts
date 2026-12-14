@@ -16,6 +16,8 @@ const frame = (stage: 'arrive' | 'done') => window.dispatchEvent(new CustomEvent
 const nextFrames = () => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 const css = (r: FrameRect) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+const transformFrom = (from: FrameRect, to: FrameRect) =>
+  `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width}, ${to.height / from.height})`;
 const usable = (r: FrameRect | null): r is FrameRect =>
   !!r && r.width > 40 && r.height > 30 && r.left < innerWidth && r.top < innerHeight && r.left + r.width > 0 && r.top + r.height > 0;
 
@@ -31,37 +33,66 @@ export async function throughTheFrame(from: FrameRect | null, moveTo: () => void
   const layer = document.createElement('div'); layer.className = 'bf-ttf'; layer.setAttribute('aria-hidden', 'true');
   const back = document.createElement('div'); back.className = 'bf-ttf-back'; layer.append(back);
   document.body.append(layer); holdScroll(true);
-  const done = () => { layer.remove(); holdScroll(false); land(); };
+  let destination: HTMLElement | null = null;
+  let originalVisibility = '';
+  let moved = false;
+  const move = () => { moveTo(); moved = true; };
+  const fade = (fromOpacity: number, toOpacity: number, duration: number, delay = 0) =>
+    back.animate([{ opacity: fromOpacity }, { opacity: toOpacity }], { duration, delay, easing: 'ease-in-out', fill: 'both' }).finished;
 
-  if (!ready || !usable(from)) {
-    // A clean crossfade: dark over the room, move, dark away from the exhibit.
-    await back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-in', fill: 'forwards' }).finished;
-    moveTo(); await nextFrames();
-    await back.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease-out', fill: 'forwards' }).finished;
-    done(); return;
+  try {
+    if (!ready || !usable(from)) {
+      await fade(0, 1, 200);
+      move();
+      await nextFrames();
+      await fade(1, 0, 260);
+      return;
+    }
+
+    Object.assign(img.style, css(from));
+    layer.append(img);
+    const grow = 1.035;
+    const near: FrameRect = {
+      left: from.left - from.width * (grow - 1) / 2,
+      top: from.top - from.height * (grow - 1) / 2,
+      width: from.width * grow,
+      height: from.height * grow,
+    };
+    const closeUp = transformFrom(from, near);
+    await Promise.all([
+      fade(0, 1, 220),
+      img.animate([{ transform: 'none' }, { transform: closeUp }], { duration: 220, easing: 'ease-out', fill: 'forwards' }).finished,
+    ]);
+
+    move();
+    await nextFrames();
+    destination = target();
+    const to = destination?.getBoundingClientRect();
+    if (!destination || !to || !usable(to)) {
+      destination = null;
+      await Promise.all([
+        img.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' }).finished,
+        fade(1, 0, 260),
+      ]);
+      return;
+    }
+
+    // Keep a single image visible while it moves. Swap to the destination
+    // only after the floating copy has reached its exact position.
+    originalVisibility = destination.style.visibility;
+    destination.style.visibility = 'hidden';
+    await Promise.all([
+      img.animate([{ transform: closeUp }, { transform: transformFrom(from, to) }], {
+        duration: 560, easing: 'cubic-bezier(.2, .65, .25, 1)', fill: 'forwards',
+      }).finished,
+      fade(1, 0, 440, 120),
+    ]);
+  } catch {
+    if (!moved) move();
+  } finally {
+    if (destination) destination.style.visibility = originalVisibility;
+    layer.remove();
+    holdScroll(false);
+    land();
   }
-
-  // 1 · The painting holds still while the gallery wall and frame fall away; it comes a little forward.
-  Object.assign(img.style, css(from)); layer.append(img);
-  const grow = 1.06, cx = from.left + from.width / 2, cy = from.top + from.height / 2;
-  const near: FrameRect = { left: cx - (from.width * grow) / 2, top: cy - (from.height * grow) / 2, width: from.width * grow, height: from.height * grow };
-  await Promise.all([
-    back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' }).finished,
-    img.animate([css(from), css(near)], { duration: 700, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' }).finished,
-  ]);
-
-  // 2 · Behind the curtain, the page moves to the exhibit; the painting glides onto its image there.
-  moveTo(); await nextFrames();
-  const t = target()?.getBoundingClientRect();
-  if (!t || !usable(t)) {
-    await Promise.all([img.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).finished, back.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: 'forwards' }).finished]);
-    done(); return;
-  }
-  const to: FrameRect = { left: t.left, top: t.top, width: t.width, height: t.height };
-  const glide = img.animate([css(near), css(to)], { duration: 900, easing: 'cubic-bezier(.65, 0, .25, 1)', fill: 'forwards' });
-  await wait(450);
-  // 3 · The exhibit fades in around the painting, then the copy hands over to the real image.
-  await Promise.all([glide.finished, back.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'ease-out', fill: 'forwards' }).finished]);
-  await img.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).finished;
-  done();
 }

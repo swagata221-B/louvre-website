@@ -305,8 +305,8 @@ export function Layers({ onPlay, livingCanvas }: { onPlay: string; livingCanvas:
             </div>
           ) : (
             <div className="bf-ex-room">
-              <label className="bf-slider bf-slider-main"><span>Relative humidity in the room</span><output>{env.rh}%</output>
-                <input type="range" min={30} max={75} value={env.rh} onChange={ev => setEnv({ ...env, rh: Number(ev.target.value) })} /></label>
+              <label className="bf-slider bf-slider-main"><span id="bf-humidity-label">Relative humidity in the room</span><output>{env.rh}%</output>
+                <input type="range" aria-labelledby="bf-humidity-label" min={30} max={75} value={env.rh} onChange={ev => setEnv({ ...env, rh: Number(ev.target.value) })} /></label>
               <div className={`bf-consequence v-${a.level.replace(' ', '-')}`} aria-live="polite">
                 <p className="bf-sim-tag">Educational simulation</p>
                 <p className="bf-consequence-main">Simulated condition <strong>{condition.toFixed(0)}</strong> today → <strong>{future.toFixed(0)}</strong> {years === 0 ? 'now' : `in ${years} year${years === 1 ? '' : 's'}`}</p>
