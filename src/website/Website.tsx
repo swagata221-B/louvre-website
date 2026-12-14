@@ -1,15 +1,16 @@
 import { LearningStudy } from './LearningStudy';
-import { LivingCanvas } from './LivingCanvas';
 import { RoomView } from './RoomView';
 import { useEffect, useState } from 'react';
 import { ArtworkInspector } from '../heritage/HeritageUI';
 import type { ArtworkId } from '../heritage/heritageStore';
 import { setMuted, sound } from '../heritage/sound';
-import { ArtworkStory, Conservation, Guide, Invitation, Layers, Quiz, Timeline } from './Exhibition';
+import { ArtworkStory, Conservation, Invitation, Layers, Quiz } from './Exhibition';
 import { Film } from './Film';
 import { MonaGaze } from './MonaGaze';
 import { Catalogue } from './Catalogue';
 import { Loader } from './Loader';
+import { Cursor } from './Cursor';
+import { holdScroll, startSmoothScroll } from './smooth';
 import { startAmbience } from './ambience';
 import { knowledgeFor, useHeritage } from '../heritage/heritageStore';
 
@@ -40,29 +41,32 @@ export function Website() {
   useEffect(() => { setMuted(true); }, []);
   useEffect(() => {
     document.documentElement.classList.toggle('bf-locked', !!inspect);
+    holdScroll(!!inspect);
   }, [inspect]);
+  useEffect(() => startSmoothScroll(), []);
   const toggleSound = async () => { if(!muted){setStopAmbience(null);setMuted(true);setMutedState(true);return;}setAudioError(false);try {const stop=await startAmbience();setStopAmbience(()=>stop);setMuted(false);setMutedState(false);sound.prime();sound.chime();}catch{setAudioError(true);setMuted(true);setMutedState(true);} };
 
   return (
     <div className="bf">
+      <Cursor />
       <header className="bf-top">
         <div className="bf-reading" aria-hidden="true" style={{ transform: `scaleX(${reading})` }} />
         <a className="bf-brand" href="#top">Louvre <span>Beyond the Frame</span></a>
         <nav className="bf-top-nav" aria-label="Site">
           <button className="bf-menu-toggle" type="button" aria-expanded={menu} aria-controls="bf-index" onClick={() => setMenu(v => !v)}>Chapters</button>
           <a href="#exhibition">Exhibition</a>
-          <a href="#guide">Guide</a>
-          <a href="#living-canvas">Living Canvas</a>
+          <a href="more/#living-canvas">Living Canvas</a>
+          <a href="more/">More</a>
           <button type="button" onClick={toggleSound} aria-pressed={!muted}>{muted ? 'Enable sound' : 'Sound on'}</button>
           <a className="bf-play-link" href={GAME_URL}>Play</a>
         </nav>
-      {menu && <nav id="bf-index" className="bf-index" aria-label="Journey chapters" onKeyDown={e => { if (e.key === 'Escape') setMenu(false); }}>{[["top","01","The arrival"],["exhibition","02","The masterpieces"],["cana","03","The Wedding Feast"],["conservation","04","The painting remembers"],["history","05","Five centuries"],["guide","06","Museum guide"],["quiz","07","Test your eye"],["living-canvas","08","Living Canvas"],["learning-study","09","Learning assessment"],["guardian","10","Become the Guardian"]].map(([id,n,label]) => <a key={id} href={`#${id}`} onClick={() => setMenu(false)}><span>{n}</span>{label}</a>)}</nav>}
+      {menu && <nav id="bf-index" className="bf-index" aria-label="Journey chapters" onKeyDown={e => { if (e.key === 'Escape') setMenu(false); }}>{[["#top","01","The arrival"],["#exhibition","02","The masterpieces"],["#cana","03","The Wedding Feast"],["#conservation","04","The painting remembers"],["#quiz","05","Test your eye"],["#learning-study","06","Learning assessment"],["#guardian","07","Become the Guardian"],["more/","08","More: timeline, guide, Living Canvas"]].map(([href,n,label]) => <a key={href} href={href} onClick={() => setMenu(false)}><span>{n}</span>{label}</a>)}</nav>}
       </header>
       {audioError && <p className="bf-audio-error" role="alert">Audio could not start. Tap Enable sound again or check browser audio permissions.</p>}
       <main id="top">
         <Loader />
         <Film />
-        <div className="bf-study-entry"><a className="bf-link" href="#living-canvas">Living Canvas — check your painting after a shift</a> <a className="bf-link" href="#learning-study">Participating in the optional learning study? Start the pre-test before exploring.</a></div>
+        <div className="bf-study-entry"><a className="bf-link" href="more/#living-canvas">Living Canvas — check your painting after a shift</a> <a className="bf-link" href="#learning-study">Participating in the optional learning study? Start the pre-test before exploring.</a></div>
         <div id="exhibition" />
         <section className="bf-collection" aria-labelledby="bf-collection-title"><RoomView />
           <div className="bf-collection-heading"><p className="bf-room">The collection · Room 711</p><h2 id="bf-collection-title" className="bf-h2">Inside Room 711</h2><p className="bf-lede">Explore the two paintings before your first shift. What you learn here may help you on duty.</p><p className="bf-count" aria-live="polite">Your discoveries: {mona.found + cana.found} / {mona.total + cana.total}</p></div>
@@ -80,13 +84,8 @@ export function Website() {
         <div id="conservation" />
         <Layers />
         <Conservation onPlay={GAME_URL} />
-        <div id="history" />
-        <Timeline />
-        <div id="guide" />
-        <Guide />
         <div id="quiz" />
         <Quiz />
-        <LivingCanvas play={GAME_URL} />
         <LearningStudy play={GAME_URL} />
         <div id="guardian" />
         <Invitation href={GAME_URL} />

@@ -50,9 +50,13 @@ test('explore the masterpieces: details, inspector, timeline, guide and quiz, th
   await page.getByRole('tab', { name: 'Conservation lab' }).click();
   await expect(page.getByText(/Educational model/)).toBeVisible();
   await page.getByRole('button', { name: 'Back to the exhibition' }).click();
+  // The timeline, the guide and the Living Canvas live on the second page.
+  await page.goto('/more/');
+  await expect(page.locator('.bf-time')).toBeAttached();
   await page.getByRole('heading', { name: 'Ask the museum guide' }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: 'Who stole the Mona Lisa?' }).click();
   await expect(page.locator('.bf-a').first()).toContainText('Peruggia');
+  await page.goto('/#quiz');
   await page.getByRole('button', { name: 'A poplar wood panel' }).click();
   await expect(page.getByText('Right.')).toBeVisible();
   const play = page.getByRole('link', { name: 'Play the Security Simulation' });

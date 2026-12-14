@@ -32,7 +32,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       // Two independent applications: the cinematic website (/) and the game (/play/).
-      input: { website: 'index.html', game: 'play/index.html' },
+      input: { website: 'index.html', more: 'more/index.html', game: 'play/index.html' },
       output: {
         manualChunks: {
           three: ['three'],
