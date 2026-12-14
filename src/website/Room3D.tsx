@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RoomView } from './RoomView';
 import { scrollToY } from './smooth';
 import type { RoomApi, StopId } from './room3dTypes';
-import { throughTheFrame } from './throughFrame';
+import { prepareFrame, throughTheFrame } from './throughFrame';
 import { registerRoomWalk, setRoomStop } from './roomNav';
 
 // Room 711 in real 3D: one persistent three.js scene, with native scroll as the conductor.
@@ -141,6 +141,7 @@ export function Room3D({ children }: { children?: ReactNode }) {
     return () => { removeEventListener('scroll', check); removeEventListener('resize', check); };
   }, []);
   useEffect(() => { inRoom.current = visible; setRoomStop(visible ? here : null); }, [visible, here]);
+  useEffect(() => { if (phase === 'cana') prepareFrame(); }, [phase]);
   const action = ACTIONS[phase];
 
   return (

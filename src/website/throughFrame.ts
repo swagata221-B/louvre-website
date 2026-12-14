@@ -21,6 +21,11 @@ const transformFrom = (from: FrameRect, to: FrameRect) =>
 const usable = (r: FrameRect | null): r is FrameRect =>
   !!r && r.width > 40 && r.height > 30 && r.left < innerWidth && r.top < innerHeight && r.left + r.width > 0 && r.top + r.height > 0;
 
+let prepared: HTMLImageElement | null = null, decoded: Promise<boolean> | null = null;
+const makeImage = () => { const img = new Image(); img.src = MASTERPIECES.cana.image; img.alt = ''; img.className = 'bf-ttf-img'; return img; };
+/** Decode the travelling copy ahead of time (when the visitor reaches the Cana), so the shot starts at once. */
+export function prepareFrame() { if (prepared) return; prepared = makeImage(); decoded = prepared.decode().then(() => true, () => false); }
+
 /** Plays the transition. moveTo scrolls the page (immediately) to the exhibit; target finds its image. */
 export async function throughTheFrame(from: FrameRect | null, moveTo: () => void, target: () => HTMLElement | null, focus: () => HTMLElement | null) {
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,8 +33,8 @@ export async function throughTheFrame(from: FrameRect | null, moveTo: () => void
   frame('arrive');
   if (reduced) { moveTo(); await nextFrames(); land(); return; }
 
-  const img = new Image(); img.src = MASTERPIECES.cana.image; img.alt = ''; img.className = 'bf-ttf-img'; img.decoding = 'sync';
-  const ready = await Promise.race([img.decode().then(() => true, () => false), wait(400).then(() => false)]);
+  const img = prepared ?? makeImage(); prepared = null; decoded ??= img.decode().then(() => true, () => false);
+  const ready = await Promise.race([decoded, wait(400).then(() => false)]); decoded = null;
   const layer = document.createElement('div'); layer.className = 'bf-ttf'; layer.setAttribute('aria-hidden', 'true');
   const back = document.createElement('div'); back.className = 'bf-ttf-back'; layer.append(back);
   document.body.append(layer); holdScroll(true);
@@ -79,6 +84,8 @@ export async function throughTheFrame(from: FrameRect | null, moveTo: () => void
 
     // Keep a single image visible while it moves. Swap to the destination
     // only after the floating copy has reached its exact position.
+    // Hide the whole layer stack, not just the image: its pale under-layers would otherwise show as a ghost.
+    destination = (destination.closest('.bf-stack') as HTMLElement | null) ?? destination;
     originalVisibility = destination.style.visibility;
     destination.style.visibility = 'hidden';
     await Promise.all([
