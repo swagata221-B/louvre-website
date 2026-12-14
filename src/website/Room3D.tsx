@@ -49,20 +49,21 @@ export function Room3D({ children }: { children?: ReactNode }) {
     // Start loading three.js about one screen before the room comes into view.
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return; io.disconnect();
-      import('./room3dScene').then(m => { if (!cancelled) cleanup = m.mountRoom(host, section, look.current, api.current, setS, () => setFallback(true)); }).catch(() => setFallback(true));
+      import('./room3dScene').then(m => { if (!cancelled) cleanup = m.mountRoom(host, section, look.current, api.current, () => {}, () => setFallback(true)); }).catch(() => setFallback(true));
     }, { rootMargin: '150% 0px' });
     io.observe(section);
     return () => { cancelled = true; io.disconnect(); cleanup?.(); };
   }, []);
 
-  // Without WebGL there is no scene to report progress, so follow the scroll here instead.
+  // The stops, captions and next action follow the scroll position directly, so they respond at once
+  // even while three.js is still loading on a slow device, and work the same without WebGL.
+  // The scene uses the same scroll position to drive the camera.
   useEffect(() => {
-    if (!fallback) return;
     const el = sectionRef.current; if (!el) return;
     const onScroll = () => { const r = el.getBoundingClientRect(); setS(clamp(-r.top / Math.max(1, r.height - (stageRef.current?.offsetHeight ?? innerHeight)), 0, 1)); };
     onScroll(); addEventListener('scroll', onScroll, { passive: true });
     return () => removeEventListener('scroll', onScroll);
-  }, [fallback]);
+  }, []);
 
   /** Scroll position of the room at progress at. */
   const yOf = (at: number) => { const el = sectionRef.current; if (!el) return 0; return el.getBoundingClientRect().top + scrollY + at * (el.offsetHeight - (stageRef.current?.offsetHeight ?? innerHeight)) + 1; };
