@@ -700,3 +700,51 @@ html.bf-locked .bf-cursor { opacity: 0; }
 .bf-comp-src a { color: #f3dc95; }
 .bf-comp .bf-comp-hint { font-style: italic; color: rgba(239, 230, 210, .8); }
 @media (prefers-reduced-motion: reduce) { .bf-sketch path, .bf-sketch > span { transition: none; } }
+
+/* ── The painting remembers, as a calm exhibit: one layer at a time, then the room ── */
+@property --e { syntax: '<number>'; inherits: true; initial-value: 0; }
+.bf-layers-sec .bf-layers-stage { position: relative; height: auto; min-height: 100vh; min-height: 100svh; transition: --e 1.3s cubic-bezier(.2, .7, .2, 1); }
+.bf-layers-sec.is-instant .bf-layers-stage { transition: none; }
+.bf-layer-tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin: .4rem 0 1rem; }
+.bf-layer-tabs button { display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; padding: .4rem .85rem; border: 1px solid rgba(201, 162, 74, .4); border-radius: 999px; background: rgba(8, 13, 24, .45); color: rgba(239, 230, 210, .78); font: 600 .95rem/1 'Cinzel', Georgia, serif; letter-spacing: .03em; cursor: pointer; }
+.bf-layer-tabs button span { font: 700 .72rem/1 'Cinzel', Georgia, serif; opacity: .7; }
+.bf-layer-tabs button[aria-selected='true'] { border-color: #e8c56a; background: rgba(232, 197, 106, .18); color: #f3dc95; }
+.bf-layer-tabs button:focus-visible { outline: 2px solid #f3dc95; outline-offset: 2px; }
+.bf-layer-panel { min-height: 8.5rem; }
+.bf-layer-panel h3 { margin: 0 0 .35rem; font: italic 600 clamp(1.6rem, 2.6vw, 2.1rem)/1.1 'Cormorant Garamond', Georgia, serif; color: var(--gilt-hi); }
+.bf-layer-panel p { margin: 0; max-width: 30rem; font: 500 clamp(1.12rem, 1.5vw, 1.28rem)/1.5 'Cormorant Garamond', Georgia, serif; color: var(--ivory); animation: bfPanelIn .45s ease both; }
+@keyframes bfPanelIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.bf-layers-src { margin: .8rem 0 0; max-width: 30rem; font: italic 500 .92rem/1.35 'Cormorant Garamond', Georgia, serif; color: rgba(239, 230, 210, .62); }
+.bf-ex-layers .bf-ex-cta { margin-top: 1.1rem; }
+.bf-ex-room { gap: .8rem; }
+.bf-slider-main span { font-size: 1.15rem; }
+.bf-slider-main input { height: 2rem; }
+.bf-consequence { padding: .9rem 1rem; border-left: 3px solid #9fd3c7; background: rgba(8, 13, 24, .5); border-radius: 0 8px 8px 0; }
+.bf-consequence.v-watch { border-left-color: #e8c56a; }
+.bf-consequence.v-at-risk { border-left-color: #e5866b; }
+.bf-consequence p { margin: 0; font: 500 1.1rem/1.45 'Cormorant Garamond', Georgia, serif; color: var(--ivory); }
+.bf-consequence .bf-consequence-main { margin: .2rem 0 .35rem; font-size: 1.25rem; }
+.bf-consequence strong { color: #f3dc95; font-size: 1.4rem; }
+.bf-sim-tag { display: inline-block; padding: .1rem .5rem; border-radius: 4px; background: rgba(159, 211, 199, .16); color: #9fd3c7 !important; font: 700 .75rem/1.5 'Cinzel', Georgia, serif !important; letter-spacing: .05em; }
+.bf-more-cond summary { cursor: pointer; font: 600 1rem/1.3 'Cormorant Garamond', Georgia, serif; color: rgba(239, 230, 210, .8); min-height: 32px; display: flex; align-items: center; }
+.bf-more-cond summary:focus-visible { outline: 2px solid #f3dc95; outline-offset: 2px; }
+.bf-more-cond[open] { display: grid; gap: .4rem; }
+@media (prefers-reduced-motion: reduce) { .bf-layers-sec .bf-layers-stage { transition: none; } .bf-layer-panel p { animation: none; } }
+@media (max-width: 760px) {
+  .bf-layers-sec .bf-layers-stage { grid-template-rows: auto auto 30svh auto; }
+  .bf-layers-sec .bf-ex-layers, .bf-layers-sec .bf-ex-room { grid-row: 4; }
+  .bf-layer-tabs { gap: .3rem; margin: .2rem 0 .6rem; }
+  .bf-layer-tabs button { min-height: 36px; padding: .3rem .6rem; font-size: .8rem; }
+  .bf-layer-panel { min-height: 0; }
+  .bf-layer-panel h3 { font-size: 1.4rem; }
+  .bf-layer-panel p { font-size: 1.05rem; }
+  .bf-layers-src { font-size: .85rem; }
+  .bf-ex-room .bf-note { display: block; font-size: .85rem; }
+  .bf-consequence p { font-size: 1rem; }
+  .bf-consequence .bf-consequence-main { font-size: 1.08rem; }
+}
+
+/* Through the Frame: the copy of the painting that travels from the gallery wall to the exhibit. */
+.bf-ttf { position: fixed; inset: 0; z-index: 90; touch-action: none; }
+.bf-ttf-back { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 70% 80% at 60% 50%, #1b2a47, #05080f 75%); }
+.bf-ttf-img { position: absolute; display: block; object-fit: fill; box-shadow: 0 30px 90px rgba(0, 0, 0, .55); }

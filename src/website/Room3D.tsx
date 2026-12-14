@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RoomView } from './RoomView';
 import { scrollToY } from './smooth';
 import type { RoomApi, StopId } from './room3dTypes';
+import { throughTheFrame } from './throughFrame';
 
 // Room 711 in real 3D: one persistent three.js scene, with native scroll as the conductor.
 // The visit has three stops: the entrance, the Mona Lisa, and The Wedding Feast at Cana,
@@ -68,16 +69,23 @@ export function Room3D({ children }: { children?: ReactNode }) {
     if (hash && location.hash !== `#${hash}`) history.pushState(null, '', `#${hash}`);
     scrollToY(yOf(at), reducedMotion(), 1.35);
   };
+  // Inspect the Cana: through the frame of the painting on the wall into its exhibit (throughFrame.ts).
   const goTo = (id: string) => {
     const el = document.getElementById(id); if (!el) return;
     history.pushState(null, '', `#${id}`);
-    scrollToY(el.getBoundingClientRect().top + scrollY, reducedMotion());
+    void throughTheFrame(
+      api.current.frameRect?.() ?? null,
+      () => scrollToY(el.getBoundingClientRect().top + scrollY, true),
+      () => document.querySelector<HTMLElement>('.bf-layers-sec .bf-frame-target'),
+      () => document.getElementById('bf-layers-title'),
+    );
   };
   const goStop = (id: StopId) => { const st = STOPS.find(x => x.id === id)!; go(st.s, st.hash); };
 
   // Deep links and the back button: a room hash places the camera at that stop.
   useEffect(() => {
-    const apply = (immediate: boolean) => { const at = HASHES[location.hash.slice(1)]; if (at !== undefined) scrollToY(yOf(at), immediate || reducedMotion()); };
+    // Coming back from far away (the exhibit, say) cuts straight to the stop rather than scrolling through everything between.
+    const apply = (immediate: boolean) => { const at = HASHES[location.hash.slice(1)]; if (at === undefined) return; const y = yOf(at); scrollToY(y, immediate || reducedMotion() || Math.abs(y - scrollY) > innerHeight * 2); };
     const t = window.setTimeout(() => apply(true), 60);
     const onPop = () => apply(false);
     addEventListener('popstate', onPop);

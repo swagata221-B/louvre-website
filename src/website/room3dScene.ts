@@ -130,7 +130,7 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
     bar(frame, h, -w / 2 - frame / 2, 0); bar(frame, h, w / 2 + frame / 2, 0);
     scene.add(g); return g;
   };
-  const cana = hang(MASTERPIECES.cana.image, CANA.w, CANA.h, 0.42); cana.userData.stop = 'cana';
+  const cana = hang(MASTERPIECES.cana.image, CANA.w, CANA.h, 0.42); cana.userData.stop = 'cana'; scene.userData.cana = cana;
   cana.position.set(0, CANA.bottom + CANA.h / 2, CANA.z);
 
   // The Mona Lisa: on a free-standing wall in the middle of the room, behind glass, facing the Cana.
@@ -232,6 +232,19 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
     }
   };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  api.frameRect = () => {
+    const g = scene.userData.cana as THREE.Object3D | undefined; if (!g || !on) return null;
+    const r = renderer.domElement.getBoundingClientRect(); if (!r.width) return null;
+    g.updateMatrixWorld(); camera.updateMatrixWorld();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [cx, cy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const c = new THREE.Vector3(cx * CANA.w / 2, cy * CANA.h / 2, 0.02).applyMatrix4(g.matrixWorld).project(camera);
+      if (c.z > 1) return null;
+      const x = r.left + (c.x + 1) / 2 * r.width, y = r.top + (1 - c.y) / 2 * r.height;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    return { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+  };
   api.pick = (x, y) => {
     const r = renderer.domElement.getBoundingClientRect(); if (!r.width) return null;
     ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
@@ -282,7 +295,7 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
   io.observe(section);
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); onFail(); });
   return () => {
-    io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); api.pick = null;
+    io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); api.pick = null; api.frameRect = null;
     scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mat = m.material as THREE.MeshStandardMaterial | undefined; mat?.map?.dispose(); mat?.dispose?.(); });
     renderer.dispose(); renderer.domElement.remove();
   };

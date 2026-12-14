@@ -112,6 +112,16 @@ test('Room 711 stops lead from the entrance to the Mona Lisa, across the room to
   await dock.getByRole('button', { name: 'Inspect the Cana' }).click();
   await expect(page).toHaveURL(/#conservation$/);
   await expect(page.locator('#bf-layers-title')).toBeInViewport({ timeout: 10_000 });
+  // Through the frame: focus lands on the exhibit, which shows one layer at a time.
+  await expect(page.locator('#bf-layers-title')).toBeFocused({ timeout: 10_000 });
+  await page.getByRole('tab', { name: /Varnish/ }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: /Paint/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#bf-layer-panel h3')).toHaveText('Paint');
+  await page.getByRole('button', { name: 'Change the room', exact: true }).first().click();
+  await page.locator('.bf-slider-main input').fill('72');
+  await expect(page.locator('.bf-consequence')).toContainText('Educational simulation');
+  await expect(page.locator('.bf-consequence')).toContainText('Damp air');
   // Back returns to the Cana stop; a stop link jumps straight back to the entrance.
   await page.goBack();
   await expect(here()).toHaveAttribute('aria-label', 'The Wedding Feast at Cana', { timeout: 10_000 });
