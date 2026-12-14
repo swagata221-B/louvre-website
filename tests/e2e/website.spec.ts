@@ -128,3 +128,22 @@ test('Room 711 stops lead from the entrance to the Mona Lisa, across the room to
   await dock.getByRole('link', { name: 'Entrance' }).click();
   await expect(here()).toHaveAttribute('aria-label', 'Entrance', { timeout: 10_000 });
 });
+
+test('the visitor map in Chapters walks the 3D room to a stop and follows Back', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => sessionStorage.setItem('bf-loader-seen', '1'));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Chapters' }).click();
+  const map = page.locator('.bf-map');
+  await expect(map.getByRole('button', { name: /Entrance/ })).toBeFocused();
+  await map.getByRole('button', { name: /The Wedding Feast at Cana/ }).click();
+  await expect(page.locator('#bf-index')).toHaveCount(0);
+  await expect(page).toHaveURL(/#room711-cana$/);
+  await expect(page.locator('.bf-r3-stops a[aria-current="location"]')).toHaveAttribute('aria-label', 'The Wedding Feast at Cana', { timeout: 10_000 });
+  await page.getByRole('button', { name: 'Chapters' }).click();
+  await expect(map.locator('[aria-current="location"]')).toContainText('The Wedding Feast at Cana');
+  await map.getByRole('button', { name: /Mona Lisa/ }).click();
+  await expect(page.locator('.bf-r3-stops a[aria-current="location"]')).toHaveAttribute('aria-label', 'Mona Lisa', { timeout: 10_000 });
+  await page.goBack();
+  await expect(page.locator('.bf-r3-stops a[aria-current="location"]')).toHaveAttribute('aria-label', 'The Wedding Feast at Cana', { timeout: 10_000 });
+});

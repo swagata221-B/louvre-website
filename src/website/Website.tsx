@@ -9,6 +9,7 @@ import { MonaGaze } from './MonaGaze';
 import { Catalogue } from './Catalogue';
 import { Loader } from './Loader';
 import { Room3D } from './Room3D';
+import { VisitorMap } from './VisitorMap';
 import { Cursor } from './Cursor';
 import { holdScroll, startSmoothScroll } from './smooth';
 import { startAmbience } from './ambience';
@@ -44,6 +45,8 @@ export function Website() {
     holdScroll(!!inspect);
   }, [inspect]);
   useEffect(() => startSmoothScroll(), []);
+  // Opening Chapters moves focus into it (the map's first stop); Escape returns to the toggle.
+  useEffect(() => { if (menu) document.querySelector<HTMLElement>('#bf-index button, #bf-index a')?.focus(); }, [menu]);
   const toggleSound = async () => { if(!muted){setStopAmbience(null);setMuted(true);setMutedState(true);return;}setAudioError(false);try {const stop=await startAmbience();setStopAmbience(()=>stop);setMuted(false);setMutedState(false);sound.prime();sound.chime();}catch{setAudioError(true);setMuted(true);setMutedState(true);} };
 
   return (
@@ -60,7 +63,7 @@ export function Website() {
           <button type="button" onClick={toggleSound} aria-pressed={!muted}>{muted ? 'Enable sound' : 'Sound on'}</button>
           <a className="bf-play-link" href={GAME_URL}>Play</a>
         </nav>
-      {menu && <nav id="bf-index" className="bf-index" aria-label="Journey chapters" onKeyDown={e => { if (e.key === 'Escape') setMenu(false); }}>{[["#top","01","The arrival"],["#exhibition","02","The masterpieces"],["#cana","03","The Wedding Feast"],["#conservation","04","The painting remembers"],["#quiz","05","Test your eye"],["#learning-study","06","Learning assessment"],["#guardian","07","Become the Guardian"],["more/","08","More: timeline, guide, Living Canvas"]].map(([href,n,label]) => <a key={href} href={href} onClick={() => setMenu(false)}><span>{n}</span>{label}</a>)}</nav>}
+      {menu && <nav id="bf-index" className="bf-index" aria-label="Journey chapters" onKeyDown={e => { if (e.key === 'Escape') { setMenu(false); document.querySelector<HTMLElement>('.bf-menu-toggle')?.focus(); } }}><VisitorMap onPick={() => setMenu(false)} />{[["#top","01","The arrival"],["#exhibition","02","The masterpieces"],["#cana","03","The Wedding Feast"],["#conservation","04","The painting remembers"],["#quiz","05","Test your eye"],["#learning-study","06","Learning assessment"],["#guardian","07","Become the Guardian"],["more/","08","More: timeline, guide, Living Canvas"]].map(([href,n,label]) => <a key={href} href={href} onClick={() => setMenu(false)}><span>{n}</span>{label}</a>)}</nav>}
       </header>
       {audioError && <p className="bf-audio-error" role="alert">Audio could not start. Tap Enable sound again or check browser audio permissions.</p>}
       <main id="top">

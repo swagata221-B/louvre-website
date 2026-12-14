@@ -3,6 +3,7 @@ import { RoomView } from './RoomView';
 import { scrollToY } from './smooth';
 import type { RoomApi, StopId } from './room3dTypes';
 import { throughTheFrame } from './throughFrame';
+import { registerRoomWalk, setRoomStop } from './roomNav';
 
 // Room 711 in real 3D: one persistent three.js scene, with native scroll as the conductor.
 // The visit has three stops: the entrance, the Mona Lisa, and The Wedding Feast at Cana,
@@ -82,6 +83,23 @@ export function Room3D({ children }: { children?: ReactNode }) {
   };
   const goStop = (id: StopId) => { const st = STOPS.find(x => x.id === id)!; go(st.s, st.hash); };
 
+  // The visitor map (Chapters menu) walks here too. From elsewhere on the page, it cuts to the stop
+  // before the chosen one and lets the camera walk the last stretch of the route, so you see it move.
+  const inRoom = useRef(false);
+  const goRef = useRef(goStop); goRef.current = goStop;
+  useEffect(() => {
+    registerRoomWalk(id => {
+      const order: StopId[] = ['entrance', 'mona', 'cana'];
+      const i = order.indexOf(id);
+      if (!inRoom.current && !reducedMotion()) {
+        const from = STOPS.find(x => x.id === order[Math.max(0, i - 1)])!;
+        scrollToY(yOf(from.s), true);
+        requestAnimationFrame(() => requestAnimationFrame(() => goRef.current(id)));
+      } else goRef.current(id);
+    });
+    return () => { registerRoomWalk(null); setRoomStop(null); };
+  }, []);
+
   // Deep links and the back button: a room hash places the camera at that stop.
   useEffect(() => {
     // Coming back from far away (the exhibit, say) cuts straight to the stop rather than scrolling through everything between.
@@ -114,6 +132,15 @@ export function Room3D({ children }: { children?: ReactNode }) {
 
   const phase = phaseAt(s);
   const here = phase === 'across' ? 'mona' : phase;
+  // Publish the stop for the map: only while the room fills most of the screen.
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = sectionRef.current; if (!el) return;
+    const check = () => { const r = el.getBoundingClientRect(); setVisible(r.top <= innerHeight * 0.3 && r.bottom >= innerHeight * 0.7); };
+    check(); addEventListener('scroll', check, { passive: true }); addEventListener('resize', check);
+    return () => { removeEventListener('scroll', check); removeEventListener('resize', check); };
+  }, []);
+  useEffect(() => { inRoom.current = visible; setRoomStop(visible ? here : null); }, [visible, here]);
   const action = ACTIONS[phase];
 
   return (

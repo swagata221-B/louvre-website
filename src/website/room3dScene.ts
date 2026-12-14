@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MASTERPIECES } from '../heritage/masterpieces';
 import { ROOM_711_WORKS } from './room711';
-import type { RoomApi, StopId } from './room3dTypes';
+import { ROUTE, STOP_AT, type RoomApi, type StopId } from './room3dTypes';
 export type { RoomApi, StopId };
 
 // The three.js half of the 3D Room 711. It is loaded on demand by Room3D.tsx (dynamic import),
@@ -22,12 +22,6 @@ export const SHOTS: Shot[] = [
   { id: 'close', label: 'Up close', s: 1, pos: [0.9, 3.7, -16.6], yaw: -Math.PI + 0.03, pitch: 0.04, fov: 46 },
 ];
 
-/** The three stops of the visit and where each one stands on the floor (x, z). Kept in step with STOPS in Room3D.tsx. */
-export const STOP_AT: Record<StopId, { s: number; floor: [number, number] }> = {
-  entrance: { s: 0, floor: [11.5, 15] },
-  mona: { s: 0.3, floor: [0.35, 2.2] },
-  cana: { s: 0.8, floor: [0, -9.5] },
-};
 /** The stop a scroll position belongs to (the turn still belongs to the Mona Lisa). */
 export const stopAt = (s: number): StopId => (s < 0.15 ? 'entrance' : s < 0.68 ? 'mona' : 'cana');
 
@@ -156,7 +150,7 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
 
   // The visitor's route on the floor: from the entrance, round the Mona Lisa's wall to her, then across the room
   // to the Cana. Only the segment leading to the next stop is drawn, so the line shows where to go next.
-  const waypoints = [STOP_AT.entrance.floor, [7, 10], [5.1, 6.2], [4.1, 3.4], STOP_AT.mona.floor, [-0.5, -2.5], STOP_AT.cana.floor];
+  const waypoints = ROUTE;
   const curve = new THREE.CatmullRomCurve3(waypoints.map(([x, z]) => new THREE.Vector3(x, 0.03, z)));
   curve.arcLengthDivisions = ROUTE_SEGS;
   const route = new THREE.Mesh(new THREE.TubeGeometry(curve, ROUTE_SEGS, 0.07, 6, false), new THREE.MeshBasicMaterial({ color: '#f3d27a', transparent: true, opacity: 0.88 }));
