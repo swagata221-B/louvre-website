@@ -62,10 +62,23 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
   // Walls in the room's midnight blue, a waxed parquet floor and a glass ceiling.
   const wallMat = new THREE.MeshStandardMaterial({ color: '#203560', roughness: 0.88 });
   const parquet = canvasTexture(512, 512, c => {
-    c.fillStyle = '#4a2f1b'; c.fillRect(0, 0, 512, 512);
-    for (let y = 0; y < 512; y += 32) for (let x = -128; x < 512; x += 128) {
-      const off = (y / 32) % 2 ? 64 : 0; const g = 70 + (((x + 128) * 7 + y * 13) % 14);
-      c.fillStyle = `rgb(${g + 36},${g + 6},${g - 26})`; c.fillRect(x + off, y + 1, 126, 30);
+    c.fillStyle = '#2d1b18';
+    c.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 32) {
+      const offset = (y / 32) % 2 ? 64 : 0;
+      for (let x = -128; x < 512; x += 128) {
+        const grain = 68 + ((x + 128 + y * 11) % 23);
+        const plank = c.createLinearGradient(0, y, 0, y + 32);
+        plank.addColorStop(0, `rgb(${grain + 30},${grain + 2},${grain - 19})`);
+        plank.addColorStop(0.35, `rgb(${grain + 48},${grain + 16},${grain - 12})`);
+        plank.addColorStop(1, `rgb(${grain + 26},${grain - 3},${grain - 25})`);
+        c.fillStyle = plank;
+        c.fillRect(x + offset + 1, y + 1, 126, 30);
+        c.fillStyle = 'rgba(49, 27, 18, .17)';
+        for (let i = 0; i < 6; i++) {
+          c.fillRect(x + offset + 3 + (i * 23 + grain) % 34, y + 3 + i * 4, 54 + (grain * i) % 33, 1);
+        }
+      }
     }
   });
   parquet.wrapS = parquet.wrapT = THREE.RepeatWrapping; parquet.repeat.set(14, 20); parquet.anisotropy = Math.min(8, aniso);
@@ -75,13 +88,32 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
   wall(ROOM.w, ROOM.h, 0, -ROOM.d / 2, 0); wall(ROOM.w, ROOM.h, 0, ROOM.d / 2, Math.PI);
   wall(ROOM.d, ROOM.h, -ROOM.w / 2, 0, Math.PI / 2); wall(ROOM.d, ROOM.h, ROOM.w / 2, 0, -Math.PI / 2);
   const sky = canvasTexture(256, 512, c => {
-    const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#26324a'); g.addColorStop(1, '#1b2438'); c.fillStyle = g; c.fillRect(0, 0, 256, 512);
-    c.strokeStyle = 'rgba(10,14,24,.9)'; c.lineWidth = 6; for (let x = 0; x <= 256; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 512); c.stroke(); } for (let y = 0; y <= 512; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y); c.stroke(); }
+    const skyGlow = c.createRadialGradient(110, 180, 12, 128, 256, 265);
+    skyGlow.addColorStop(0, '#ccd8f4');
+    skyGlow.addColorStop(0.48, '#759bc7');
+    skyGlow.addColorStop(1, '#304e81');
+    c.fillStyle = skyGlow;
+    c.fillRect(0, 0, 256, 512);
+    c.strokeStyle = '#34425a';
+    c.lineWidth = 4;
+    for (let x = 0; x <= 256; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 512); c.stroke(); }
+    for (let y = 0; y <= 512; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y); c.stroke(); }
   });
-  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w * 0.7, ROOM.d * 0.78), new THREE.MeshBasicMaterial({ map: sky }));
+  const skylight = { w: ROOM.w * 0.7, d: ROOM.d * 0.78 };
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(skylight.w, skylight.d), new THREE.MeshBasicMaterial({ map: sky }));
   ceiling.rotation.x = Math.PI / 2; ceiling.position.y = ROOM.h; scene.add(ceiling);
-  const cove = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), new THREE.MeshStandardMaterial({ color: '#0d1424', roughness: 1 }));
-  cove.rotation.x = Math.PI / 2; cove.position.y = ROOM.h - 0.02; scene.add(cove);
+  const coveMaterial = new THREE.MeshStandardMaterial({ color: '#202e46', roughness: 1 });
+  const ceilingBorder = (w: number, d: number, x: number, z: number) => {
+    const cove = new THREE.Mesh(new THREE.PlaneGeometry(w, d), coveMaterial);
+    cove.rotation.x = Math.PI / 2;
+    cove.position.set(x, ROOM.h, z);
+    scene.add(cove);
+  };
+  const side = (ROOM.w - skylight.w) / 2, end = (ROOM.d - skylight.d) / 2;
+  for (const sign of [-1, 1]) {
+    ceilingBorder(side, ROOM.d, sign * (skylight.w + side) / 2, 0);
+    ceilingBorder(skylight.w, end, 0, sign * (skylight.d + end) / 2);
+  }
   // Gilded cornice along the top of the walls.
   const gilt = new THREE.MeshStandardMaterial({ color: '#b48c3c', metalness: 0.7, roughness: 0.35 });
   for (const [w, x, z, ry] of [[ROOM.w, 0, -ROOM.d / 2 + 0.2, 0], [ROOM.w, 0, ROOM.d / 2 - 0.2, 0], [ROOM.d, -ROOM.w / 2 + 0.2, 0, Math.PI / 2], [ROOM.d, ROOM.w / 2 - 0.2, 0, Math.PI / 2]] as const) {
@@ -124,32 +156,34 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
 
   // The visitor's route on the floor: from the entrance, round the Mona Lisa's wall to her, then across the room
   // to the Cana. Only the segment leading to the next stop is drawn, so the line shows where to go next.
-  const curve = new THREE.CatmullRomCurve3([STOP_AT.entrance.floor, [7, 10], [5.1, 6.2], [3.2, 3.4], STOP_AT.mona.floor, [-0.5, -2.5], STOP_AT.cana.floor].map(([x, z]) => new THREE.Vector3(x, 0.03, z)));
+  const waypoints = [STOP_AT.entrance.floor, [7, 10], [5.1, 6.2], [4.1, 3.4], STOP_AT.mona.floor, [-0.5, -2.5], STOP_AT.cana.floor];
+  const curve = new THREE.CatmullRomCurve3(waypoints.map(([x, z]) => new THREE.Vector3(x, 0.03, z)));
+  curve.arcLengthDivisions = ROUTE_SEGS;
   const route = new THREE.Mesh(new THREE.TubeGeometry(curve, ROUTE_SEGS, 0.07, 6, false), new THREE.MeshBasicMaterial({ color: '#f3d27a', transparent: true, opacity: 0.88 }));
   route.geometry.setDrawRange(0, 0); scene.add(route);
-  // Where along the line the Mona Lisa stop sits (0..1 of its length).
-  const target = new THREE.Vector3(STOP_AT.mona.floor[0], 0.03, STOP_AT.mona.floor[1]);
-  let monaAt = 0.5, best = Infinity;
-  for (let i = 0; i <= 400; i++) { const d = curve.getPointAt(i / 400).distanceToSquared(target); if (d < best) { best = d; monaAt = i / 400; } }
+  // The fourth waypoint is the stop in front of the portrait.
+  const lengths = curve.getLengths();
+  const monaAt = lengths[ROUTE_SEGS * 4 / (waypoints.length - 1)] / lengths[ROUTE_SEGS];
   // A gold ring on the floor at each stop. Rings, the route and the two masterpieces can be clicked.
   const ringMat = new THREE.MeshBasicMaterial({ color: '#f3d27a', transparent: true, opacity: 0.9, side: THREE.DoubleSide });
   const rings = (['mona', 'cana'] as const).map(id => {
     const r = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 48), ringMat); r.rotation.x = -Math.PI / 2;
     r.position.set(STOP_AT[id].floor[0], 0.035, STOP_AT[id].floor[1]); r.userData.stop = id; scene.add(r); return r;
   });
-  scene.userData.route = route; scene.userData.monaAt = monaAt;
+  scene.userData.route = route; scene.userData.curve = curve; scene.userData.monaAt = monaAt;
   scene.userData.pickables = [route, ...rings, mona, cana];
 
   // Light: a cool skylight wash, warm picture lights on the two masterpieces.
-  scene.add(new THREE.HemisphereLight('#9fb2dc', '#3a2616', 1.5));
-  scene.add(new THREE.AmbientLight('#2a3a5c', 0.6));
+  const skylightWash = new THREE.HemisphereLight('#b1ceff', '#71422c', 1.5);
+  scene.add(skylightWash, new THREE.AmbientLight('#566b9e', 0.62));
   const spot = (x: number, y: number, z: number, tx: number, ty: number, tz: number, i: number, angle: number) => {
     const s = new THREE.SpotLight('#ffe2b8', i, 40, angle, 0.55, 1.2); s.position.set(x, y, z); s.target.position.set(tx, ty, tz); scene.add(s, s.target); return s;
   };
   const canaLights = [spot(-4, 11, -12, -2, 4.6, CANA.z, 160, 0.42), spot(4, 11, -12, 2, 4.6, CANA.z, 160, 0.42)];
   const monaLight = spot(0, 5, MONA.z - 4.5, 0, MONA.cy, MONA.z, 18, 0.16);
-  scene.userData.lights = { cana: canaLights, mona: monaLight };
-  spot(-6, 11, 6, -ROOM.w / 2, 3, -2, 120, 1.0); spot(6, 11, 6, ROOM.w / 2, 3, -2, 120, 1.0);
+  scene.userData.lights = { cana: canaLights, mona: monaLight, skylightWash };
+  spot(-6, 11, 6, -ROOM.w / 2, 3, -2, 120, 1.0).color.set('#8fbaff');
+  spot(6, 11, 6, ROOM.w / 2, 3, -2, 145, 1.0);
   spot(0, 12, 10, 0, 2, -12, 90, 1.1);
   return scene;
 }
@@ -181,7 +215,9 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
   let p = readProgress(), raf = 0, on = false, last = performance.now(), shown = -1, grow = reduced ? 1 : 0;
   let lookYaw = 0, lookPitch = 0;
   const route = scene.userData.route as THREE.Mesh, monaAt = scene.userData.monaAt as number;
-  const lights = scene.userData.lights as { cana: THREE.SpotLight[]; mona: THREE.SpotLight };
+  const curve = scene.userData.curve as THREE.CatmullRomCurve3;
+  const pathPoint = new THREE.Vector3();
+  const lights = scene.userData.lights as { cana: THREE.SpotLight[]; mona: THREE.SpotLight; skylightWash: THREE.HemisphereLight };
   // Pins: HTML buttons pinned above each stop, hidden for the stop you are at and for stops behind you.
   const v = new THREE.Vector3();
   const placePins = (at: number) => {
@@ -217,9 +253,15 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
     if (Math.abs(lookPitch) < 1e-4) lookPitch = 0;
     if (!look.dragging) { look.yaw = lookYaw; look.pitch = lookPitch; }
     const c = shotAt(p);
-    const yaw = c.yaw + lookYaw, pitch = c.pitch + lookPitch;
-    camera.position.set(c.pos[0], c.pos[1], c.pos[2]);
-    camera.lookAt(c.pos[0] + Math.sin(yaw) * Math.cos(pitch), c.pos[1] + Math.sin(pitch), c.pos[2] + Math.cos(yaw) * Math.cos(pitch));
+    const approach = step(0, STOP_AT.mona.s, p);
+    const walkingToMona = p < STOP_AT.mona.s;
+    // Follow the floor route around the partition before rotating to face the portrait.
+    if (walkingToMona) curve.getPointAt(approach * monaAt, pathPoint);
+    const heading = walkingToMona ? THREE.MathUtils.lerp(SHOTS[0].yaw, SHOTS[1].yaw, step(0.26, 0.94, approach)) : c.yaw;
+    const yaw = heading + lookYaw, pitch = c.pitch + lookPitch;
+    camera.position.set(walkingToMona ? pathPoint.x : c.pos[0], c.pos[1], walkingToMona ? pathPoint.z : c.pos[2]);
+    const { x, y, z } = camera.position;
+    camera.lookAt(x + Math.sin(yaw) * Math.cos(pitch), y + Math.sin(pitch), z + Math.cos(yaw) * Math.cos(pitch));
     if (Math.abs(camera.fov - c.fov) > 0.01) { camera.fov = c.fov; camera.updateProjectionMatrix(); }
     // The route: on arrival the segment to the Mona Lisa draws itself; turning to look across the room
     // extends it to the Cana. It never runs past the next stop.
@@ -229,7 +271,9 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
     if (route.geometry.drawRange.count !== want) { route.geometry.setDrawRange(0, want); dirty = true; }
     // Light follows attention: the Mona Lisa's lamp near her, the Cana's lamps brighten as you turn to it.
     lights.mona.intensity = 14 + 10 * (1 - Math.min(1, Math.abs(p - 0.3) / 0.2));
-    for (const l of lights.cana) l.intensity = 110 + 70 * step(0.36, 0.8, p);
+    const facingCana = step(0.36, 0.8, p);
+    lights.skylightWash.intensity = 1.6 - 0.25 * facingCana;
+    for (const l of lights.cana) l.intensity = 115 + 80 * facingCana;
     if (dirty || before !== p || previousYaw !== lookYaw || previousPitch !== lookPitch) { renderer.render(scene, camera); placePins(p); dirty = false; }
     const q = Math.round(p * 400) / 400; if (q !== shown) { shown = q; onProgress(q); }
     if (on) raf = requestAnimationFrame(tick);
