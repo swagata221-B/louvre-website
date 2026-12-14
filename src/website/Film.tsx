@@ -168,13 +168,13 @@ export function Film() {
         <p className="bf-cue" aria-hidden="true">Scroll to walk in<i /></p>
         <button type="button" className="bf-enter" tabIndex={chapter === 0 ? 0 : -1} onClick={() => jumpTo(0.14)}>Enter the museum <span aria-hidden="true">↓</span></button>
 
-        <p className="bf-caption bf-c-approach">The last visitors cross the Cour Napoléon. The glass pyramid glows above the entrance hall.</p>
-        <p className="bf-caption bf-c-hall">Hall Napoléon, beneath the pyramid. The stairs lead to the galleries.</p>
-        <p className="bf-caption bf-c-corridor">Follow the passage into the old palace.</p>
-        <p className="bf-caption bf-c-room">Salle des États · Room 711. Two masterpieces, facing one another.</p>
-        <p className="bf-caption bf-c-doors">Beyond these doors is the Grande Galerie.</p>
-        <p className="bf-caption bf-c-gallery">The gallery is nearly empty. Take your time.</p>
-        <p className="bf-outro-line">Let’s start with two paintings in Room 711.</p>
+        <p className="bf-caption bf-c-approach"><b>The last light.</b> <span>Visitors cross the Cour Napoléon as the pyramid glows above the entrance hall.</span></p>
+        <p className="bf-caption bf-c-hall"><b>Beneath the glass.</b> <span>Hall Napoléon. The stairs lead up to the galleries.</span></p>
+        <p className="bf-caption bf-c-corridor"><b>Into the palace.</b> <span>Follow the passage into the old royal rooms.</span></p>
+        <p className="bf-caption bf-c-room"><b>Room 711.</b> <span>Salle des États. Two masterpieces, facing one another.</span></p>
+        <p className="bf-caption bf-c-doors"><b>Beyond these doors.</b> <span>The Grande Galerie.</span></p>
+        <p className="bf-caption bf-c-gallery"><b>Nearly empty.</b> <span>Take your time.</span></p>
+        <p className="bf-outro-line"><b>Two masterpieces are waiting.</b> <span>Scroll on to meet them.</span></p>
 
         <a className="bf-skip-film" href="#exhibition">Skip to exhibition <span aria-hidden="true">→</span></a>
         <nav className="bf-chapters" aria-label="Film chapters">

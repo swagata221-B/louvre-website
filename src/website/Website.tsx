@@ -9,6 +9,7 @@ import { ArtworkStory, Conservation, Guide, Invitation, Layers, Quiz, Timeline }
 import { Film } from './Film';
 import { MonaGaze } from './MonaGaze';
 import { Catalogue } from './Catalogue';
+import { Loader } from './Loader';
 import { startAmbience } from './ambience';
 import { knowledgeFor, useHeritage } from '../heritage/heritageStore';
 
@@ -59,6 +60,7 @@ export function Website() {
       </header>
       {audioError && <p className="bf-audio-error" role="alert">Audio could not start. Tap Enable sound again or check browser audio permissions.</p>}
       <main id="top">
+        <Loader />
         <Film />
         <div className="bf-study-entry"><a className="bf-link" href="#living-canvas">Living Canvas — check your painting after a shift</a> <a className="bf-link" href="#learning-study">Participating in the optional learning study? Start the pre-test before exploring.</a></div>
         <div id="exhibition" />
