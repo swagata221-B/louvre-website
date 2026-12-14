@@ -68,12 +68,16 @@ export function Website() {
         <Film />
         <div className="bf-study-entry"><a className="bf-link" href="more/#living-canvas">Living Canvas — check your painting after a shift</a> <a className="bf-link" href="#learning-study">Participating in the optional learning study? Start the pre-test before exploring.</a></div>
         <div id="exhibition" />
-        <Room3D>        
-          <div className="bf-collection-heading"><p className="bf-room">The collection · Room 711</p><h2 id="bf-collection-title" className="bf-h2">Inside Room 711</h2><p className="bf-lede">The Louvre’s largest room. Scroll to walk in, drag to look around. What you learn here may help you on duty.</p><p className="bf-count" aria-live="polite">Your discoveries: {mona.found + cana.found} / {mona.total + cana.total}</p></div>
-          <div className="bf-collection-grid">
-            <a className="bf-collection-card" href="#mona-story"><img src="/artwork/mona-lisa.jpg" alt="" loading="lazy" decoding="async" /><span>01 · Leonardo da Vinci</span><strong>Mona Lisa</strong><small>{mona.found} / {mona.total} discovered · Explore →</small></a>
-            <a className="bf-collection-card" href="#cana"><img src="/artwork/wedding-at-cana.jpg" alt="" loading="lazy" decoding="async" /><span>02 · Paolo Veronese</span><strong>The Wedding Feast at Cana</strong><small>{cana.found} / {cana.total} discovered · Explore →</small></a>
-          </div>
+        <Room3D>
+          <details className="bf-r3-details">
+            <summary>Explore the paintings</summary>
+            <p>Simplified 3D model. Scroll to walk, drag to look around, or tap a stop.</p>
+            <p className="bf-count" aria-live="polite">Your discoveries: {mona.found + cana.found} / {mona.total + cana.total}</p>
+            <div className="bf-collection-grid">
+              <a className="bf-collection-card" href="#mona-story"><img src="/artwork/mona-lisa.jpg" alt="" loading="lazy" decoding="async" /><span>01 · Leonardo da Vinci</span><strong>Mona Lisa</strong><small>{mona.found} / {mona.total} discovered · Explore →</small></a>
+              <a className="bf-collection-card" href="#cana"><img src="/artwork/wedding-at-cana.jpg" alt="" loading="lazy" decoding="async" /><span>02 · Paolo Veronese</span><strong>The Wedding Feast at Cana</strong><small>{cana.found} / {cana.total} discovered · Explore →</small></a>
+            </div>
+          </details>
         </Room3D>
         <div id="mona-story" />
         <Catalogue playHref={GAME_URL} />

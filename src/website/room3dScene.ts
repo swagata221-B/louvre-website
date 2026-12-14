@@ -17,9 +17,9 @@ export interface Shot { id: string; label: string; s: number; pos: [number, numb
 export const SHOTS: Shot[] = [
   { id: 'room', label: 'Whole room', s: 0, pos: [11.5, 5.4, 15], yaw: -2.55, pitch: -0.13, fov: 58 },
   { id: 'mona', label: 'Mona Lisa', s: 0.3, pos: [0.35, 1.6, 2.2], yaw: -0.06, pitch: 0, fov: 46 },
-  { id: 'turn', label: 'Turn around', s: 0.56, pos: [0.35, 1.68, 2.0], yaw: Math.PI, pitch: 0.07, fov: 60 },
-  { id: 'cana', label: 'The Cana', s: 0.8, pos: [0, 2.1, -9.5], yaw: Math.PI, pitch: 0.13, fov: 56 },
-  { id: 'close', label: 'Up close', s: 1, pos: [0.9, 3.7, -16.6], yaw: Math.PI + 0.03, pitch: 0.04, fov: 46 },
+  { id: 'turn', label: 'Turn around', s: 0.56, pos: [0.35, 1.68, 2.0], yaw: -Math.PI, pitch: 0.07, fov: 60 },
+  { id: 'cana', label: 'The Cana', s: 0.8, pos: [0, 2.1, -9.5], yaw: -Math.PI, pitch: 0.13, fov: 56 },
+  { id: 'close', label: 'Up close', s: 1, pos: [0.9, 3.7, -16.6], yaw: -Math.PI + 0.03, pitch: 0.04, fov: 46 },
 ];
 
 /** The three stops of the visit and where each one stands on the floor (x, z). Kept in step with STOPS in Room3D.tsx. */
@@ -36,17 +36,14 @@ const step = (a: number, b: number, v: number) => smooth(clamp((v - a) / (b - a)
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const damp = (c: number, t: number, l: number, dt: number) => c + (t - c) * (1 - Math.exp(-l * dt));
 
-/** Camera at scroll progress s: holds at each shot, eases between them. */
+/** Ease to each shot without a flat section on either side of it. */
 function shotAt(s: number) {
   let i = 0; while (i < SHOTS.length - 2 && s > SHOTS[i + 1].s) i++;
   const a = SHOTS[i], b = SHOTS[i + 1];
-  const span = b.s - a.s, hold = span * 0.16;
-  const t = smooth(clamp((s - a.s - hold) / Math.max(1e-4, span - hold * 2), 0, 1));
+  const t = smooth(clamp((s - a.s) / (b.s - a.s), 0, 1));
   const lerp = (x: number, y: number) => x + (y - x) * t;
   return { pos: [lerp(a.pos[0], b.pos[0]), lerp(a.pos[1], b.pos[1]), lerp(a.pos[2], b.pos[2])] as const, yaw: lerp(a.yaw, b.yaw), pitch: lerp(a.pitch, b.pitch), fov: lerp(a.fov, b.fov) };
 }
-/** 0..1: how close s is to a shot, for the captions. */
-const near = (s: number, at: number, w = 0.075) => clamp(1 - Math.abs(s - at) / w, 0, 1);
 
 function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
@@ -158,8 +155,8 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
 }
 
 
-export interface Look { yaw: number; pitch: number; dragging: boolean; px: number; py: number }
-const PIN_AT: Record<StopId, [number, number, number]> = { entrance: [11.5, 2.4, 15], mona: [0.35, 2.55, 2.2], cana: [0, 2.6, -9.5] };
+export interface Look { yaw: number; pitch: number; dragging: boolean }
+const PIN_AT: Record<StopId, [number, number, number]> = { entrance: [11.5, 0.6, 15], mona: [0.35, 0.6, 2.2], cana: [0, 0.6, -9.5] };
 
 /** Mounts the scene into host and animates it from the scroll position of section. Returns a cleanup. */
 export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, api: RoomApi, onProgress: (s: number) => void, onFail: () => void): () => void {
@@ -177,23 +174,23 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 120);
   const resize = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); dirty = true; };
   resize(); const ro = new ResizeObserver(resize); ro.observe(host);
-  let p = 0, raf = 0, on = false, last = performance.now(), shown = -1, grow = reduced ? 1 : 0;
+  const readProgress = () => {
+    const r = section.getBoundingClientRect();
+    return clamp(-r.top / Math.max(1, r.height - host.clientHeight), 0, 1);
+  };
+  let p = readProgress(), raf = 0, on = false, last = performance.now(), shown = -1, grow = reduced ? 1 : 0;
+  let lookYaw = 0, lookPitch = 0;
   const route = scene.userData.route as THREE.Mesh, monaAt = scene.userData.monaAt as number;
   const lights = scene.userData.lights as { cana: THREE.SpotLight[]; mona: THREE.SpotLight };
   // Pins: HTML buttons pinned above each stop, hidden for the stop you are at and for stops behind you.
   const v = new THREE.Vector3();
   const placePins = (at: number) => {
     const here = stopAt(at), w = host.clientWidth, h = host.clientHeight;
-    // Keep pins off the room's introduction while it is on screen (rect relative to the stage).
-    const av = api.avoid, hr = host.getBoundingClientRect();
-    const ar = av && av.style.visibility !== 'hidden' && Number(av.style.opacity || 1) > 0.15 ? av.getBoundingClientRect() : null;
-    const blocker = ar ? { left: ar.left - hr.left, right: ar.right - hr.left, top: ar.top - hr.top, bottom: ar.bottom - hr.top } : null;
     for (const pin of api.pins) {
       if (!pin.el) continue;
       v.set(...PIN_AT[pin.stop]).project(camera);
-      let show = pin.stop !== here && v.z < 1 && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.85;
+      const show = pin.stop !== here && v.z > -1 && v.z < 1 && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.7;
       const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h;
-      if (show && blocker) show = !(px > blocker.left - 60 && px < blocker.right + 60 && py > blocker.top - 20 && py < blocker.bottom + 50);
       pin.el.dataset.on = show ? '1' : '0';
       if (show) pin.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
     }
@@ -209,13 +206,18 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
   };
   const tick = (now: number) => {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-    const r = section.getBoundingClientRect();
-    const target = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
-    const before = p; p = reduced ? target : damp(p, target, 6, dt); if (Math.abs(p - target) < 1e-4) p = target;
-    const L = look;
-    if (!L.dragging) { L.yaw = damp(L.yaw, reduced ? 0 : L.px * 0.05, 2.2, dt); L.pitch = damp(L.pitch, reduced ? 0 : -L.py * 0.03, 2.2, dt); }
+    const target = readProgress();
+    const before = p;
+    p = reduced ? target : damp(p, target, 14, dt);
+    if (Math.abs(p - target) < 1e-4) p = target;
+    const previousYaw = lookYaw, previousPitch = lookPitch;
+    lookYaw = look.dragging ? look.yaw : reduced ? 0 : damp(lookYaw, 0, 6, dt);
+    lookPitch = look.dragging ? look.pitch : reduced ? 0 : damp(lookPitch, 0, 6, dt);
+    if (Math.abs(lookYaw) < 1e-4) lookYaw = 0;
+    if (Math.abs(lookPitch) < 1e-4) lookPitch = 0;
+    if (!look.dragging) { look.yaw = lookYaw; look.pitch = lookPitch; }
     const c = shotAt(p);
-    const yaw = c.yaw + L.yaw, pitch = c.pitch + L.pitch;
+    const yaw = c.yaw + lookYaw, pitch = c.pitch + lookPitch;
     camera.position.set(c.pos[0], c.pos[1], c.pos[2]);
     camera.lookAt(c.pos[0] + Math.sin(yaw) * Math.cos(pitch), c.pos[1] + Math.sin(pitch), c.pos[2] + Math.cos(yaw) * Math.cos(pitch));
     if (Math.abs(camera.fov - c.fov) > 0.01) { camera.fov = c.fov; camera.updateProjectionMatrix(); }
@@ -228,7 +230,7 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
     // Light follows attention: the Mona Lisa's lamp near her, the Cana's lamps brighten as you turn to it.
     lights.mona.intensity = 14 + 10 * (1 - Math.min(1, Math.abs(p - 0.3) / 0.2));
     for (const l of lights.cana) l.intensity = 110 + 70 * step(0.36, 0.8, p);
-    if (dirty || before !== p || L.dragging || Math.abs(L.yaw) > 1e-4 || Math.abs(L.pitch) > 1e-4) { renderer.render(scene, camera); placePins(p); dirty = false; }
+    if (dirty || before !== p || previousYaw !== lookYaw || previousPitch !== lookPitch) { renderer.render(scene, camera); placePins(p); dirty = false; }
     const q = Math.round(p * 400) / 400; if (q !== shown) { shown = q; onProgress(q); }
     if (on) raf = requestAnimationFrame(tick);
   };

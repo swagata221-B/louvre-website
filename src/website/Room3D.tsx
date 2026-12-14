@@ -21,16 +21,14 @@ const STOPS: { id: StopId; label: string; full: string; s: number; hash: string 
 /** Scroll position where the camera has turned from the Mona Lisa to face the Cana (SHOTS 'turn'). */
 const ACROSS = 0.56;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const near = (s: number, at: number, w = 0.075) => clamp(1 - Math.abs(s - at) / w, 0, 1);
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const phaseAt = (s: number) => (s < 0.15 ? 'entrance' : s < 0.43 ? 'mona' : s < 0.68 ? 'across' : 'cana');
+const phaseAt = (s: number) => (s < 0.26 ? 'entrance' : s < 0.52 ? 'mona' : s < 0.76 ? 'across' : 'cana');
 
-type Action = { label: string; go?: number; hash?: string; to?: string; primary?: boolean };
-const ACTIONS: Record<ReturnType<typeof phaseAt>, Action[]> = {
-  entrance: [{ label: 'Walk to the Mona Lisa', go: 0.3, hash: 'room711-mona-lisa', primary: true }],
-  mona: [{ label: 'Look across the room', go: ACROSS, hash: 'room711-across', primary: true }, { label: 'Inspect the Mona Lisa', to: 'mona-story' }],
-  across: [{ label: 'Walk to the Cana', go: 0.8, hash: 'room711-cana', primary: true }, { label: 'Back to the Mona Lisa', go: 0.3, hash: 'room711-mona-lisa' }],
-  cana: [{ label: 'Inspect the Cana', to: 'conservation', primary: true }],
+const ACTIONS = {
+  entrance: { label: 'Walk to the Mona Lisa', at: 0.3, hash: 'room711-mona-lisa' },
+  mona: { label: 'Look across the room', at: ACROSS, hash: 'room711-across' },
+  across: { label: 'Walk to the Cana', at: 0.8, hash: 'room711-cana' },
+  cana: { label: 'Inspect the Cana', exhibit: 'conservation' },
 };
 const HASHES: Record<string, number> = { 'room711-across': ACROSS, ...Object.fromEntries(STOPS.map(st => [st.hash, st.s])) };
 
@@ -40,8 +38,8 @@ export function Room3D({ children }: { children?: ReactNode }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [fallback, setFallback] = useState(false);
   const [s, setS] = useState(0);
-  const look = useRef({ yaw: 0, pitch: 0, dragging: false, x: 0, y: 0, px: 0, py: 0, x0: 0, y0: 0 });
-  const api = useRef<RoomApi>({ pins: STOPS.map(st => ({ stop: st.id, el: null })), pick: null, avoid: null });
+  const look = useRef({ yaw: 0, pitch: 0, dragging: false, x: 0, y: 0, x0: 0, y0: 0 });
+  const api = useRef<RoomApi>({ pins: STOPS.map(st => ({ stop: st.id, el: null })), pick: null });
 
   useEffect(() => {
     const host = hostRef.current, section = sectionRef.current; if (!host || !section) return;
@@ -59,16 +57,16 @@ export function Room3D({ children }: { children?: ReactNode }) {
   useEffect(() => {
     if (!fallback) return;
     const el = sectionRef.current; if (!el) return;
-    const onScroll = () => { const r = el.getBoundingClientRect(); setS(clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1)); };
+    const onScroll = () => { const r = el.getBoundingClientRect(); setS(clamp(-r.top / Math.max(1, r.height - (stageRef.current?.offsetHeight ?? innerHeight)), 0, 1)); };
     onScroll(); addEventListener('scroll', onScroll, { passive: true });
     return () => removeEventListener('scroll', onScroll);
   }, [fallback]);
 
   /** Scroll position of the room at progress at. */
-  const yOf = (at: number) => { const el = sectionRef.current; if (!el) return 0; return el.getBoundingClientRect().top + scrollY + at * (el.offsetHeight - innerHeight) + 1; };
+  const yOf = (at: number) => { const el = sectionRef.current; if (!el) return 0; return el.getBoundingClientRect().top + scrollY + at * (el.offsetHeight - (stageRef.current?.offsetHeight ?? innerHeight)) + 1; };
   const go = (at: number, hash?: string) => {
     if (hash && location.hash !== `#${hash}`) history.pushState(null, '', `#${hash}`);
-    scrollToY(yOf(at), reducedMotion());
+    scrollToY(yOf(at), reducedMotion(), 1.35);
   };
   const goTo = (id: string) => {
     const el = document.getElementById(id); if (!el) return;
@@ -94,8 +92,7 @@ export function Room3D({ children }: { children?: ReactNode }) {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
   const move = (e: React.PointerEvent) => {
-    const L = look.current; const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    L.px = (e.clientX - r.left) / r.width - 0.5; L.py = (e.clientY - r.top) / r.height - 0.5;
+    const L = look.current;
     if (!L.dragging) {
       if (e.pointerType === 'mouse' && stageRef.current) stageRef.current.style.cursor = api.current.pick?.(e.clientX, e.clientY) ? 'pointer' : '';
       return;
@@ -109,52 +106,41 @@ export function Room3D({ children }: { children?: ReactNode }) {
 
   const phase = phaseAt(s);
   const here = phase === 'across' ? 'mona' : phase;
-  const actions = ACTIONS[phase];
+  const action = ACTIONS[phase];
 
   return (
-    <section ref={sectionRef} className="bf-room3d" aria-labelledby="bf-collection-title" style={{ height: '520vh' }}>
-      {Object.entries(HASHES).map(([h, at]) => <span key={h} id={h} className="bf-r3-anchor" style={{ top: `calc(${at} * (520vh - 100vh) + 1px)` }} />)}
-      <div ref={stageRef} className="bf-r3-stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-        <div ref={hostRef} className="bf-r3-canvas">{fallback && <RoomView />}</div>
-        <div className="bf-r3-pins" aria-hidden="true">
-          {STOPS.map((st, i) => (
-            <button key={st.id} ref={el => { api.current.pins[i].el = el; }} type="button" tabIndex={-1} className="bf-r3-pin" data-on="0" onClick={() => goStop(st.id)}>
-              <span>{st.full}</span>
-            </button>
-          ))}
-        </div>
-        <div ref={el => { api.current.avoid = el; }} className="bf-r3-intro" style={{ opacity: 1 - clamp(s / 0.12, 0, 1), visibility: s > 0.13 ? 'hidden' : 'visible' }}>
-          {children}
-        </div>
-        <p className="bf-r3-line" style={{ opacity: near(s, 0.3) }}><b>Mona Lisa.</b> <span>77 × 53 cm, behind glass in the middle of the room.</span></p>
-        <p className="bf-r3-line" style={{ opacity: near(s, ACROSS) }}><b>Across the room.</b> <span>She faces the largest painting in the Louvre.</span></p>
-        <p className="bf-r3-line" style={{ opacity: near(s, 0.8) }}><b>The Wedding Feast at Cana.</b> <span>6.77 × 9.94 m, with about 130 figures.</span></p>
-        <p className="bf-r3-line" style={{ opacity: near(s, 1, 0.06) }}><b>Look closer.</b> <span>Inspect the Cana to see its layers and what threatens them.</span></p>
-        <p className="bf-r3-note">{fallback
-          ? 'An illustration of Room 711: this browser could not show the 3D model. The stops and buttons still take you through the room.'
-          : 'A simplified 3D model of the room. Every painting is shown at its real size. Tap the gold route, a ring or a painting to walk there; drag to look around.'}</p>
-        <div className="bf-r3-dock">
-          <div className="bf-r3-actions" role="group" aria-label="Next in Room 711">
-            {actions.map(a => (
-              <button key={a.label} type="button" className={a.primary ? 'primary' : ''} onClick={() => (a.to ? goTo(a.to) : go(a.go!, a.hash))}>
-                {a.label}
-              </button>
+    <>
+      <section ref={sectionRef} className="bf-room3d" aria-labelledby="bf-collection-title">
+        {Object.entries(HASHES).map(([h, at]) => <span key={h} id={h} className="bf-r3-anchor" style={{ top: `calc(${at} * var(--bf-r3-travel) + 1px)` }} />)}
+        <div ref={stageRef} className="bf-r3-stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+          <div ref={hostRef} className="bf-r3-canvas">{fallback && <RoomView />}</div>
+          <div className="bf-r3-pins" aria-hidden="true">
+            {STOPS.map((st, i) => (
+              <button key={st.id} ref={el => { api.current.pins[i].el = el; }} type="button" tabIndex={-1} className="bf-r3-pin" data-on="0" onClick={() => goStop(st.id)} />
             ))}
           </div>
-          <nav className="bf-r3-stops" aria-label="Stops in Room 711">
-            <ol>
-              {STOPS.map((st, i) => (
-                <li key={st.id}>
-                  <a href={`#${st.hash}`} aria-label={st.full} aria-current={here === st.id ? 'location' : undefined} className={here === st.id ? 'on' : ''}
-                    onClick={e => { e.preventDefault(); go(st.s, st.hash); }}>
-                    <i aria-hidden="true">{i + 1}</i> {st.label}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
+          <h2 id="bf-collection-title" className="bf-r3-intro bf-h2" style={{ opacity: 1 - clamp(s / 0.14, 0, 1) }}>Inside Room 711</h2>
+          {fallback && <p className="bf-r3-note">Room 711 illustration</p>}
+          <div className="bf-r3-dock">
+            <button type="button" className="bf-r3-action" onClick={() => ('exhibit' in action ? goTo(action.exhibit) : go(action.at, action.hash))}>
+              {action.label}
+            </button>
+            <nav className="bf-r3-stops" aria-label="Stops in Room 711">
+              <ol>
+                {STOPS.map(st => (
+                  <li key={st.id}>
+                    <a href={`#${st.hash}`} aria-label={st.full} aria-current={here === st.id ? 'location' : undefined} className={here === st.id ? 'on' : ''}
+                      onClick={e => { e.preventDefault(); go(st.s, st.hash); }}>
+                      {st.label}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+      {children}
+    </>
   );
 }

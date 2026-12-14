@@ -20,7 +20,11 @@ export function startSmoothScroll(): () => void {
 export function holdScroll(hold: boolean) { if (!lenis) return; if (hold) lenis.stop(); else lenis.start(); }
 
 /** Scroll to a page position through the one scroll controller: Lenis when it runs, the browser otherwise. */
-export function scrollToY(y: number, immediate = false) {
-  if (lenis) { lenis.scrollTo(y, { immediate, force: true }); return; }
+export function scrollToY(y: number, immediate = false, duration?: number) {
+  if (lenis) {
+    const timing = duration === undefined ? {} : { duration, easing: (t: number) => (1 - Math.cos(Math.PI * t)) / 2 };
+    lenis.scrollTo(y, { immediate, force: true, ...timing });
+    return;
+  }
   window.scrollTo({ top: y, behavior: immediate ? 'auto' : 'smooth' });
 }

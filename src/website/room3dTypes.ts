@@ -4,6 +4,5 @@
 /** The three stops of the visit to Room 711. */
 export type StopId = 'entrance' | 'mona' | 'cana';
 
-/** Shared with Room3D.tsx: HTML pins the scene positions each frame, a picker the page calls on a tap,
- *  and an element the pins keep clear of. */
-export interface RoomApi { pins: { stop: StopId; el: HTMLElement | null }[]; pick: ((x: number, y: number) => StopId | null) | null; avoid: HTMLElement | null }
+/** Shared with Room3D.tsx: HTML pins the scene positions each frame, and a picker the page calls on a tap. */
+export interface RoomApi { pins: { stop: StopId; el: HTMLElement | null }[]; pick: ((x: number, y: number) => StopId | null) | null }
