@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ArtworkInspector } from '../heritage/HeritageUI';
 import type { ArtworkId } from '../heritage/heritageStore';
 import { setMuted, sound } from '../heritage/sound';
-import { ArtworkStory, Conservation, Invitation, Layers, Quiz } from './Exhibition';
+import { ArtworkStory, Invitation, Layers, Quiz } from './Exhibition';
 import { Film } from './Film';
 import { MonaGaze } from './MonaGaze';
 import { Catalogue } from './Catalogue';
@@ -82,8 +82,7 @@ export function Website() {
         <div id="cana" />
         <ArtworkStory id="cana" onInspect={setInspect} intro="Opposite the Mona Lisa hangs Veronese’s enormous banquet scene, with about 130 figures. Scroll to see the details." />
         <div id="conservation" />
-        <Layers />
-        <Conservation onPlay={GAME_URL} />
+        <Layers onPlay={GAME_URL} livingCanvas="more/#living-canvas" />
         <div id="quiz" />
         <Quiz />
         <LearningStudy play={GAME_URL} />

@@ -634,3 +634,41 @@ html.bf-locked .bf-cursor { opacity: 0; }
   .bf-r3-line { bottom: 3.6rem; } .bf-r3-line b { font-size: 1.9rem; }
   .bf-r3-views { bottom: .5rem; } .bf-r3-views button { min-height: 30px; padding: .3rem .6rem; font-size: .82rem; }
 }
+
+/* ── The painting remembers: layers, then the room ── */
+.bf-layers-sec[data-layer='room'] { --mood: #17343a; }
+.bf-ex-tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin: .2rem 0 1rem; }
+.bf-ex-tabs button { padding: .4rem .85rem; border-radius: 999px; border: 1px solid rgba(201, 162, 74, .45); background: transparent; color: rgba(239, 230, 210, .8); font: 600 .95rem/1 'Cormorant Garamond', Georgia, serif; cursor: pointer; min-height: 34px; }
+.bf-ex-tabs button[aria-pressed='true'] { background: rgba(232, 197, 106, .18); color: #f3dc95; border-color: #e8c56a; }
+.bf-ex-tabs button:focus-visible { outline: 2px solid #f3dc95; outline-offset: 2px; }
+.bf-ex-room { display: grid; gap: .55rem; }
+.bf-ex-room .bf-lede { margin: 0 0 .3rem; }
+.bf-ex-room .bf-note { margin: .2rem 0; font-size: .95rem; }
+.bf-ex-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: .4rem; }
+.bf-ex-cta .bf-btn { margin: 0; }
+.bf-ex-label { margin: 1rem 0 0; text-align: center; font: italic 500 1rem/1.3 'Cormorant Garamond', Georgia, serif; color: var(--gilt-hi); }
+.bf-stack-wrap { flex-direction: column; }
+@media (max-width: 760px) {
+  .bf-ex-room { grid-row: 3; gap: .3rem; }
+  .bf-ex-room .bf-lede, .bf-ex-room .bf-note { display: none; }
+  .bf-ex-tabs { grid-row: 1; margin: .2rem 0 0; }
+  .bf-ex-label { display: none; }
+  .bf-ex-room .bf-slider { padding: .2rem 0; }
+}
+@media (max-width: 760px) {
+  .bf-layers-sec .bf-layers-stage { grid-template-rows: auto auto 30svh auto; }
+  .bf-layers-sec .bf-layers-copy .bf-h2 { grid-row: 1; margin-bottom: 0; }
+  .bf-layers-sec .bf-ex-tabs { grid-row: 2; }
+  .bf-layers-sec .bf-stack-wrap { grid-row: 3; height: 30svh; }
+  .bf-layers-sec .bf-layer-list, .bf-layers-sec .bf-ex-room { grid-row: 4; }
+}
+@media (max-width: 760px) {
+  .bf-layers-sec[data-layer='room'] .bf-layers-stage { grid-template-rows: auto auto 19svh auto; }
+  .bf-layers-sec[data-layer='room'] .bf-stack-wrap { height: 19svh; }
+  .bf-layers-sec[data-layer='room'] .bf-stack { width: 44vw; }
+  .bf-ex-room .bf-slider { gap: .1rem; font-size: .95rem; }
+  .bf-ex-room .bf-verdict { margin: .2rem 0; font-size: 1.1rem; }
+  .bf-ex-room .bf-verdict span { display: none; }
+  .bf-ex-cta { gap: .6rem; }
+  .bf-ex-cta .bf-btn { padding: .7rem 1rem; font-size: .85rem; }
+}

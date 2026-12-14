@@ -153,42 +153,71 @@ const LAYERS = [
   { key: 'stretcher', name: 'Wooden frame', text: 'Timber bars hold the canvas taut from behind. Wood, glue and linen all swell in damp air, and not by the same amount.' },
 ] as const;
 
-export function Layers() {
+/** One exhibit, one painting: the Cana comes apart into its layers, settles back together,
+ *  then the visitor changes the room around it and sees the simulated condition years ahead. */
+export function Layers({ onPlay, livingCanvas }: { onPlay: string; livingCanvas: string }) {
   const [ref, p] = useSectionProgress<HTMLElement>();
-  const explode = smooth(0.02, 0.2, p);
-  const active = p < 0.22 ? -1 : Math.min(LAYERS.length - 1, Math.floor(((p - 0.22) / 0.68) * LAYERS.length));
-  const done = p > 0.93;
-  const jump = (i: number) => {
+  const lp = Math.min(1, p / 0.62);
+  const roomPhase = p > 0.68;
+  const explode = smooth(0.02, 0.2, lp) * (1 - smooth(0.62, 0.7, p));
+  const active = roomPhase || lp < 0.22 ? -1 : Math.min(LAYERS.length - 1, Math.floor(((lp - 0.22) / 0.7) * LAYERS.length));
+  const [env, setEnv] = useState<Environment>(DEFAULT_ENV);
+  const [years, setYears] = useState(10);
+  const condition = useHeritage(s => s.artworks.cana.condition);
+  const informed = useHeritage(s => s.knowledge.includes(CANA_KNOWLEDGE));
+  const a = useMemo(() => assess(env, 'canvas'), [env]);
+  const future = project(condition, env, 'canvas', years);
+  const go = (at: number) => {
     const el = ref.current; if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
-    const at = 0.22 + ((i + 0.5) / LAYERS.length) * 0.68;
     window.scrollTo({ top: top + at * (el.offsetHeight - window.innerHeight), behavior: 'smooth' });
   };
+  const jump = (i: number) => go((0.22 + ((i + 0.5) / LAYERS.length) * 0.7) * 0.62);
   return (
-    <section ref={ref} className="bf-layers-sec" style={{ height: '340vh' }} data-layer={active < 0 ? 'none' : LAYERS[active].key} aria-labelledby="bf-layers-title">
+    <section ref={ref} className="bf-layers-sec" style={{ height: '470vh' }} data-layer={roomPhase ? 'room' : active < 0 ? 'none' : LAYERS[active].key} aria-labelledby="bf-layers-title">
       <div className="bf-layers-stage" style={{ ['--e' as string]: explode.toFixed(3) }}>
         <div className="bf-layers-copy">
-          <h2 id="bf-layers-title" className="bf-h2">A painting is built in layers</h2>
-          <p className="bf-lede">What you see is only the top few tenths of a millimetre. Underneath, a painting on canvas is a stack of very different materials.</p>
-          <ol className="bf-layer-list">
-            {LAYERS.map((l, i) => (
-              <li key={l.key} className={i === active ? 'is-on' : ''} aria-current={i === active ? 'step' : undefined}>
-                <button type="button" onClick={() => jump(i)}><span className="bf-layer-n" aria-hidden="true">{i + 1}</span>{l.name}</button>
-                <p>{l.text}</p>
-              </li>
-            ))}
-          </ol>
-          <p className={`bf-layers-end${done ? ' is-on' : ''}`}>When the air changes, every layer moves its own way. Where they pull against each other, the paint cracks. That is why the next room watches the air.</p>
+          <h2 id="bf-layers-title" className="bf-h2">The painting remembers</h2>
+          <div className="bf-ex-tabs" role="group" aria-label="Parts of this exhibit">
+            <button type="button" aria-pressed={!roomPhase} onClick={() => go(0.12)}>1 · See the layers</button>
+            <button type="button" aria-pressed={roomPhase} onClick={() => go(0.8)}>2 · Change the room</button>
+          </div>
+          {!roomPhase ? (
+            <>
+              <p className="bf-lede">What you see is only the top few tenths of a millimetre. Underneath, a painting on canvas is a stack of very different materials.</p>
+              <ol className="bf-layer-list">
+                {LAYERS.map((l, i) => (
+                  <li key={l.key} className={i === active ? 'is-on' : ''} aria-current={i === active ? 'step' : undefined}>
+                    <button type="button" onClick={() => jump(i)}><span className="bf-layer-n" aria-hidden="true">{i + 1}</span>{l.name}</button>
+                    <p>{l.text}</p>
+                  </li>
+                ))}
+              </ol>
+              <p className={`bf-layers-end${lp > 0.93 ? ' is-on' : ''}`}>When the air changes, every layer moves its own way. Where they pull against each other, the paint cracks.</p>
+            </>
+          ) : (
+            <div className="bf-ex-room">
+              <p className="bf-lede">Now change the room around it and look ahead.</p>
+              <label className="bf-slider"><span>Light on the painting</span><output>{env.lux} lux</output><input type="range" min={30} max={300} step={10} value={env.lux} onChange={e => setEnv({ ...env, lux: Number(e.target.value) })} /></label>
+              <label className="bf-slider"><span>Relative humidity</span><output>{env.rh}%</output><input type="range" min={30} max={75} value={env.rh} onChange={e => setEnv({ ...env, rh: Number(e.target.value) })} /></label>
+              <label className="bf-slider"><span>Visitors in the room</span><output>{env.crowd}%</output><input type="range" min={0} max={100} step={5} value={env.crowd} onChange={e => setEnv({ ...env, crowd: Number(e.target.value) })} /></label>
+              <label className="bf-slider bf-years"><span>Look ahead</span><output>{years === 0 ? 'Now' : `${years} year${years === 1 ? '' : 's'}`}</output><input type="range" min={0} max={10} step={1} value={years} onChange={e => setYears(Number(e.target.value))} /></label>
+              <p className={`bf-verdict v-${a.level.replace(' ', '-')}`}>{a.level === 'stable' ? 'Stable' : a.level === 'watch' ? 'Watch closely' : 'At risk'}<span>simulated condition {future.toFixed(0)} / 100 · humidity at the surface {a.effectiveRh.toFixed(0)}%</span></p>
+              <p className="bf-note">An educational simulation with illustrative numbers, not conservation science.{informed ? ' You have already studied the Cana’s canvas.' : ''}</p>
+              <div className="bf-ex-cta"><a className="bf-btn" href={onPlay}>Play the conservation mission</a><a className="bf-link" href={livingCanvas}>See what your shifts changed</a></div>
+            </div>
+          )}
         </div>
         <div className="bf-stack-wrap" aria-hidden="true">
           <div className="bf-stack">
             {LAYERS.map((l, i) => (
               <div key={l.key} className={`bf-plate bf-plate-${l.key}${i === active ? ' is-on' : ''}${active >= 0 && i !== active ? ' is-dim' : ''}`} style={{ ['--i' as string]: i }}>
-                {l.key === 'paint' && <img src={MASTERPIECES.cana.image} alt="" />}
+                {l.key === 'paint' && <img src={MASTERPIECES.cana.image} alt="" style={roomPhase ? { filter: conditionFilter(future) } : undefined} />}
                 <span className="bf-plate-tag">{l.name}</span>
               </div>
             ))}
           </div>
+          {roomPhase && <p className="bf-ex-label">The Cana {years === 0 ? 'today' : `in ${years} year${years === 1 ? '' : 's'}`} at these settings (simulation)</p>}
         </div>
       </div>
     </section>
