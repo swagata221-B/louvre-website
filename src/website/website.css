@@ -677,7 +677,7 @@ html.bf-locked .bf-cursor { opacity: 0; }
 .bf-sketch { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s; }
 .bf-sketch.on { opacity: 1; }
 .bf-sketch svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.bf-sketch path { fill: none; stroke: #f3dc95; stroke-width: .42; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; filter: drop-shadow(0 0 3px rgba(0, 0, 0, .8)); }
+.bf-sketch path { fill: none; stroke: #f3dc95; stroke-width: .42; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .9s cubic-bezier(.3, .7, .2, 1); filter: drop-shadow(0 0 3px rgba(0, 0, 0, .8)); }
 .bf-sketch-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #f3dc95; box-shadow: 0 0 0 3px rgba(243, 220, 149, .25), 0 0 10px rgba(0, 0, 0, .7); }
 .bf-sketch-label { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; padding: .15rem .5rem; border-radius: 999px; background: rgba(8, 13, 24, .72); color: #f3dc95; font: italic 600 .85rem/1.2 'Cormorant Garamond', Georgia, serif; }
 .bf-sketch-list { margin: .4rem 0 .5rem; padding-left: 1.1rem; display: grid; gap: .35rem; }
@@ -685,10 +685,70 @@ html.bf-locked .bf-cursor { opacity: 0; }
 /* A slowly turning ring of words around the Mona Lisa close-up. */
 .bf-gaze-art { position: relative; isolation: isolate; }
 .bf-gaze-art canvas { position: relative; z-index: 1; }
-.bf-gaze-ring { position: absolute; left: 50%; top: 0; width: 134%; height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); margin-top: calc(50% * 300 / 340); z-index: 0; pointer-events: none; animation: bfSpin 60s linear infinite; }
+.bf-gaze-ring { position: absolute; left: 50%; top: 0; width: 134%; height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); margin-top: calc(50% * 300 / 340); z-index: 0; pointer-events: none; opacity: 0; }
 .bf-gaze-ring text { font: 600 7.4px 'Cinzel', Georgia, serif; fill: rgba(236, 210, 142, .62); text-transform: uppercase; }
-@keyframes bfSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .bf-gaze-ring { animation: none; } }
+/* One short entrance turn, then a still ring that can be read. */
+.bf-gaze.ring-in .bf-gaze-ring { animation: bfRingIn 2.4s cubic-bezier(.2, .7, .2, 1) .2s both; }
+@keyframes bfRingIn { from { opacity: 0; transform: translate(-50%, -50%) rotate(-100deg); } to { opacity: 1; transform: translate(-50%, -50%) rotate(0deg); } }
+@media (prefers-reduced-motion: reduce) { .bf-gaze-ring, .bf-gaze.ring-in .bf-gaze-ring { animation: none; opacity: 1; } }
 .bf-gaze-art figcaption { position: relative; z-index: 1; margin-top: calc(17% + 1rem); }
 .bf-gaze { overflow-x: clip; }
 @media (max-width: 760px) { .bf-gaze-ring { display: none; } .bf-gaze-art figcaption { margin-top: 1.3rem; } }
+
+/* ── Room 711: stops, pins and the next action ── */
+.bf-r3-anchor { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
+.bf-r3-pins { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.bf-r3-pin { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+.bf-r3-pin[data-on='1'] { opacity: 1; visibility: visible; }
+.bf-r3-pin span { position: relative; display: block; transform: translate(-50%, calc(-100% - 12px)); padding: .38rem .85rem; border: 1px solid rgba(243, 220, 149, .6); border-radius: 999px; background: rgba(8, 13, 24, .74); color: #f3dc95; font: italic 600 1rem/1.1 'Cormorant Garamond', Georgia, serif; white-space: nowrap; box-shadow: 0 8px 22px rgba(0, 0, 0, .5); }
+.bf-r3-pin span::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 12px; background: rgba(243, 220, 149, .75); }
+.bf-r3-pin:hover span { background: rgba(28, 34, 50, .9); }
+.bf-r3-dock { position: absolute; z-index: 3; left: 50%; bottom: 1.1rem; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .55rem; width: max-content; max-width: calc(100% - 1rem); }
+.bf-r3-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.bf-r3-actions button { min-height: 44px; padding: .55rem 1.25rem; border: 1px solid rgba(243, 220, 149, .55); border-radius: 999px; background: rgba(8, 13, 24, .72); color: #f3dc95; font: 600 1.05rem/1 'Cormorant Garamond', Georgia, serif; cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.bf-r3-actions button.primary { border-color: transparent; background: linear-gradient(180deg, #f0d27f, #c9a24a); color: #1a1408; font-weight: 700; box-shadow: 0 10px 28px rgba(0, 0, 0, .45); }
+.bf-r3-actions button:hover { filter: brightness(1.08); }
+.bf-r3-stops ol { display: flex; gap: .25rem; margin: 0; padding: .3rem; list-style: none; border-radius: 999px; background: rgba(8, 13, 24, .62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.bf-r3-stops a { display: flex; align-items: center; gap: .45rem; min-height: 36px; padding: .4rem .85rem; border-radius: 999px; color: rgba(239, 230, 210, .8); text-decoration: none; font: 600 .98rem/1 'Cormorant Garamond', Georgia, serif; white-space: nowrap; }
+.bf-r3-stops a i { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border: 1px solid currentColor; border-radius: 50%; font: 700 .7rem/1 'Cinzel', Georgia, serif; font-style: normal; }
+.bf-r3-stops a.on { background: rgba(232, 197, 106, .2); color: #f3dc95; }
+.bf-r3-actions button:focus-visible, .bf-r3-stops a:focus-visible { outline: 2px solid #f3dc95; outline-offset: 3px; }
+.bf-r3-line { bottom: clamp(8.6rem, 19vh, 11rem); }
+.bf-r3-intro { bottom: clamp(8.2rem, 17vh, 10rem); }
+@media (max-width: 760px) {
+  .bf-r3-dock { left: .5rem; right: .5rem; transform: none; width: auto; max-width: none; }
+  .bf-r3-actions button { min-height: 42px; padding: .5rem 1rem; font-size: 1rem; }
+  .bf-r3-stops ol { justify-content: center; }
+  .bf-r3-stops a { padding: .4rem .55rem; font-size: .9rem; gap: .3rem; }
+  .bf-r3-line { bottom: 7.9rem; }
+  .bf-r3-intro { bottom: 7.6rem; }
+  .bf-r3-pin span { font-size: .9rem; padding: .3rem .65rem; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .bf-r3-dock { flex-direction: row; bottom: .5rem; }
+  .bf-r3-actions button { min-height: 36px; padding: .35rem .9rem; font-size: .92rem; }
+  .bf-r3-stops a { min-height: 30px; padding: .3rem .55rem; font-size: .85rem; }
+  .bf-r3-line { bottom: 3.6rem; }
+  .bf-r3-intro { bottom: 3.4rem; }
+}
+
+/* Composition: one annotation at a time, chosen by the visitor. */
+.bf-sketch path.drawn { stroke-dashoffset: 0; }
+.bf-sketch > span { opacity: 0; transition: opacity .4s .35s; }
+.bf-sketch > span.drawn { opacity: 1; }
+.bf-comp-pick { display: flex; flex-wrap: wrap; gap: .35rem; margin: .2rem 0 .7rem; }
+.bf-comp-pick button { min-height: 38px; padding: .35rem .9rem; border: 1px solid rgba(243, 220, 149, .45); border-radius: 999px; background: rgba(8, 13, 24, .55); color: rgba(239, 230, 210, .85); font: 600 1rem/1 'Cormorant Garamond', Georgia, serif; cursor: pointer; }
+.bf-comp-pick button[aria-pressed='true'] { background: #e8c56a; border-color: #e8c56a; color: #1a1408; }
+.bf-comp-pick button:focus-visible, .bf-comp-src a:focus-visible { outline: 2px solid #f3dc95; outline-offset: 2px; }
+.bf-comp-note p, .bf-comp-hint { margin: 0 0 .45rem; font: 500 1.08rem/1.45 'Cormorant Garamond', Georgia, serif; }
+.bf-comp .bf-comp-note p.bf-comp-kind { display: inline-block; margin-bottom: .35rem; padding: .1rem .55rem; border-radius: 4px; font: 700 .78rem/1.4 'Cinzel', Georgia, serif; letter-spacing: .04em; }
+.bf-comp-kind.observation { background: rgba(159, 211, 199, .16); color: #9fd3c7; }
+.bf-comp-kind.interpretation { background: rgba(232, 197, 106, .16); color: #f3dc95; }
+.bf-comp .bf-comp-note p.bf-comp-src { margin: 0; font: italic 500 .95rem/1.35 'Cormorant Garamond', Georgia, serif; color: rgba(239, 230, 210, .8); }
+.bf-comp-src a { color: #f3dc95; }
+.bf-comp .bf-comp-hint { font-style: italic; color: rgba(239, 230, 210, .8); }
+@media (prefers-reduced-motion: reduce) { .bf-sketch path, .bf-sketch > span { transition: none; } }
+@media (max-width: 380px) {
+  .bf-r3-actions { flex-wrap: nowrap; gap: .35rem; }
+  .bf-r3-actions button { padding: .45rem .7rem; font-size: .92rem; white-space: nowrap; }
+}

@@ -94,3 +94,27 @@ test('mobile visitors can navigate directly to the exhibition', async ({ page })
 test('optional study requires consent and a complete pre-test',async({page})=>{await page.goto('/#learning-study');const begin=page.getByRole('button',{name:'Begin pre-test'});await expect(begin).toBeDisabled();await page.getByRole('checkbox',{name:/18 or older/}).check();await begin.click();const submit=page.getByRole('button',{name:'Submit pre-test'});await expect(submit).toBeDisabled();for(const f of await page.locator('.bf-study fieldset').all())await f.getByRole('radio').first().check();await submit.click();await expect(page.getByText('Pre-test saved without feedback.',{exact:false})).toBeVisible();await page.reload();await expect(page.getByText('Pre-test saved without feedback.',{exact:false})).toBeVisible();});
 
 test('active study hides practice quiz feedback across reload and restores it on withdrawal',async({page})=>{await page.goto('/#learning-study');await page.getByRole('checkbox',{name:/18 or older/}).check();await page.getByRole('button',{name:'Begin pre-test'}).click();await expect(page.getByRole('heading',{name:'Practice quiz paused'})).toBeVisible();await expect(page.locator('.bf-quiz .bf-options')).toHaveCount(0);await page.reload();await expect(page.getByRole('heading',{name:'Practice quiz paused'})).toBeVisible();page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Delete my assessment data'}).click();await expect(page.locator('.bf-quiz .bf-options')).toBeVisible();});
+
+test('Room 711 stops lead from the entrance to the Mona Lisa, across the room to the Cana, and into its exhibit', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => sessionStorage.setItem('bf-loader-seen', '1'));
+  await page.goto('/#room711-entrance');
+  const dock = page.locator('.bf-r3-dock');
+  const here = () => dock.locator('a[aria-current="location"]');
+  await expect(here()).toHaveAttribute('aria-label', 'Entrance', { timeout: 10_000 });
+  await dock.getByRole('button', { name: 'Walk to the Mona Lisa' }).click();
+  await expect(here()).toHaveAttribute('aria-label', 'Mona Lisa', { timeout: 10_000 });
+  await expect(page).toHaveURL(/#room711-mona-lisa$/);
+  await dock.getByRole('button', { name: 'Look across the room' }).click();
+  await expect(dock.getByRole('button', { name: 'Walk to the Cana' })).toBeVisible({ timeout: 10_000 });
+  await dock.getByRole('button', { name: 'Walk to the Cana' }).click();
+  await expect(here()).toHaveAttribute('aria-label', 'The Wedding Feast at Cana', { timeout: 10_000 });
+  await dock.getByRole('button', { name: 'Inspect the Cana' }).click();
+  await expect(page).toHaveURL(/#conservation$/);
+  await expect(page.locator('#bf-layers-title')).toBeInViewport({ timeout: 10_000 });
+  // Back returns to the Cana stop; a stop link jumps straight back to the entrance.
+  await page.goBack();
+  await expect(here()).toHaveAttribute('aria-label', 'The Wedding Feast at Cana', { timeout: 10_000 });
+  await dock.getByRole('link', { name: 'Entrance' }).click();
+  await expect(here()).toHaveAttribute('aria-label', 'Entrance', { timeout: 10_000 });
+});

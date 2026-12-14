@@ -41,32 +41,40 @@ function useSectionProgress<T extends HTMLElement>() {
 }
 
 
-/** Leonardo's construction of the Mona Lisa, as lines in percent of the painting. */
-const ML_RATIO = 1435 / 960; // height / width of the reproduction, so the sketch is drawn without stretching
-const SKETCH = [
-  { id: 'pyramid', text: 'Head and folded hands make a pyramid, which gives the figure its calm.', d: 'M50 9 L22 89 L80 89 Z', dots: [[50, 9], [22, 89], [80, 89]], label: [50, 6, 'A pyramid'] },
-  { id: 'horizon', text: 'The horizon runs level with her gaze, carried from the lake on the right to the one on the left.', d: 'M2 25 L98 25', dots: [[2, 25], [98, 25]], label: [86, 22.5, 'The horizon'] },
-  { id: 'bridge', text: 'On the right, a bridge continues the line of her shoulder.', d: 'M66 49 L93 44.5', dots: [[66, 49], [93, 44.5]], label: [84, 41.5, 'The bridge'] },
-] as const;
+/** How the Mona Lisa is composed: lines a visitor can draw over the painting one at a time.
+ *  Each says whether it is something you can see or a reading of it, and where it comes from. */
+const ML_RATIO = 1435 / 960; // height / width of the reproduction, so the lines are drawn without stretching
+const LOUVRE_FOCUS_LANDSCAPE = 'https://focus.louvre.fr/en/node/42';
+const LOUVRE_TEACHING_FILE = 'https://api-www.louvre.fr/sites/default/files/2024-09/Dossier%20p%C3%A9dagogique%20Joconde.pdf';
+type CompLine = { id: string; label: string; kind: 'Observation' | 'Interpretation'; text: string; source: { label: string; url: string }; d: string; dots: [number, number][]; tag: [number, number, string] };
+const COMPOSITION: CompLine[] = [
+  { id: 'pose', label: 'Pose', kind: 'Interpretation',
+    text: 'She sits turned three-quarters, arms folded, hands crossed in front. Head and hands are often read as the points of a pyramid, which gives the figure its calm. The triangle is our drawing, not Leonardo’s.',
+    source: { label: 'Louvre teaching file on the Mona Lisa, p. 4 (pose)', url: LOUVRE_TEACHING_FILE },
+    d: 'M50 9 L22 89 L80 89 Z', dots: [[50, 9], [22, 89], [80, 89]], tag: [50, 6, 'Pose'] },
+  { id: 'horizon', label: 'Horizon', kind: 'Observation',
+    text: 'The lake on the right is continued by another lake on the left, and together they set the horizon level with her gaze.',
+    source: { label: 'Louvre, Focus: the landscape (“The lakes”)', url: LOUVRE_FOCUS_LANDSCAPE },
+    d: 'M2 25 L98 25', dots: [[2, 25], [98, 25]], tag: [86, 22.5, 'Horizon'] },
+  { id: 'bridge', label: 'Bridge', kind: 'Interpretation',
+    text: 'On the right, a bridge over the river seems to continue the line of her left shoulder. This is the Louvre’s reading of the landscape.',
+    source: { label: 'Louvre, Focus: the landscape (“The bridge”)', url: LOUVRE_FOCUS_LANDSCAPE },
+    d: 'M66 49 L93 44.5', dots: [[66, 49], [93, 44.5]], tag: [84, 41.5, 'Bridge'] },
+];
+const scaleY = (d: string) => d.replace(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g, (_, x, y) => `${x} ${(Number(y) * ML_RATIO).toFixed(2)}`);
 
-function Sketch({ on, t }: { on: boolean; t: number }) {
+function CompositionLines({ on, pick }: { on: boolean; pick: string | null }) {
   return (
     <div className={`bf-sketch ${on ? 'on' : ''}`} aria-hidden="true">
       <svg viewBox={`0 0 100 ${100 * ML_RATIO}`} preserveAspectRatio="none">
-        {SKETCH.map((l, i) => {
-          const k = Math.max(0, Math.min(1, (t - 0.08 - i * 0.24) / 0.3));
-          return <path key={l.id} d={l.d.replace(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g, (_, x, y) => `${x} ${(Number(y) * ML_RATIO).toFixed(2)}`)} pathLength={1} style={{ strokeDashoffset: 1 - k }} />;
-        })}
+        {COMPOSITION.map(l => <path key={l.id} d={scaleY(l.d)} pathLength={1} className={on && pick === l.id ? 'drawn' : ''} />)}
       </svg>
-      {SKETCH.map((l, i) => {
-        const k = Math.max(0, Math.min(1, (t - 0.08 - i * 0.24) / 0.3));
-        return (
-          <span key={l.id} style={{ opacity: k }}>
-            {l.dots.map(([x, y]) => <i key={`${x}-${y}`} className="bf-sketch-dot" style={{ left: `${x}%`, top: `${y}%` }} />)}
-            <b className="bf-sketch-label" style={{ left: `${l.label[0]}%`, top: `${l.label[1]}%` }}>{l.label[2]}</b>
-          </span>
-        );
-      })}
+      {COMPOSITION.map(l => (
+        <span key={l.id} className={on && pick === l.id ? 'drawn' : ''}>
+          {l.dots.map(([x, y]) => <i key={`${x}-${y}`} className="bf-sketch-dot" style={{ left: `${x}%`, top: `${y}%` }} />)}
+          <b className="bf-sketch-label" style={{ left: `${l.tag[0]}%`, top: `${l.tag[1]}%` }}>{l.tag[2]}</b>
+        </span>
+      ))}
     </div>
   );
 }
@@ -78,6 +86,7 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
   const hasSketch = id === 'mona-lisa';
   const steps = art.hotspots.length + 2 + (hasSketch ? 1 : 0);
   const sketchStep = hasSketch ? art.hotspots.length + 1 : -1;
+  const [compPick, setCompPick] = useState<string | null>(null);
   const [ref, p] = useSectionProgress<HTMLElement>();
   const step = Math.min(steps - 1, Math.floor(p * steps * 0.999));
   const hotspot = step >= 1 && step <= art.hotspots.length ? art.hotspots[step - 1] : null;
@@ -116,7 +125,7 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
                 })}
               </div>
             )}
-            {hasSketch && <Sketch on={step === sketchStep} t={Math.max(0, Math.min(1, p * steps - sketchStep))} />}
+            {hasSketch && <CompositionLines on={step === sketchStep} pick={compPick} />}
             {art.hotspots.map((h, i) => (
               <span key={h.id} className={`bf-mark ${hotspot?.id === h.id ? 'on' : ''} ${knowledge.includes(h.id) ? 'seen' : ''}`} style={{ left: `${h.x}%`, top: `${h.y}%`, transform: `translate(-50%, -50%) scale(${1 / zoom})` }} aria-hidden="true">{i + 1}</span>
             ))}
@@ -137,14 +146,28 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
             <p>{h.text}</p>
           </div>
         ))}
-        {hasSketch && (
-          <div className={`bf-detail ${step === sketchStep ? 'show' : ''} kind-composition`} aria-hidden={step !== sketchStep}>
-            <p className="bf-detail-n">{String(art.hotspots.length + 1).padStart(2, '0')} <span>{KIND.composition}</span></p>
-            <h3>How Leonardo built her</h3>
-            <ul className="bf-sketch-list">{SKETCH.map(l => <li key={l.id}>{l.text}</li>)}</ul>
-            <p className="bf-sketch-src">After the Louvre’s own close reading (focus.louvre.fr).</p>
-          </div>
-        )}
+        {hasSketch && (() => {
+          const on = step === sketchStep, line = COMPOSITION.find(l => l.id === compPick);
+          return (
+            <div className={`bf-detail bf-comp ${on ? 'show' : ''} kind-composition`} aria-hidden={!on} inert={!on}>
+              <p className="bf-detail-n">{String(art.hotspots.length + 1).padStart(2, '0')} <span>{KIND.composition}</span></p>
+              <h3>How Leonardo composed the portrait</h3>
+              <div className="bf-comp-pick" role="group" aria-label="Draw a line over the painting">
+                <button type="button" aria-pressed={!compPick} onClick={() => setCompPick(null)}>Original</button>
+                {COMPOSITION.map(l => <button key={l.id} type="button" aria-pressed={compPick === l.id} onClick={() => setCompPick(l.id)}>{l.label}</button>)}
+              </div>
+              {line ? (
+                <div className="bf-comp-note" aria-live="polite">
+                  <p className={`bf-comp-kind ${line.kind.toLowerCase()}`}>{line.kind}</p>
+                  <p>{line.text}</p>
+                  <p className="bf-comp-src">Source: <a href={line.source.url} target="_blank" rel="noreferrer">{line.source.label}</a></p>
+                </div>
+              ) : (
+                <p className="bf-comp-hint" aria-live="polite">The painting as it is. Choose a line to draw it over the reproduction; the lines are our annotations, not marks on the painting.</p>
+              )}
+            </div>
+          );
+        })()}
         <div className={`bf-story-end ${step === steps - 1 ? 'show' : ''}`} aria-hidden={step !== steps - 1}>
           <h3>How it is protected</h3>
           <ul>{art.protection.map(t => <li key={t}>{t}</li>)}</ul>

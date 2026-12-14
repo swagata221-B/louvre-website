@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { MASTERPIECES } from '../heritage/masterpieces';
 import { ROOM_711_WORKS } from './room711';
+import type { RoomApi, StopId } from './room3dTypes';
+export type { RoomApi, StopId };
 
 // The three.js half of the 3D Room 711. It is loaded on demand by Room3D.tsx (dynamic import),
 // only when the visitor approaches the room, so the opening of the site never downloads three.js.
 
 const ROOM = { w: 30, d: 44, h: 13 };
+const ROUTE_SEGS = 240;
 const CANA = { w: 9.94, h: 6.77, z: -ROOM.d / 2 + 0.06, bottom: 1.3 };
 const MONA = { w: 0.53, h: 0.77, z: 5.75, cy: 1.6 };
 
@@ -19,7 +22,17 @@ export const SHOTS: Shot[] = [
   { id: 'close', label: 'Up close', s: 1, pos: [0.9, 3.7, -16.6], yaw: Math.PI + 0.03, pitch: 0.04, fov: 46 },
 ];
 
+/** The three stops of the visit and where each one stands on the floor (x, z). Kept in step with STOPS in Room3D.tsx. */
+export const STOP_AT: Record<StopId, { s: number; floor: [number, number] }> = {
+  entrance: { s: 0, floor: [11.5, 15] },
+  mona: { s: 0.3, floor: [0.35, 2.2] },
+  cana: { s: 0.8, floor: [0, -9.5] },
+};
+/** The stop a scroll position belongs to (the turn still belongs to the Mona Lisa). */
+export const stopAt = (s: number): StopId => (s < 0.15 ? 'entrance' : s < 0.68 ? 'mona' : 'cana');
+
 export const smooth = (t: number) => t * t * (3 - 2 * t);
+const step = (a: number, b: number, v: number) => smooth(clamp((v - a) / (b - a), 0, 1));
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const damp = (c: number, t: number, l: number, dt: number) => c + (t - c) * (1 - Math.exp(-l * dt));
 
@@ -88,14 +101,14 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
     bar(frame, h, -w / 2 - frame / 2, 0); bar(frame, h, w / 2 + frame / 2, 0);
     scene.add(g); return g;
   };
-  const cana = hang(MASTERPIECES.cana.image, CANA.w, CANA.h, 0.42);
+  const cana = hang(MASTERPIECES.cana.image, CANA.w, CANA.h, 0.42); cana.userData.stop = 'cana';
   cana.position.set(0, CANA.bottom + CANA.h / 2, CANA.z);
 
   // The Mona Lisa: on a free-standing wall in the middle of the room, behind glass, facing the Cana.
   const partition = new THREE.Mesh(new THREE.BoxGeometry(7.5, 4.4, 0.5), new THREE.MeshStandardMaterial({ color: '#1a2948', roughness: 0.9 }));
   partition.position.set(0, 2.2, MONA.z + 0.27); scene.add(partition);
   const mona = hang(MASTERPIECES['mona-lisa'].image, MONA.w, MONA.h, 0.07);
-  mona.position.set(0, MONA.cy, MONA.z); mona.rotation.y = Math.PI;
+  mona.position.set(0, MONA.cy, MONA.z); mona.rotation.y = Math.PI; mona.userData.stop = 'mona';
   const glass = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.45, 0.42), new THREE.MeshPhysicalMaterial({ color: '#cfe3ff', transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0, depthWrite: false }));
   glass.position.set(0, MONA.cy, MONA.z - 0.22); scene.add(glass);
   // A curved rail keeps visitors at a distance.
@@ -112,19 +125,33 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
     g.rotation.y = left ? Math.PI / 2 : -Math.PI / 2;
   });
 
-  // The visitor's route, drawn on the floor a few steps ahead of you: corner, Mona Lisa, then across to the Cana.
-  const curve = new THREE.CatmullRomCurve3([[11.5, 15], [7, 10], [5.1, 6.2], [3.2, 3.4], [0.9, 2.1], [-0.6, -2], [0, -9.5], [0.4, -16.4]].map(([x, z]) => new THREE.Vector3(x, 0.03, z)));
-  const route = new THREE.Mesh(new THREE.TubeGeometry(curve, 240, 0.07, 6, false), new THREE.MeshBasicMaterial({ color: '#f3d27a', transparent: true, opacity: 0.85 }));
-  route.geometry.setDrawRange(0, 0); scene.add(route); scene.userData.route = route;
+  // The visitor's route on the floor: from the entrance, round the Mona Lisa's wall to her, then across the room
+  // to the Cana. Only the segment leading to the next stop is drawn, so the line shows where to go next.
+  const curve = new THREE.CatmullRomCurve3([STOP_AT.entrance.floor, [7, 10], [5.1, 6.2], [3.2, 3.4], STOP_AT.mona.floor, [-0.5, -2.5], STOP_AT.cana.floor].map(([x, z]) => new THREE.Vector3(x, 0.03, z)));
+  const route = new THREE.Mesh(new THREE.TubeGeometry(curve, ROUTE_SEGS, 0.07, 6, false), new THREE.MeshBasicMaterial({ color: '#f3d27a', transparent: true, opacity: 0.88 }));
+  route.geometry.setDrawRange(0, 0); scene.add(route);
+  // Where along the line the Mona Lisa stop sits (0..1 of its length).
+  const target = new THREE.Vector3(STOP_AT.mona.floor[0], 0.03, STOP_AT.mona.floor[1]);
+  let monaAt = 0.5, best = Infinity;
+  for (let i = 0; i <= 400; i++) { const d = curve.getPointAt(i / 400).distanceToSquared(target); if (d < best) { best = d; monaAt = i / 400; } }
+  // A gold ring on the floor at each stop. Rings, the route and the two masterpieces can be clicked.
+  const ringMat = new THREE.MeshBasicMaterial({ color: '#f3d27a', transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+  const rings = (['mona', 'cana'] as const).map(id => {
+    const r = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 48), ringMat); r.rotation.x = -Math.PI / 2;
+    r.position.set(STOP_AT[id].floor[0], 0.035, STOP_AT[id].floor[1]); r.userData.stop = id; scene.add(r); return r;
+  });
+  scene.userData.route = route; scene.userData.monaAt = monaAt;
+  scene.userData.pickables = [route, ...rings, mona, cana];
 
   // Light: a cool skylight wash, warm picture lights on the two masterpieces.
   scene.add(new THREE.HemisphereLight('#9fb2dc', '#3a2616', 1.5));
   scene.add(new THREE.AmbientLight('#2a3a5c', 0.6));
   const spot = (x: number, y: number, z: number, tx: number, ty: number, tz: number, i: number, angle: number) => {
-    const s = new THREE.SpotLight('#ffe2b8', i, 40, angle, 0.55, 1.2); s.position.set(x, y, z); s.target.position.set(tx, ty, tz); scene.add(s, s.target);
+    const s = new THREE.SpotLight('#ffe2b8', i, 40, angle, 0.55, 1.2); s.position.set(x, y, z); s.target.position.set(tx, ty, tz); scene.add(s, s.target); return s;
   };
-  spot(-4, 11, -12, -2, 4.6, CANA.z, 160, 0.42); spot(4, 11, -12, 2, 4.6, CANA.z, 160, 0.42);
-  spot(0, 5, MONA.z - 4.5, 0, MONA.cy, MONA.z, 18, 0.16);
+  const canaLights = [spot(-4, 11, -12, -2, 4.6, CANA.z, 160, 0.42), spot(4, 11, -12, 2, 4.6, CANA.z, 160, 0.42)];
+  const monaLight = spot(0, 5, MONA.z - 4.5, 0, MONA.cy, MONA.z, 18, 0.16);
+  scene.userData.lights = { cana: canaLights, mona: monaLight };
   spot(-6, 11, 6, -ROOM.w / 2, 3, -2, 120, 1.0); spot(6, 11, 6, ROOM.w / 2, 3, -2, 120, 1.0);
   spot(0, 12, 10, 0, 2, -12, 90, 1.1);
   return scene;
@@ -132,9 +159,10 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
 
 
 export interface Look { yaw: number; pitch: number; dragging: boolean; px: number; py: number }
+const PIN_AT: Record<StopId, [number, number, number]> = { entrance: [11.5, 2.4, 15], mona: [0.35, 2.55, 2.2], cana: [0, 2.6, -9.5] };
 
 /** Mounts the scene into host and animates it from the scroll position of section. Returns a cleanup. */
-export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, onProgress: (s: number) => void, onFail: () => void): () => void {
+export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, api: RoomApi, onProgress: (s: number) => void, onFail: () => void): () => void {
   let renderer: THREE.WebGLRenderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
   catch { onFail(); return () => {}; }
@@ -149,7 +177,36 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, o
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 120);
   const resize = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); dirty = true; };
   resize(); const ro = new ResizeObserver(resize); ro.observe(host);
-  let p = 0, raf = 0, on = false, last = performance.now(), shown = -1;
+  let p = 0, raf = 0, on = false, last = performance.now(), shown = -1, grow = reduced ? 1 : 0;
+  const route = scene.userData.route as THREE.Mesh, monaAt = scene.userData.monaAt as number;
+  const lights = scene.userData.lights as { cana: THREE.SpotLight[]; mona: THREE.SpotLight };
+  // Pins: HTML buttons pinned above each stop, hidden for the stop you are at and for stops behind you.
+  const v = new THREE.Vector3();
+  const placePins = (at: number) => {
+    const here = stopAt(at), w = host.clientWidth, h = host.clientHeight;
+    // Keep pins off the room's introduction while it is on screen (rect relative to the stage).
+    const av = api.avoid, hr = host.getBoundingClientRect();
+    const ar = av && av.style.visibility !== 'hidden' && Number(av.style.opacity || 1) > 0.15 ? av.getBoundingClientRect() : null;
+    const blocker = ar ? { left: ar.left - hr.left, right: ar.right - hr.left, top: ar.top - hr.top, bottom: ar.bottom - hr.top } : null;
+    for (const pin of api.pins) {
+      if (!pin.el) continue;
+      v.set(...PIN_AT[pin.stop]).project(camera);
+      let show = pin.stop !== here && v.z < 1 && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.85;
+      const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h;
+      if (show && blocker) show = !(px > blocker.left - 60 && px < blocker.right + 60 && py > blocker.top - 20 && py < blocker.bottom + 50);
+      pin.el.dataset.on = show ? '1' : '0';
+      if (show) pin.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+    }
+  };
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  api.pick = (x, y) => {
+    const r = renderer.domElement.getBoundingClientRect(); if (!r.width) return null;
+    ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(scene.userData.pickables as THREE.Object3D[], true)[0]; if (!hit) return null;
+    let o: THREE.Object3D | null = hit.object; while (o && !o.userData.stop && o !== route) o = o.parent;
+    if (o === route) return p < 0.3 ? 'mona' : p < 0.8 ? 'cana' : null; // the line takes you to the next stop
+    return (o?.userData.stop as StopId | undefined) ?? null;
+  };
   const tick = (now: number) => {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
     const r = section.getBoundingClientRect();
@@ -162,9 +219,16 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, o
     camera.position.set(c.pos[0], c.pos[1], c.pos[2]);
     camera.lookAt(c.pos[0] + Math.sin(yaw) * Math.cos(pitch), c.pos[1] + Math.sin(pitch), c.pos[2] + Math.cos(yaw) * Math.cos(pitch));
     if (Math.abs(camera.fov - c.fov) > 0.01) { camera.fov = c.fov; camera.updateProjectionMatrix(); }
-    const route = scene.userData.route as THREE.Mesh | undefined;
-    if (route) { const n = route.geometry.index?.count ?? 0; const want = Math.floor(n * Math.min(1, 0.32 + p) / 6) * 6; if (route.geometry.drawRange.count !== want) { route.geometry.setDrawRange(0, want); dirty = true; } }
-    if (dirty || before !== p || L.dragging || Math.abs(L.yaw) > 1e-4 || Math.abs(L.pitch) > 1e-4) { renderer.render(scene, camera); dirty = false; }
+    // The route: on arrival the segment to the Mona Lisa draws itself; turning to look across the room
+    // extends it to the Cana. It never runs past the next stop.
+    if (grow < 1) { grow = Math.min(1, grow + dt / 1.6); dirty = true; }
+    const drawn = monaAt * smooth(grow) + (1 - monaAt) * step(0.34, 0.52, p);
+    const want = Math.floor(drawn * ROUTE_SEGS) * 36;
+    if (route.geometry.drawRange.count !== want) { route.geometry.setDrawRange(0, want); dirty = true; }
+    // Light follows attention: the Mona Lisa's lamp near her, the Cana's lamps brighten as you turn to it.
+    lights.mona.intensity = 14 + 10 * (1 - Math.min(1, Math.abs(p - 0.3) / 0.2));
+    for (const l of lights.cana) l.intensity = 110 + 70 * step(0.36, 0.8, p);
+    if (dirty || before !== p || L.dragging || Math.abs(L.yaw) > 1e-4 || Math.abs(L.pitch) > 1e-4) { renderer.render(scene, camera); placePins(p); dirty = false; }
     const q = Math.round(p * 400) / 400; if (q !== shown) { shown = q; onProgress(q); }
     if (on) raf = requestAnimationFrame(tick);
   };
@@ -172,7 +236,7 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, o
   io.observe(section);
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); onFail(); });
   return () => {
-    io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf);
+    io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); api.pick = null;
     scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mat = m.material as THREE.MeshStandardMaterial | undefined; mat?.map?.dispose(); mat?.dispose?.(); });
     renderer.dispose(); renderer.domElement.remove();
   };

@@ -115,6 +115,7 @@ export function MonaGaze() {
     const onMove = (e: PointerEvent) => look(e.clientX, e.clientY);
     const io = new IntersectionObserver(([entry]) => {
       on = entry.isIntersecting; cancelAnimationFrame(raf);
+      if (on) el.classList.add('ring-in'); // the word ring turns in once, then stays still
       if (on) { last = performance.now(); window.addEventListener('pointermove', onMove, { passive: true }); raf = requestAnimationFrame(tick); }
       else window.removeEventListener('pointermove', onMove);
     });

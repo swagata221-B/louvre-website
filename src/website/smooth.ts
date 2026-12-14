@@ -18,3 +18,9 @@ export function startSmoothScroll(): () => void {
 
 /** Pause smooth scrolling while a dialog is open. */
 export function holdScroll(hold: boolean) { if (!lenis) return; if (hold) lenis.stop(); else lenis.start(); }
+
+/** Scroll to a page position through the one scroll controller: Lenis when it runs, the browser otherwise. */
+export function scrollToY(y: number, immediate = false) {
+  if (lenis) { lenis.scrollTo(y, { immediate, force: true }); return; }
+  window.scrollTo({ top: y, behavior: immediate ? 'auto' : 'smooth' });
+}
