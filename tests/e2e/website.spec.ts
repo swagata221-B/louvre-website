@@ -118,6 +118,23 @@ test('Room 711 stops lead from the entrance to the Mona Lisa, across the room to
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('tab', { name: /Paint/ })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#bf-layer-panel h3')).toHaveText('Paint');
+  const canvas = page.locator('.bf-stack.is-interactive .bf-plate-canvas');
+  await expect(async () => {
+    const point = await canvas.evaluate(el => {
+      const { left, top, right, bottom } = el.getBoundingClientRect();
+      for (let y = Math.max(0, Math.ceil(top)); y < Math.min(bottom, innerHeight); y += 6) {
+        for (let x = Math.max(0, Math.ceil(left)); x < Math.min(right, innerWidth); x += 6) {
+          if (el.contains(document.elementFromPoint(x, y))) return { x, y };
+        }
+      }
+      return null;
+    });
+    expect(point).not.toBeNull();
+    await page.mouse.click(point!.x, point!.y);
+    await expect(page.getByRole('tab', { name: /Canvas/ })).toHaveAttribute('aria-selected', 'true', { timeout: 1000 });
+  }).toPass({ timeout: 8000 });
+  await expect(page.locator('#bf-layer-panel h3')).toHaveText('Canvas');
+  await expect(page.locator('.bf-stack .bf-plate-tag')).toHaveText('Canvas');
   await page.getByRole('button', { name: 'Change the room', exact: true }).first().click();
   await page.locator('.bf-slider-main input').fill('72');
   await expect(page.locator('.bf-consequence')).toContainText('Educational simulation');

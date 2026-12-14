@@ -324,11 +324,11 @@ export function Layers({ onPlay, livingCanvas }: { onPlay: string; livingCanvas:
           )}
         </div>
         <div className="bf-stack-wrap" aria-hidden="true">
-          <div ref={stackRef} className="bf-stack">
+          <div ref={stackRef} className={e ? 'bf-stack is-interactive' : 'bf-stack'}>
             {LAYERS.map((l, i) => (
-              <div key={l.key} className={`bf-plate bf-plate-${l.key}${e && i === layer ? ' is-on' : ''}${e && i !== layer ? ' is-dim' : ''}`} style={{ ['--i' as string]: i }}>
+              <div key={l.key} className={`bf-plate bf-plate-${l.key}${e && i === layer ? ' is-on' : ''}${e && i !== layer ? ' is-dim' : ''}`} style={{ ['--i' as string]: i }} onClick={e ? () => pick(i) : undefined}>
                 {l.key === 'paint' && <img className="bf-frame-target" src={MASTERPIECES.cana.image} alt="" style={view === 'room' ? { filter: conditionFilter(future) } : undefined} />}
-                <span className="bf-plate-tag">{l.name}</span>
+                {e && i === layer ? <span className="bf-plate-tag">{l.name}</span> : null}
               </div>
             ))}
           </div>
