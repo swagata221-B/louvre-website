@@ -358,16 +358,33 @@ function Dialogue() {
 }
 
 /** A short reminder of the controls once the player takes over, matched to keyboard or touch. */
+// Engines whose controls hint has been dismissed, so it does not return after a panel closes.
+const hintDone = new WeakSet<object>();
 function ControlsHint({ touch }: { touch: boolean }) {
   const intro = useLouvre(s => s.intro);
   const ready = useLouvre(s => !s.loading);
+  const engine = useLouvre(s => s.engine);
   const [show, setShow] = useState(false);
+  // Stays until the guard has walked a few steps (keyboard or joystick) or the first alarm has been
+  // answered. No clock: a slow device, or a visitor who reads the radio first, never misses it.
   useEffect(() => {
-    if (intro || !ready) return;
+    if (intro || !ready || !engine || hintDone.has(engine)) return;
     setShow(true);
-    const t = window.setTimeout(() => setShow(false), 9000);
-    return () => clearTimeout(t);
-  }, [intro, ready]);
+    const done = () => { hintDone.add(engine); setShow(false); };
+    let origin: { x: number; z: number } | null = null;
+    let last: { x: number; z: number } | null = null;
+    const check = (s: ReturnType<typeof useLouvre.getState>) => {
+      if (s.incidents.some(i => i.stage === 'dispatched' || i.stage === 'onScene' || i.stage === 'resolved')) return done();
+      const p = s.player;
+      if (!p) return;
+      // A jump between two snapshots is the game placing the guard (the handover), not walking.
+      if (!origin || !last || Math.hypot(p.x - last.x, p.z - last.z) > 2) origin = { x: p.x, z: p.z };
+      last = { x: p.x, z: p.z };
+      if (Math.hypot(p.x - origin.x, p.z - origin.z) > 1.2) done();
+    };
+    check(useLouvre.getState());
+    return useLouvre.subscribe(check);
+  }, [intro, ready, engine]);
   if (!show) return null;
   return <p className="lv-controls-hint" role="status">{touch ? 'Left thumb to move · tap Inspect beside a painting' : 'WASD to move · E to inspect'}</p>;
 }

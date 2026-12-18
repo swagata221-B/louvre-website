@@ -42,6 +42,12 @@ test('the game opening plays forward and back, opens a masterpiece and hands ove
   await expect(page.locator('.lv-minimap')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.lv-controls-hint')).toHaveText('WASD to move · E to inspect');
   await readBriefing(page);
+  // The hint waits for the player, not a clock: it is still there after the briefing and goes once they walk.
+  await expect(page.locator('.lv-controls-hint')).toHaveText('WASD to move · E to inspect');
+  await page.locator('canvas').first().focus().catch(() => {});
+  await page.keyboard.down('s');
+  await expect(page.locator('.lv-controls-hint')).toHaveCount(0, { timeout: 30_000 });
+  await page.keyboard.up('s');
   await expect(page.getByText('Humidity swing near a canvas').first()).toBeVisible();
   await expect(page.getByText('Room 711 · Salle des États').first()).toBeVisible();
   expect(errors).toEqual([]);
