@@ -235,7 +235,7 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
   const lights = scene.userData.lights as { cana: THREE.SpotLight[]; mona: THREE.SpotLight; skylightWash: THREE.HemisphereLight; ambient: THREE.AmbientLight; wash: { l: THREE.SpotLight; base: number }[]; ceiling: THREE.MeshBasicMaterial };
   const lasers = scene.userData.lasers as { group: THREE.Group; beamMat: THREE.MeshBasicMaterial; glowMat: THREE.MeshBasicMaterial };
   // Night shift: the guard's torch rides with the camera; night eases from 0 (open) to 1 (after closing).
-  const torch = new THREE.SpotLight('#fff1d8', 0, 40, 0.28, 0.55, 0.9);
+  const torch = new THREE.SpotLight('#fff1d8', 0, 40, 0.3, 0.85, 1.1);
   torch.position.set(0.2, -0.25, 0); torch.target.position.set(0.12, -0.55, -8);
   camera.add(torch, torch.target); scene.add(camera);
   let nightTarget = 0, night = 0;
@@ -318,7 +318,7 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
     const facingCana = step(0.36, 0.8, p);
     lights.skylightWash.intensity = (1.6 - 0.25 * facingCana) * (1 - 0.82 * off(0.25));
     for (const l of lights.cana) l.intensity = (115 + 80 * facingCana) * pictureLight;
-    torch.intensity = 26 * off(0.5);
+    torch.intensity = 15 * off(0.5); // soft: it should find the painting, not bleach it
     const draw = step(0.62, 0.98, night);
     lasers.group.visible = draw > 0;
     if (draw > 0) {

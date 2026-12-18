@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState, useRef } from 'react';
 import { useGameStore } from '../app/store';
 import { primeAudio } from '../engine/audio';
 import { caseNumber, dayKey, msToNextCase } from '../louvre/daily';
@@ -56,8 +56,18 @@ export function LoginScreen() {
     return () => { clearInterval(id); clearInterval(clock); window.removeEventListener('pointerdown', wake); window.removeEventListener('keydown', wake); };
   }, []);
 
-  async function submit(event: FormEvent, next: 'intro' | 'menu' = 'intro') {
-    event.preventDefault();
+  // The website's Room 711 'Begin the night shift' opens /play/?mode=night: the title screen goes
+  // straight into Night Shift (story mode). A guest starts at once; a cloud sign-in still asks first.
+  const wantsNight = typeof location !== 'undefined' && new URLSearchParams(location.search).get('mode') === 'night';
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!wantsNight || connected || autoStarted.current) return;
+    autoStarted.current = true;
+    void submit(null, 'night');
+  }, [wantsNight, connected]);
+
+  async function submit(event: FormEvent | null, next: 'intro' | 'menu' | 'night' = wantsNight ? 'night' : 'intro') {
+    event?.preventDefault();
     primeAudio(); sfx.prime(); score.play('title');
     const clean = name.trim() || 'Guard';
     try { localStorage.setItem('lg-guard-name', clean); } catch { /* optional */ }
@@ -66,6 +76,7 @@ export function LoginScreen() {
     // The cinematic opening leads straight into the first shift; the menu holds every other mode.
     const after = useGameStore.getState();
     if (!after.error && after.screen === 'menu' && next === 'intro') after.startIntro();
+    if (!after.error && after.screen === 'menu' && next === 'night') after.startLouvre('story');
   }
 
   const n = caseNumber(dayKey());
@@ -89,7 +100,7 @@ export function LoginScreen() {
           )}
           <button className="title-play" disabled={loading} type="submit">
             <span className="title-play-icon" aria-hidden="true">▶</span>
-            {loading ? 'Opening the doors…' : connected ? 'Sign in and play' : 'Start playing'}
+            {loading ? 'Opening the doors…' : wantsNight ? (connected ? 'Sign in and begin the night shift' : 'Begin the night shift') : connected ? 'Sign in and play' : 'Start playing'}
           </button>
           {!connected && (
             <p className="title-guard">

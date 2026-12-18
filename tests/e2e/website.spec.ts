@@ -187,8 +187,8 @@ test('the phone exhibit frames the Cana before its touch controls', async ({ pag
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
-test('Room 711 night shift switches the room off and leads into the game', async ({ page }) => {
-  test.setTimeout(60_000);
+test('Room 711 night shift switches the room off and Begin the night shift starts Night Shift in the game', async ({ page }) => {
+  test.setTimeout(300_000);
   await page.addInitScript(() => sessionStorage.setItem('bf-loader-seen', '1'));
   await page.goto('/#room711-cana');
   const toggle = page.getByRole('button', { name: 'Night shift' });
@@ -198,8 +198,16 @@ test('Room 711 night shift switches the room off and leads into the game', async
   const lightsOn = page.getByRole('button', { name: 'Lights on' });
   await expect(lightsOn).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.bf-r3-cctv')).toContainText('after closing');
-  await expect(page.locator('.bf-r3-dock').getByRole('link', { name: 'Begin the night shift' })).toHaveAttribute('href', /\/play\/$/);
+  await expect(page.locator('.bf-room3d [aria-live="polite"]')).toHaveText(/Night shift on/);
+  // Lights on returns the room to the day route.
   await lightsOn.click();
   await expect(page.locator('.bf-r3-cctv')).toHaveCount(0);
   await expect(page.locator('.bf-r3-dock').getByRole('button', { name: 'Inspect the Cana' })).toBeVisible();
+  // Night again, then into the game: the title screen is skipped and Night Shift (story mode) starts.
+  await toggle.click();
+  await page.locator('.bf-r3-dock').getByRole('link', { name: 'Begin the night shift' }).click();
+  await expect(page).toHaveURL(/\/play\/\?mode=night$/);
+  await expect(page.locator('.lv-loading')).toBeHidden({ timeout: 240_000 });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __louvre?: { getState(): { mode: string } } }).__louvre?.getState().mode), { timeout: 30_000 }).toBe('story');
+  await expect(page.locator('.title-screen')).toHaveCount(0);
 });

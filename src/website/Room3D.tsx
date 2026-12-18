@@ -38,6 +38,8 @@ export function Room3D({ children, playUrl }: { children?: ReactNode; playUrl?: 
   // Night shift: the same room after closing. The lamps go out, a guard's torch follows your view and
   // security beams cross in front of both masterpieces; the next step becomes the game's night shift.
   const [night, setNight] = useState(false);
+  const nightUsed = useRef(false);
+  if (night) nightUsed.current = true;
   const sectionRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -166,15 +168,17 @@ export function Room3D({ children, playUrl }: { children?: ReactNode; playUrl?: 
           <button type="button" className="bf-r3-night" aria-pressed={night} onClick={() => setNight(n => !n)}>
             <span aria-hidden="true" className="bf-r3-night-dot" />{night ? 'Lights on' : 'Night shift'}
           </button>
+          {/* Only the change of mode is announced; the ticking clock is not in a live region. */}
+          <p className="bf-sr" aria-live="polite">{night ? 'Night shift on. The lamps are off and security beams guard both masterpieces.' : nightUsed.current ? 'Lights on. Room 711 is open again.' : ''}</p>
           {night && (
-            <div className="bf-r3-cctv" aria-live="polite">
+            <div className="bf-r3-cctv">
               <p className="bf-r3-cctv-tag"><i aria-hidden="true" /> Cam 711 · after closing · {clock}</p>
               <p className="bf-r3-cctv-line">The lamps are off. Beams guard both masterpieces until morning.</p>
             </div>
           )}
           <div className="bf-r3-dock">
             {night && playUrl
-              ? <a className="bf-r3-action is-night" href={playUrl}>Begin the night shift</a>
+              ? <a className="bf-r3-action is-night" href={`${playUrl}?mode=night`}>Begin the night shift</a>
               : (
                 <button type="button" className="bf-r3-action" onClick={() => ('exhibit' in action ? goTo(action.exhibit) : go(action.at, action.hash))}>
                   {action.label}
