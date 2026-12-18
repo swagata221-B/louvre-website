@@ -71,7 +71,7 @@ export function Website() {
         <Film />
         <div className="bf-study-entry"><a className="bf-link" href="more/#living-canvas">Living Canvas — check your painting after a shift</a> <a className="bf-link" href="#learning-study">Participating in the optional learning study? Start the pre-test before exploring.</a></div>
         <div id="exhibition" />
-        <Room3D>
+        <Room3D playUrl={GAME_URL}>
           <details className="bf-r3-details">
             <summary>Explore the paintings</summary>
             <p>Simplified 3D model. Scroll to walk, drag to look around, or tap a stop.</p>

@@ -186,3 +186,20 @@ test('the phone exhibit frames the Cana before its touch controls', async ({ pag
   await expect(stage.getByRole('slider', { name: /Relative humidity/ })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test('Room 711 night shift switches the room off and leads into the game', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => sessionStorage.setItem('bf-loader-seen', '1'));
+  await page.goto('/#room711-cana');
+  const toggle = page.getByRole('button', { name: 'Night shift' });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  const lightsOn = page.getByRole('button', { name: 'Lights on' });
+  await expect(lightsOn).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.bf-r3-cctv')).toContainText('after closing');
+  await expect(page.locator('.bf-r3-dock').getByRole('link', { name: 'Begin the night shift' })).toHaveAttribute('href', /\/play\/$/);
+  await lightsOn.click();
+  await expect(page.locator('.bf-r3-cctv')).toHaveCount(0);
+  await expect(page.locator('.bf-r3-dock').getByRole('button', { name: 'Inspect the Cana' })).toBeVisible();
+});

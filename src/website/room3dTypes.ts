@@ -10,6 +10,8 @@ export interface RoomApi {
   pick: ((x: number, y: number) => StopId | null) | null;
   /** Where the Cana's picture (inside its frame) is on screen right now, for Through the Frame. */
   frameRect?: (() => { left: number; top: number; width: number; height: number } | null) | null;
+  /** Switches the room to after closing (lamps off, a guard's torch, security beams) or back. */
+  setNight?: ((on: boolean) => void) | null;
 }
 
 /** Room 711 as modelled: width along x and depth along z, in metres, centred on the origin. */

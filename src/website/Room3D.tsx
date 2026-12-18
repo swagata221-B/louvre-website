@@ -34,7 +34,10 @@ const ACTIONS = {
 };
 const HASHES: Record<string, number> = { 'room711-across': ACROSS, ...Object.fromEntries(STOPS.map(st => [st.hash, st.s])) };
 
-export function Room3D({ children }: { children?: ReactNode }) {
+export function Room3D({ children, playUrl }: { children?: ReactNode; playUrl?: string }) {
+  // Night shift: the same room after closing. The lamps go out, a guard's torch follows your view and
+  // security beams cross in front of both masterpieces; the next step becomes the game's night shift.
+  const [night, setNight] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -144,12 +147,14 @@ export function Room3D({ children }: { children?: ReactNode }) {
   useEffect(() => { inRoom.current = visible; setRoomStop(visible ? here : null); }, [visible, here]);
   useEffect(() => { if (phase === 'cana') prepareFrame(); }, [phase]);
   const action = ACTIONS[phase];
+  useEffect(() => { api.current.setNight?.(night); }, [night]);
+  const clock = useClock(night);
 
   return (
     <>
       <section ref={sectionRef} className="bf-room3d" aria-labelledby="bf-collection-title">
         {Object.entries(HASHES).map(([h, at]) => <span key={h} id={h} className="bf-r3-anchor" style={{ top: `calc(${at} * var(--bf-r3-travel) + 1px)` }} />)}
-        <div ref={stageRef} className="bf-r3-stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <div ref={stageRef} className={`bf-r3-stage${night ? ' is-night' : ''}${fallback ? ' is-fallback' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <div ref={hostRef} className="bf-r3-canvas">{fallback && <RoomView />}</div>
           <div className="bf-r3-pins" aria-hidden="true">
             {STOPS.map((st, i) => (
@@ -158,10 +163,23 @@ export function Room3D({ children }: { children?: ReactNode }) {
           </div>
           <h2 id="bf-collection-title" className="bf-r3-intro bf-h2" style={{ opacity: 1 - clamp(s / 0.14, 0, 1) }}>Inside Room 711</h2>
           {fallback && <p className="bf-r3-note">Room 711 illustration</p>}
+          <button type="button" className="bf-r3-night" aria-pressed={night} onClick={() => setNight(n => !n)}>
+            <span aria-hidden="true" className="bf-r3-night-dot" />{night ? 'Lights on' : 'Night shift'}
+          </button>
+          {night && (
+            <div className="bf-r3-cctv" aria-live="polite">
+              <p className="bf-r3-cctv-tag"><i aria-hidden="true" /> Cam 711 · after closing · {clock}</p>
+              <p className="bf-r3-cctv-line">The lamps are off. Beams guard both masterpieces until morning.</p>
+            </div>
+          )}
           <div className="bf-r3-dock">
-            <button type="button" className="bf-r3-action" onClick={() => ('exhibit' in action ? goTo(action.exhibit) : go(action.at, action.hash))}>
-              {action.label}
-            </button>
+            {night && playUrl
+              ? <a className="bf-r3-action is-night" href={playUrl}>Begin the night shift</a>
+              : (
+                <button type="button" className="bf-r3-action" onClick={() => ('exhibit' in action ? goTo(action.exhibit) : go(action.at, action.hash))}>
+                  {action.label}
+                </button>
+              )}
             <nav className="bf-r3-stops" aria-label="Stops in Room 711">
               <ol>
                 {STOPS.map(st => (
@@ -180,4 +198,16 @@ export function Room3D({ children }: { children?: ReactNode }) {
       {children}
     </>
   );
+}
+
+/** A live clock for the security-camera label, running only at night. */
+function useClock(on: boolean) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!on) return;
+    setNow(new Date());
+    const t = window.setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, [on]);
+  return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }

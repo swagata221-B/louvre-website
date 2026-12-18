@@ -169,16 +169,37 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
 
   // Light: a cool skylight wash, warm picture lights on the two masterpieces.
   const skylightWash = new THREE.HemisphereLight('#b1ceff', '#71422c', 1.5);
-  scene.add(skylightWash, new THREE.AmbientLight('#566b9e', 0.62));
+  const ambient = new THREE.AmbientLight('#566b9e', 0.62);
+  scene.add(skylightWash, ambient);
   const spot = (x: number, y: number, z: number, tx: number, ty: number, tz: number, i: number, angle: number) => {
     const s = new THREE.SpotLight('#ffe2b8', i, 40, angle, 0.55, 1.2); s.position.set(x, y, z); s.target.position.set(tx, ty, tz); scene.add(s, s.target); return s;
   };
   const canaLights = [spot(-4, 11, -12, -2, 4.6, CANA.z, 160, 0.42), spot(4, 11, -12, 2, 4.6, CANA.z, 160, 0.42)];
   const monaLight = spot(0, 5, MONA.z - 4.5, 0, MONA.cy, MONA.z, 18, 0.16);
-  scene.userData.lights = { cana: canaLights, mona: monaLight, skylightWash };
-  spot(-6, 11, 6, -ROOM.w / 2, 3, -2, 120, 1.0).color.set('#8fbaff');
-  spot(6, 11, 6, ROOM.w / 2, 3, -2, 145, 1.0);
-  spot(0, 12, 10, 0, 2, -12, 90, 1.1);
+  const wash = [spot(-6, 11, 6, -ROOM.w / 2, 3, -2, 120, 1.0), spot(6, 11, 6, ROOM.w / 2, 3, -2, 145, 1.0), spot(0, 12, 10, 0, 2, -12, 90, 1.1)];
+  wash[0].color.set('#8fbaff');
+  scene.userData.lights = { cana: canaLights, mona: monaLight, skylightWash, ambient, wash: wash.map(l => ({ l, base: l.intensity })), ceiling: ceiling.material };
+
+  // After closing: red security beams across the front of both masterpieces, hidden by day.
+  // Each beam runs from an emitter post (a) to a receiver (b) and is drawn in from the emitter.
+  const lasers = new THREE.Group(); lasers.visible = false; scene.add(lasers);
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#ff2a3c', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const glowMat = new THREE.MeshBasicMaterial({ color: '#ff1a2e', transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const postMat = new THREE.MeshStandardMaterial({ color: '#141a26', roughness: 0.6, metalness: 0.4 });
+  const up = new THREE.Vector3(0, 1, 0);
+  const beam = (a: [number, number, number], b: [number, number, number]) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), dir = B.clone().sub(A), len = dir.length(); dir.normalize();
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 1, 6), beamMat), new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1, 8), glowMat));
+    g.quaternion.setFromUnitVectors(up, dir); g.userData = { A, dir, len }; lasers.add(g);
+    for (const end of [A, B]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.5, 0.09), postMat); post.position.set(end.x, 0.75, end.z); lasers.add(post); }
+  };
+  const monaFront = MONA.z - 1.6, canaFront = CANA.z + 1.3;
+  beam([-2.3, 1.05, monaFront], [2.3, 1.05, monaFront]); beam([-2.3, 1.2, monaFront + 0.5], [2.3, 1.2, monaFront + 0.5]);
+  beam([-2.3, 0.85, monaFront - 0.3], [2.3, 1.2, monaFront - 0.3]); beam([-2.3, 1.2, monaFront - 0.3], [2.3, 0.85, monaFront - 0.3]);
+  beam([-5.6, 0.4, canaFront], [5.6, 0.4, canaFront]); beam([-5.6, 0.95, canaFront + 0.6], [5.6, 0.95, canaFront + 0.6]);
+  beam([-5.6, 0.25, canaFront + 0.3], [5.6, 1.35, canaFront + 0.3]); beam([-5.6, 1.35, canaFront + 0.3], [5.6, 0.25, canaFront + 0.3]);
+  scene.userData.lasers = { group: lasers, beamMat, glowMat };
   return scene;
 }
 
@@ -211,7 +232,15 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
   const route = scene.userData.route as THREE.Mesh, monaAt = scene.userData.monaAt as number;
   const curve = scene.userData.curve as THREE.CatmullRomCurve3;
   const pathPoint = new THREE.Vector3();
-  const lights = scene.userData.lights as { cana: THREE.SpotLight[]; mona: THREE.SpotLight; skylightWash: THREE.HemisphereLight };
+  const lights = scene.userData.lights as { cana: THREE.SpotLight[]; mona: THREE.SpotLight; skylightWash: THREE.HemisphereLight; ambient: THREE.AmbientLight; wash: { l: THREE.SpotLight; base: number }[]; ceiling: THREE.MeshBasicMaterial };
+  const lasers = scene.userData.lasers as { group: THREE.Group; beamMat: THREE.MeshBasicMaterial; glowMat: THREE.MeshBasicMaterial };
+  // Night shift: the guard's torch rides with the camera; night eases from 0 (open) to 1 (after closing).
+  const torch = new THREE.SpotLight('#fff1d8', 0, 40, 0.28, 0.55, 0.9);
+  torch.position.set(0.2, -0.25, 0); torch.target.position.set(0.12, -0.55, -8);
+  camera.add(torch, torch.target); scene.add(camera);
+  let nightTarget = 0, night = 0;
+  const dayCeiling = new THREE.Color('#ffffff'), nightCeiling = new THREE.Color('#141c30');
+  api.setNight = on => { nightTarget = on ? 1 : 0; if (reduced) night = nightTarget; dirty = true; };
   // Pins: HTML buttons pinned above each stop, hidden for the stop you are at and for stops behind you.
   const v = new THREE.Vector3();
   const placePins = (at: number) => {
@@ -277,10 +306,31 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
     const want = Math.floor(drawn * ROUTE_SEGS) * 36;
     if (route.geometry.drawRange.count !== want) { route.geometry.setDrawRange(0, want); dirty = true; }
     // Light follows attention: the Mona Lisa's lamp near her, the Cana's lamps brighten as you turn to it.
-    lights.mona.intensity = 14 + 10 * (1 - Math.min(1, Math.abs(p - 0.3) / 0.2));
+    // Closing time switches the room off in rows (side lamps, then the skylight, then the picture
+    // lights, which stay faintly on); the torch comes up, then the beams draw in from their posts.
+    if (night !== nightTarget) { night = reduced ? nightTarget : clamp(night + Math.sign(nightTarget - night) * dt / 2.2, 0, 1); dirty = true; }
+    const off = (a: number) => step(a, a + 0.22, night);
+    lights.wash.forEach((w, i) => { w.l.intensity = w.base * (1 - off(i * 0.1)); });
+    lights.ambient.intensity = 0.62 - 0.5 * off(0.25);
+    lights.ceiling.color.copy(dayCeiling).lerp(nightCeiling, off(0.25));
+    const pictureLight = 1 - 0.86 * off(0.42);
+    lights.mona.intensity = (14 + 10 * (1 - Math.min(1, Math.abs(p - 0.3) / 0.2))) * pictureLight;
     const facingCana = step(0.36, 0.8, p);
-    lights.skylightWash.intensity = 1.6 - 0.25 * facingCana;
-    for (const l of lights.cana) l.intensity = 115 + 80 * facingCana;
+    lights.skylightWash.intensity = (1.6 - 0.25 * facingCana) * (1 - 0.82 * off(0.25));
+    for (const l of lights.cana) l.intensity = (115 + 80 * facingCana) * pictureLight;
+    torch.intensity = 26 * off(0.5);
+    const draw = step(0.62, 0.98, night);
+    lasers.group.visible = draw > 0;
+    if (draw > 0) {
+      for (const g of lasers.group.children) {
+        const u = g.userData as { A?: THREE.Vector3; dir?: THREE.Vector3; len?: number };
+        if (!u.A || !u.dir || !u.len) continue;
+        const l = u.len * draw; g.scale.set(1, l, 1); g.position.copy(u.A).addScaledVector(u.dir, l / 2);
+      }
+      const pulse = reduced ? 1 : 0.82 + 0.18 * Math.sin(now / 160);
+      lasers.beamMat.opacity = 0.9 * pulse; lasers.glowMat.opacity = 0.16 * pulse;
+      if (!reduced && nightTarget === 1) dirty = true; // the beams pulse while the room is on screen
+    }
     if (dirty || before !== p || previousYaw !== lookYaw || previousPitch !== lookPitch) { renderer.render(scene, camera); placePins(p); dirty = false; }
     const q = Math.round(p * 400) / 400; if (q !== shown) { shown = q; onProgress(q); }
     if (on) raf = requestAnimationFrame(tick);
@@ -289,7 +339,7 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
   io.observe(section);
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); onFail(); });
   return () => {
-    io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); api.pick = null; api.frameRect = null;
+    io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); api.pick = null; api.frameRect = null; api.setNight = null;
     scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mat = m.material as THREE.MeshStandardMaterial | undefined; mat?.map?.dispose(); mat?.dispose?.(); });
     renderer.dispose(); renderer.domElement.remove();
   };
