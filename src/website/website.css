@@ -846,3 +846,24 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
   .bf-r3-cctv { animation: none; }
   .bf-r3-cctv-tag i { animation: none; }
 }
+
+/* ── Chapters open like gallery doorways ──
+   As a chapter scrolls in, it is revealed through an arch that widens to the full screen; the chapter
+   being left dims a little as it goes. Both are tied to the scroll position (scroll back and they
+   reverse), so nothing plays on its own. Without scroll-driven animations, or with reduced motion,
+   chapters simply appear. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.bf-cat, .bf-story, .bf-gaze, .bf-layers-sec, .bf-quiz, .bf-study, .bf-invite) {
+      animation: bfDoorIn linear both, bfDoorOut linear both;
+      animation-timeline: view(), view();
+      animation-range: entry 0% entry 85%, exit 15% exit 100%;
+    }
+  }
+}
+@keyframes bfDoorIn {
+  from { clip-path: inset(2.5rem 18vw 0 18vw round 40vw 40vw 0 0); }
+  70% { clip-path: inset(.6rem 3vw 0 3vw round 14vw 14vw 0 0); }
+  to { clip-path: inset(0 0 0 0 round 0 0 0 0); }
+}
+@keyframes bfDoorOut { from { opacity: 1; } to { opacity: .3; } }
