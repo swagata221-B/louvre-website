@@ -149,8 +149,8 @@ export function CinematicIntro() {
         </div>
       </header>
       <section className="ci-game-title" aria-labelledby="ci-game-h">
-        <p className="ci-kicker">Denon wing, after closing</p>
-        <h1 id="ci-game-h" className="ci-game-name">The night shift</h1>
+        <p className="ci-kicker">Denon wing · Room 711</p>
+        <h1 id="ci-game-h" className="ci-game-name">Your First Security Shift</h1>
         <p className="ci-tagline">Scroll to walk to Room 711.</p>
       </section>
       <p className="ci-caption ci-c-threshold">Salle des États, Room 711 — the largest room in the Louvre.</p>

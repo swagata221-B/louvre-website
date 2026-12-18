@@ -33,6 +33,7 @@ const roomTitle = (id: string) => { const r = ROOM_BY_ID[id]; return r ? (r.numb
 const fmt = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
 export function LouvreScreen() {
+  const briefing = useLouvre(s => s.briefing);
   const mountRef = useRef<HTMLDivElement>(null);
   const mode = useGameStore(s => s.louvreMode);
   const quality = useGameStore(s => s.quality);
@@ -114,7 +115,7 @@ export function LouvreScreen() {
   if (failed) return <main className="lv-fail"><h1>WebGL 2 is unavailable</h1><p>Enable hardware acceleration in your browser to enter the museum.</p><button className="primary-button" onClick={exit}>Back to menu</button></main>;
 
   return (
-    <main aria-label="Louvre Guardian game" className={`lv-shell mode-${mode} ${feedRoom ? 'is-feed' : ''} ${touch ? 'touch' : 'desktop'} ${quiet ? 'quiet' : ''}`}>
+    <main aria-label="Louvre Guardian game" className={`lv-shell mode-${mode} ${feedRoom ? 'is-feed' : ''} ${touch ? 'touch' : 'desktop'} ${quiet ? 'quiet' : ''} ${briefing ? 'briefing' : ''}`}>
       <h1 className="lv-sr">Louvre Guardian</h1>
       <div className="lv-canvas" ref={mountRef} />
       {!loading && touch && !feedRoom && !panel && <TouchControls />}
@@ -148,6 +149,7 @@ export function LouvreScreen() {
           {!touch && mode !== 'security' && <GaitChip />}
           <Minimap />
           {!panel && <Dialogue />}
+          {!panel && <ControlsHint touch={touch} />}
           {!panel && <Pursuit />}
           {mode !== 'security' && <NowPlaying />}
           {!panel && <Toasts />}
@@ -338,8 +340,10 @@ function Dialogue() {
   const dialogue = useLouvre(s => s.dialogue);
   const mode = useLouvre(s => s.mode);
   const decisionActive = useLouvre(s => s.incidents.some(i=>i.stage === 'verified'));
+  const briefing = useLouvre(s => s.briefing);
   const line = dialogue[0];
-  const compact = mode === 'security' && decisionActive;
+  // The first alarm's briefing is read in full before its choices appear; later radio calls stay compact during a decision.
+  const compact = mode === 'security' && decisionActive && !briefing;
   const ref = useStackHeight<HTMLButtonElement>('--lv-dlg-h', !!line);
   useEffect(() => { if (line) (line.who === 'Phantom' ? sfx.whisper : sfx.radio)(); }, [line]);
   if (!line) return null;
@@ -348,9 +352,24 @@ function Dialogue() {
     <button ref={ref} className={`lv-dialogue who-${line.who.replace('É', 'E').toLowerCase()}`} onClick={() => useLouvre.getState().advanceDialogue()}>
       <span className="lv-speaker">{line.who === 'Radio' ? '📻 RADIO' : line.who.toUpperCase()}</span>
       <p>{line.text}</p>
-      <small>{dialogue.length > 1 ? `Tap or Space · continue (${dialogue.length - 1} more)` : 'Tap or Space · close'}</small>
+      <small>{dialogue.length > 1 ? `Tap or Space · continue (${dialogue.length - 1} more)` : briefing ? 'Tap or Space · see your options' : 'Tap or Space · close'}</small>
     </button>
   );
+}
+
+/** A short reminder of the controls once the player takes over, matched to keyboard or touch. */
+function ControlsHint({ touch }: { touch: boolean }) {
+  const intro = useLouvre(s => s.intro);
+  const ready = useLouvre(s => !s.loading);
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (intro || !ready) return;
+    setShow(true);
+    const t = window.setTimeout(() => setShow(false), 9000);
+    return () => clearTimeout(t);
+  }, [intro, ready]);
+  if (!show) return null;
+  return <p className="lv-controls-hint" role="status">{touch ? 'Left thumb to move · tap Inspect beside a painting' : 'WASD to move · E to inspect'}</p>;
 }
 
 function Toasts() {
@@ -409,6 +428,7 @@ function TourHud() {
 
 // ── Security ────────────────────────────────────────────────────────────────
 function SecurityHud() {
+  const briefing = useLouvre(s => s.briefing);
   const incidents = useLouvre(s => s.incidents);
   const heist = useLouvre(s => s.heist);
   const time = useLouvre(s => s.time);
@@ -463,7 +483,7 @@ function SecurityHud() {
       </aside>
       <div ref={alertRef} className={`lv-incidents ${alarmsOpen ? 'alarms-open' : 'alarms-closed'} ${incidents.some(i => i.stage !== 'resolved') ? '' : 'quiet'} ${alarmsOpen && focused?.stage === 'verified' ? 'deciding' : ''}`}>
         <button className="lv-alarm-toggle" aria-expanded={alarmsOpen} onClick={() => setAlarmsOpen(v => !v)}>{(n => `${alarmsOpen && focused?.stage === 'verified' ? 'Later · ' : ''}${n} active alert${n === 1 ? '' : 's'}`)(incidents.filter(i=>i.stage!=='resolved').length)} {alarmsOpen ? '−' : '+'}</button>
-        {alarmsOpen && focused && (focused.stage === 'verified' ? <DecisionBar key={focused.id} incident={focused} /> : <IncidentCard key={focused.id} incident={focused} />)}
+        {alarmsOpen && focused && focused.id !== briefing && (focused.stage === 'verified' ? <DecisionBar key={focused.id} incident={focused} /> : <IncidentCard key={focused.id} incident={focused} />)}
         {alarmsOpen && incidents.filter(i=>i.stage!=='resolved' && i.id!==focused?.id).map(i=><button key={i.id} className="lv-queued-alert" onClick={()=>setExpandedIncident(i.id)}>{i.title} · {i.room}</button>)}
         {alarmsOpen && !focused && <div className="lv-calm">All quiet. Patrol the galleries…</div>}
       </div>

@@ -98,7 +98,7 @@ function Quiz() {
     return (
       <div className="bx-quiz">
         <h3>{score} of {QUIZ.length}</h3>
-        <p>{score === QUIZ.length ? 'Every answer right. You are ready for the night shift.' : 'Look closer at the paintings and the timeline, then try again.'}</p>
+        <p>{score === QUIZ.length ? 'Every answer right. You are ready for your first shift.' : 'Look closer at the paintings and the timeline, then try again.'}</p>
         <button type="button" className="bx-primary" onClick={() => { setI(0); setPicked(null); setScore(0); }}>Try again</button>
       </div>
     );

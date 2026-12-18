@@ -105,6 +105,8 @@ interface LouvreState {
   inspectFrom: LouvrePanel;
   guardianChosen: boolean;
   firstIncident: string | null;
+  /** The first alarm's radio briefing is still being read: its choices wait until it is closed. */
+  briefing: string | null;
   climateEvidence: EvidenceId[];
   caseNotes: CaseNote[];
   recovery: RecoveryState;
@@ -184,7 +186,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
   panel: null, card: null, feedRoom: null, toasts: [], dialogue: [], time: 0, visited: [], stamps: [], tourIndex: 0, tourWalking: false,
   score: 0, streak: 0, bestStreak: 0, incidents: [], guards: [], guardPos: {}, selected: null, offline: [], nextSpawn: 8, serial: 1,
   heist: null, powerCutUntil: 0, shiftOver: false, story: null, caughtFlash: 0, pursuit: null, waypoint: null, gps: null, tourAuto: false, tourVoice: false, tourFilter: 'all',
-  intro: false, introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, climateEvidence: [], caseNotes: [], recovery:'inactive', recoveryWrong:0, missingTitle: null,
+  intro: false, introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, briefing: null, climateEvidence: [], caseNotes: [], recovery:'inactive', recoveryWrong:0, missingTitle: null,
 
   start(mode, quality, intro = false) {
     const target = ['345', '703', '635', '705', '403', '338', '227', '801', '700'][Math.floor(random() * 9)];
@@ -193,7 +195,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
       feedRoom: null, toasts: [], dialogue: mode === 'story' ? [...PROLOGUE] : [], time: 0, visited: [], stamps: [], tourIndex: 0,
       tourWalking: false, score: 0, streak: 0, bestStreak: 0, incidents: [], guards: mode === 'security' ? createGuards() : [], guardPos: {},
       selected: null, offline: [], nextSpawn: 10, serial: 1, powerCutUntil: 0, shiftOver: false, caughtFlash: 0, pursuit: null, waypoint: null, gps: null,
-      intro: intro && mode === 'security', introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, climateEvidence: [], caseNotes: [], recovery:'inactive', recoveryWrong:0, missingTitle: null,
+      intro: intro && mode === 'security', introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, briefing: null, climateEvidence: [], caseNotes: [], recovery:'inactive', recoveryWrong:0, missingTitle: null,
       heist: mode === 'security' ? { target, revealed: 0, suspects: [], sightingUntil: 0, nextSighting: 55, caught: 0, outcome: 'pending', traitor: null, traitorRevealed: false } : null,
       story: mode === 'story' ? { step: 0, stepStartedAt: 0, minutes: NIGHT_START_MIN, hits: 0, hints: 0, hintShown: false, watchers: false, camerasDead: false, finaleDeadline: null, ending: null, badChoice: null, letters: [], cryptexSolved: false, uv: false } : null,
     });
@@ -330,7 +332,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
     useHeritage.getState().newSession();
     // Mission 1 — The Fragile Masterpiece: a humidity alarm beside the Cana.
     const incident = scriptedIncident('climate', '711', state.time, state.serial, ['lockdown', 'climate', 'cover', 'dismiss']);
-    set({ intro: false, incidents: [...state.incidents, incident], serial: state.serial + 1, firstIncident: incident.id, nextSpawn: state.time + 75 });
+    set({ intro: false, incidents: [...state.incidents, incident], serial: state.serial + 1, firstIncident: incident.id, briefing: incident.id, nextSpawn: state.time + 75 });
     sfx.alarm();
     const informed = useHeritage.getState().knows(CANA_KNOWLEDGE);
     set({ dialogue: [
@@ -537,7 +539,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
     if (option.tourVoice === false && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
   },
 
-  advanceDialogue() { set({ dialogue: get().dialogue.slice(1) }); },
+  advanceDialogue() { const rest = get().dialogue.slice(1); set({ dialogue: rest, ...(rest.length ? {} : { briefing: null }) }); },
 
   showHint() {
     const story = get().story;
