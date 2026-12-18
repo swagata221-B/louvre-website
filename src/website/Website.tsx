@@ -97,7 +97,7 @@ export function Website() {
         <Invitation href={GAME_URL} />
         <footer className="bf-foot">
           <p><strong>Louvre — Beyond the Frame</strong> is a fan-made educational project by Swagata Mallick, not affiliated with or endorsed by the Musée du Louvre.</p>
-          <p>Louvre photograph: Benh LIEU SONG, <a href="https://commons.wikimedia.org/wiki/File:Louvre_Museum_Wikimedia_Commons.jpg" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>. The approach, the hall, the corridor, the doors and the galleries (including Salle des États) are cinematic reconstructions made with AI image generation, not photographs of the museum. Paintings: public-domain reproductions from Wikimedia Commons. The reconstructed room includes illustrative artwork placements, not an exact record of the Louvre’s display. Historical notes cite their sources.</p>
+          <p>Louvre photograph: Benh LIEU SONG, <a href="https://commons.wikimedia.org/wiki/File:Louvre_Museum_Wikimedia_Commons.jpg" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>. The approach, the hall, the corridor, the doors and the galleries (including Salle des États) are cinematic reconstructions, not photographs of the museum. Paintings: public-domain reproductions from Wikimedia Commons. The reconstructed room includes illustrative artwork placements, not an exact record of the Louvre’s display. Historical notes cite their sources.</p>
         </footer>
       </main>
       {inspect && <ArtworkInspector id={inspect} onClose={() => setInspect(null)} closeLabel="Back to the exhibition" />}

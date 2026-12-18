@@ -38,7 +38,7 @@ export function Explore({ onClose, onInspect, closeLabel = 'Back', guardian }: E
           {guardian && <button type="button" className="bx-guardian" onClick={guardian.onClick}>{guardian.label}</button>}
         </div>
       </header>
-      <p className="bx-credit">Backdrop: cinematic reconstruction, AI-generated image</p>
+      <p className="bx-credit">Backdrop: cinematic reconstruction, not a photograph</p>
       <nav className="bx-tabs" role="tablist" aria-label="Explore">
         {([['works', 'The masterpieces'], ['timeline', 'Timeline'], ['quiz', 'Quiz'], ['guide', 'Ask the guide']] as Array<[Tab, string]>).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>
