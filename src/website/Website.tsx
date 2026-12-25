@@ -10,6 +10,9 @@ import { Catalogue } from './Catalogue';
 import { Loader } from './Loader';
 import { Room3D } from './Room3D';
 import { VisitorMap } from './VisitorMap';
+import { MuseumMap, closeMap, openMapRoute } from './MuseumMap';
+import { parseMapHash } from './museum';
+import { toArrival, walkIntoRoom711 } from './journey';
 import { Cursor } from './Cursor';
 import { holdScroll, startSmoothScroll } from './smooth';
 import { startAmbience } from './ambience';
@@ -37,6 +40,19 @@ export function Website() {
     return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', update); window.removeEventListener('resize', update); };
   }, []);
   const [inspect, setInspect] = useState<ArtworkId | null>(null);
+  // The museum map is part of the URL (#louvre, #louvre-denon, #louvre-room-711): refresh, deep links and Back work.
+  const [mapRoute, setMapRoute] = useState(() => parseMapHash(location.hash));
+  useEffect(() => {
+    const on = () => setMapRoute(parseMapHash(location.hash));
+    addEventListener('hashchange', on); addEventListener('popstate', on);
+    return () => { removeEventListener('hashchange', on); removeEventListener('popstate', on); };
+  }, []);
+  /** Leaves the map for a place on the page; Back from there returns to the map's last stop. */
+  const leaveMap = (hash: string, then: () => void) => {
+    history.replaceState(null, '', hash || location.pathname + location.search);
+    setMapRoute(null);
+    requestAnimationFrame(() => requestAnimationFrame(then));
+  };
   // Sound starts off: browsers allow audio only after a tap or click.
   const [muted, setMutedState] = useState(true);
   useEffect(() => { setMuted(true); }, []);
@@ -63,7 +79,7 @@ export function Website() {
           <button type="button" onClick={toggleSound} aria-pressed={!muted}>{muted ? 'Enable sound' : 'Sound on'}</button>
           <a className="bf-play-link" href={GAME_URL}>Play</a>
         </nav>
-      {menu && <nav id="bf-index" className="bf-index" aria-label="Journey chapters" onKeyDown={e => { if (e.key === 'Escape') { setMenu(false); document.querySelector<HTMLElement>('.bf-menu-toggle')?.focus(); } }}><VisitorMap onPick={() => setMenu(false)} />{[["#top","01","The arrival"],["#exhibition","02","The masterpieces"],["#cana","03","The Wedding Feast"],["#conservation","04","The painting remembers"],["#quiz","05","Test your eye"],["#learning-study","06","Learning assessment"],["#guardian","07","Become the Guardian"],["more/#palace","08","The palace and its wings"],["more/#history","09","Timeline, guide and Living Canvas"]].map(([href,n,label]) => <a key={href} href={href} onClick={() => setMenu(false)}><span>{n}</span>{label}</a>)}</nav>}
+      {menu && <nav id="bf-index" className="bf-index" aria-label="Journey chapters" onKeyDown={e => { if (e.key === 'Escape') { setMenu(false); document.querySelector<HTMLElement>('.bf-menu-toggle')?.focus(); } }}><VisitorMap onPick={() => setMenu(false)} /><button type="button" className="bf-index-louvre" onClick={() => { setMenu(false); openMapRoute({}); }}><span>Map</span>Explore the whole Louvre: Denon, Sully, Richelieu</button>{[["#top","01","The arrival"],["#exhibition","02","The masterpieces"],["#cana","03","The Wedding Feast"],["#conservation","04","The painting remembers"],["#quiz","05","Test your eye"],["#learning-study","06","Learning assessment"],["#guardian","07","Become the Guardian"],["more/#palace","08","The palace and its wings"],["more/#history","09","Timeline, guide and Living Canvas"]].map(([href,n,label]) => <a key={href} href={href} onClick={() => setMenu(false)}><span>{n}</span>{label}</a>)}</nav>}
       </header>
       {audioError && <p className="bf-audio-error" role="alert">Audio could not start. Tap Enable sound again or check browser audio permissions.</p>}
       <main id="top">
@@ -101,6 +117,7 @@ export function Website() {
           <p><a href="more/#palace">The palace and its wings</a> · <a href="more/#architecture">From fortress to museum</a> · <a href="more/#about">About, credits and sources</a> · <a href={GAME_URL}>Play Louvre Guardian</a></p>
         </footer>
       </main>
+      {mapRoute && <MuseumMap wing={mapRoute.wing} stop={mapRoute.stop} onClose={closeMap} onWalkInto={() => leaveMap('#room711-entrance', walkIntoRoom711)} onArrival={() => leaveMap('', toArrival)} />}
       {inspect && <ArtworkInspector id={inspect} onClose={() => setInspect(null)} closeLabel="Back to the exhibition" />}
     </div>
   );

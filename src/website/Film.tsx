@@ -1,6 +1,8 @@
 import { RoomView } from './RoomView';
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../heritage/sound';
+import { enterLouvre, walkIntoRoom711 } from './journey';
+import { openMapRoute } from './MuseumMap';
 import { FILM_CHAPTERS, SHOTS, chapterAt, damp, ease, easeIn, range, window4, passageAt } from './motion';
 
 // Louvre — Beyond the Frame: the film.
@@ -170,7 +172,20 @@ export function Film() {
           <p className="bf-tagline">Step inside the Louvre. See the paintings up close, then take a turn on duty.</p>
         </div>
         <p className="bf-cue" aria-hidden="true">Scroll to walk in<i /></p>
-        <button type="button" className="bf-enter" tabIndex={chapter === 0 ? 0 : -1} onClick={() => jumpTo(0.14)}>Enter the museum <span aria-hidden="true">↓</span></button>
+        <div className="bf-enter-row">
+          <button type="button" className="bf-enter" tabIndex={chapter === 0 ? 0 : -1} onClick={enterLouvre}>Enter the Louvre</button>
+          <button type="button" className="bf-enter-map" tabIndex={chapter === 0 ? 0 : -1} onClick={() => openMapRoute({})}>Open museum map</button>
+        </div>
+        {/* Under the pyramid: every visit starts with a choice of wing. Denon follows the film into Room 711. */}
+        <div className="bf-hall-choice" data-on={chapter === 2 ? '' : undefined} aria-hidden={chapter !== 2}>
+          <p className="bf-hall-kicker">Hall Napoléon · under the pyramid</p>
+          <p className="bf-hall-q">Where to?</p>
+          <div className="bf-hall-wings">
+            <button type="button" className="is-main" tabIndex={chapter === 2 ? 0 : -1} onClick={walkIntoRoom711}><strong>Denon</strong><span>Room 711: the Mona Lisa and the Cana, in 3D</span></button>
+            <button type="button" tabIndex={chapter === 2 ? 0 : -1} onClick={() => openMapRoute({ wing: 'Sully' })}><strong>Sully</strong><span>The Great Sphinx, the Venus de Milo</span></button>
+            <button type="button" tabIndex={chapter === 2 ? 0 : -1} onClick={() => openMapRoute({ wing: 'Richelieu' })}><strong>Richelieu</strong><span>Cour Marly, Napoleon III Apartments</span></button>
+          </div>
+        </div>
 
         <p className="bf-caption bf-c-approach"><b>The last light.</b> <span>Visitors cross the Cour Napoléon as the pyramid glows above the entrance hall.</span></p>
         <p className="bf-caption bf-c-hall"><b>Beneath the glass.</b> <span>Hall Napoléon. The stairs lead up to the galleries.</span></p>
