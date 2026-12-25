@@ -1182,3 +1182,11 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
 .bf-invite[data-stage=handover] .bf-ac-radio { z-index: 3; }
 @media (max-width: 760px) { .bf-ac-exit { left: 45%; top: 55%; } .bf-ac-exit.is-r { left: 53.5%; } .bf-ac-radio { bottom: 3rem; font-size: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .bf-invite { transition: none; } .bf-ac-led { animation: none; } }
+
+.bf-rs-cue{position:absolute;left:50%;bottom:1.1rem;transform:translateX(-50%);margin:0;padding:.5rem 1rem;font:600 clamp(.95rem,1.3vw,1.15rem)/1 'Cinzel',Georgia,serif;letter-spacing:.08em;color:#fff4dc;background:rgba(10,8,6,.55);border:1px solid rgba(227,194,122,.45);border-radius:999px;backdrop-filter:blur(6px);pointer-events:none;white-space:nowrap;animation:bf-rs-cue .6s cubic-bezier(.2,.7,.1,1) both}
+.bf-rs-cue:empty{display:none}
+@keyframes bf-rs-cue{from{opacity:0;transform:translate(-50%,8px)}}
+.bf-rs-payoff{position:absolute;inset:0;display:grid;place-items:center;margin:0;font:700 clamp(3rem,9vw,8rem)/1 'Cinzel',Georgia,serif;color:#fff6e4;text-shadow:0 6px 40px rgba(0,0,0,.6);pointer-events:none;animation:bf-rs-payoff 2.6s cubic-bezier(.2,.7,.1,1) both}
+@keyframes bf-rs-payoff{0%{opacity:0;letter-spacing:.4em;transform:scale(.96)}25%{opacity:1;letter-spacing:.08em;transform:none}70%{opacity:1}100%{opacity:0;letter-spacing:.06em}}
+@media(max-width:860px){.bf-rs-cue{bottom:.6rem;font-size:.85rem;padding:.4rem .75rem}}
+@media(prefers-reduced-motion:reduce){.bf-rs-cue,.bf-rs-payoff{animation:none}.bf-rs-payoff{display:none}}

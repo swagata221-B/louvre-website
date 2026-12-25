@@ -164,6 +164,10 @@ export function Restore() {
   };
 
   const pct = (x: number) => Math.round(x * 100);
+  // One verb on the painting itself, for the step at hand.
+  const cue = phase === 'waiting' ? '' : phase === 'finale' ? '' : phase === 'done' ? 'Drag to compare'
+    : tool === 'uv' ? 'Look for dark strokes' : phase === 'dust' ? (tool === 'brush' ? 'Sweep the dust away' : 'Pick up the soft brush')
+    : tool === 'swab' ? 'Dissolve the yellow varnish' : 'Take the solvent swab';
   const finished = phase === 'done';
 
   return (
@@ -209,6 +213,8 @@ export function Restore() {
               onChange={e => { const s = Number(e.target.value) / 100; live.current.userSplit = true; setSplit(s); live.current.split = s; live.current.kick(); }} />
           </>}
           {phase === 'finale' && <div className="bf-rs-flash" aria-hidden="true" />}
+          {!failed && <p className="bf-rs-cue" aria-hidden="true" key={cue}>{cue}</p>}
+          {finished && !failed && <p className="bf-rs-payoff" aria-hidden="true">Cleaned</p>}
         </div>
 
       <p className="bf-rs-note">Educational simulation. The dust, varnish and retouches are drawn by this page over a photograph of the painting taken before its 2024 cleaning. They show the kind of change cleaning makes, not the Louvre’s result.</p>
