@@ -109,7 +109,7 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
   const goToDetail = (index: number) => { const el = ref.current; if (!el) return; const progress = index === 0 ? 0 : (index + 0.25) / steps; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + progress * Math.max(0, el.offsetHeight - window.innerHeight), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 
   return (
-    <section ref={ref} className={`bf-story bf-story-${id}`} style={{ height: `${steps * 100}vh` }} aria-labelledby={`bf-${id}-title`}>
+    <section ref={ref} className={`bf-story bf-story-${id}`} style={{ height: `${steps * 72}vh` }} aria-labelledby={`bf-${id}-title`}>
       <div className="bf-story-stage">
         <div className="bf-projection" aria-hidden="true"><RoomView /></div>
         <div className="bf-projection-floor" aria-hidden="true" />
@@ -495,11 +495,11 @@ export function Invitation({ href }: { href: string }) {
   const close = () => {
     const el = ref.current; if (!el || stage !== 'open') return;
     setStage('closing');
-    if (reduced) { el.style.setProperty('--out', '1'); el.style.setProperty('--night', '1'); setStage('night'); return; }
+    if (reduced) { el.style.setProperty('--out', '1'); el.style.setProperty('--dark', '1'); setStage('night'); return; }
     const steps = [[300, 0.06], [700, 0.18], [1050, 0.3], [1400, 0.42], [1750, 0.55], [2100, 0.68], [2450, 0.82], [2800, 1]];
     el.style.setProperty('--flicker', '1'); setTimeout(() => el.style.setProperty('--flicker', '0'), 260);
     for (const [t, v] of steps) setTimeout(() => { el.style.setProperty('--out', String(v)); sound.lightsOff(); }, t);
-    setTimeout(() => { el.style.setProperty('--night', '1'); setStage('night'); }, 3300);
+    setTimeout(() => { el.style.setProperty('--dark', '1'); setStage('night'); }, 3300);
   };
   const startHold = () => {
     if (stage !== 'open') return;
@@ -513,7 +513,7 @@ export function Invitation({ href }: { href: string }) {
   const handover = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || reduced) return;
     e.preventDefault(); setStage('handover');
-    const el = ref.current; el?.style.setProperty('--out', '1'); el?.style.setProperty('--night', '1');
+    const el = ref.current; el?.style.setProperty('--out', '1'); el?.style.setProperty('--dark', '1');
     setTimeout(() => { location.href = href; }, 2300);
   };
 
@@ -524,7 +524,7 @@ export function Invitation({ href }: { href: string }) {
       <div className="bf-torch" aria-hidden="true" />
       <p className="bf-torch-hint" aria-hidden="true">{stage === 'open' ? 'The last visitors are leaving.' : 'Night shift. Move your torch along the gallery.'}</p>
       <div className="bf-invite-body">
-        <p className="bf-ac-kicker">{stage === 'open' ? 'Closing time' : 'After closing'}</p>
+        <p className="bf-ac-kicker">{stage === 'open' ? 'Closing time' : 'When the museum sleeps'}</p>
         <p className="bf-triad"><span>Discover art</span><span>Understand art</span><span>Protect art</span></p>
         <h2 id="bf-invite-title" className="bf-monument">Become the Guardian</h2>
         <p className="bf-lede">Your first shift begins in Room 711. A humidity alarm has gone off near the Cana. Can you protect the painting without turning visitors away?</p>

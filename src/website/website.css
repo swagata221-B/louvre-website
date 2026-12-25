@@ -24,7 +24,7 @@ a { color: var(--gilt-hi); }
 .bf-top-nav .bf-play-link { border-color: rgba(201, 162, 74, .75); color: var(--gilt-hi); }
 
 /* ── The film ── */
-.bf-film { position: relative; height: 1400vh; }
+.bf-film { position: relative; height: 900vh; }
 .bf-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--night);
   --mx: 0; --my: 0; --l0-o: 1; --l0-s: 1; --l1-o: 0; --l1-s: 1; --l2-o: 0; --l2-s: 1; --l3-o: 0; --door-open: 0; --door-angle: 0deg; --door-s: 1; --l4-o: 0; --l4-s: 1;
   --wash: 0; --dip: 0; --outro: 0; --ai-o: 0; --title-o: 1; --title-spread: .06em; --title-blur: 0px; --cue: 1; --c-approach: 0; --c-hall: 0; --c-doors: 0; --c-gallery: 0; --c-outro: 0; --progress: 0; }
@@ -76,10 +76,10 @@ a { color: var(--gilt-hi); }
 
 /* Title: the letters part as the camera moves into the courtyard. */
 .bf-title { position: absolute; z-index: 3; left: clamp(1.2rem, 6vw, 5.5rem); bottom: clamp(5rem, 16vh, 10rem); max-width: min(48rem, 90vw); opacity: var(--title-o); pointer-events: none; }
-.bf-kicker { margin: 0 0 .9rem; font: italic 500 clamp(1.05rem, 1.7vw, 1.35rem)/1.3 'Cormorant Garamond', Georgia, serif; color: rgba(239, 230, 210, .85); }
+.bf-kicker { margin: 0 0 .9rem; font: italic 500 clamp(1.1rem, 1.7vw, 1.4rem)/1.3 'Cormorant Garamond', Georgia, serif; color: rgba(239, 230, 210, .92); text-shadow: 0 1px 12px rgba(7, 13, 26, .9); }
 .bf-name { margin: 0; display: grid; font: 700 clamp(3.4rem, 10vw, 8.8rem)/.9 'Cinzel', 'Trajan Pro', Georgia, serif; letter-spacing: var(--title-spread); filter: blur(var(--title-blur)); background: linear-gradient(180deg, #f8e7b3 0%, #d9b45c 48%, #a27a2e 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .bf-name span:last-child { font: italic 500 .32em/1.2 'Cormorant Garamond', Georgia, serif; letter-spacing: .02em; margin-top: .25em; -webkit-text-fill-color: var(--ivory); }
-.bf-tagline { margin: 1rem 0 0; max-width: 32rem; font: italic 500 clamp(1.08rem, 1.6vw, 1.32rem)/1.45 'Cormorant Garamond', Georgia, serif; color: rgba(239, 230, 210, .8); }
+.bf-tagline { margin: 1.1rem 0 0; max-width: 36rem; font: 600 clamp(1.25rem, 2vw, 1.65rem)/1.4 'Cormorant Garamond', Georgia, serif; letter-spacing: .01em; color: #f3ead6; text-shadow: 0 1px 14px rgba(7, 13, 26, .95), 0 0 2px rgba(7, 13, 26, .8); }
 .bf-cue { position: absolute; z-index: 3; left: 50%; bottom: 1.6rem; transform: translateX(-50%); margin: 0; font: italic 500 1.05rem/1 'Cormorant Garamond', Georgia, serif; opacity: calc(var(--cue) * .85); display: grid; justify-items: center; gap: .6rem; }
 .bf-cue i { width: 1px; height: 2.6rem; background: linear-gradient(var(--gilt-hi), transparent); animation: bfCue 2.4s ease-in-out infinite; transform-origin: top; }
 @keyframes bfCue { 0% { transform: scaleY(0); } 70% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
@@ -277,7 +277,7 @@ a { color: var(--gilt-hi); }
 .bf-time-track li{border-top:2px solid #c9a24a88;padding:1.4rem 1rem 1rem;background:linear-gradient(180deg,#ffffff09,transparent)}
 .bf-time-track img{height:clamp(5rem,17vh,10rem);max-width:100%;object-fit:contain;object-position:left}
 .bf-quiz{background:linear-gradient(90deg,#070d1af2,#070d1ac9),url('/images/cinematic/19_grand_gallery.webp') center/cover}
-@media(max-width:760px){.bf-film{height:1050vh}.bf-top{padding:.65rem .8rem}.bf-top-nav button,.bf-top-nav a{padding:.6rem .7rem;min-height:40px;font-size:1rem}.bf-title{bottom:8.5rem}.bf-enter-row{bottom:4.6rem;left:1.25rem;right:1.25rem}.bf-cue{bottom:.8rem}.bf-detail-nav{left:1rem;right:1rem;bottom:.65rem;justify-content:center}.bf-story-text,.bf-detail,.bf-story-end{bottom:4.5rem;max-height:43svh;overflow:auto;padding:1rem;background:#070d1aeb}.bf-story-text .bf-lede{font-size:1.1rem}.bf-canvas.tall{top:35%;height:57svh}.bf-canvas.wide{top:32%}.bf-caption{bottom:3rem}.bf-ai{font-size:.8rem;top:3.8rem}.bf-time-track li{width:min(18rem,78vw)}}
+@media(max-width:760px){.bf-film{height:760vh}.bf-top{padding:.65rem .8rem}.bf-top-nav button,.bf-top-nav a{padding:.6rem .7rem;min-height:40px;font-size:1rem}.bf-title{bottom:8.5rem}.bf-enter-row{bottom:4.6rem;left:1.25rem;right:1.25rem}.bf-cue{bottom:.8rem}.bf-detail-nav{left:1rem;right:1rem;bottom:.65rem;justify-content:center}.bf-story-text,.bf-detail,.bf-story-end{bottom:4.5rem;max-height:43svh;overflow:auto;padding:1rem;background:#070d1aeb}.bf-story-text .bf-lede{font-size:1.1rem}.bf-canvas.tall{top:35%;height:57svh}.bf-canvas.wide{top:32%}.bf-caption{bottom:3rem}.bf-ai{font-size:.8rem;top:3.8rem}.bf-time-track li{width:min(18rem,78vw)}}
 @media(max-height:520px) and (orientation:landscape){.bf-detail-nav{bottom:.4rem;right:.5rem;left:auto}.bf-story-text,.bf-detail,.bf-story-end{max-height:65vh;overflow:auto;bottom:1rem;width:42vw}.bf-detail-nav button{min-height:36px;padding:.35rem .6rem}.bf-enter-row{bottom:.8rem}.bf-title{bottom:3.8rem}}
 @media(prefers-reduced-motion:reduce){.bf-enter,.bf-index a,.bf-detail-nav button{transition:none}.bf-projection{transform:none}}
 
@@ -1028,7 +1028,7 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
 @media(prefers-reduced-motion:reduce){.bf-lm{animation:none}.bf-hall-choice,.bf-hall-choice[data-on]{transition:none}}
 
 /* The Grande Galerie in 3D (GrandeGalerie.tsx): a sticky stage the scroll drives. */
-.bf-gg{position:relative;height:1050vh;background:#0b0f16}
+.bf-gg{position:relative;height:640vh;background:#0b0f16}
 .bf-gg-stage{position:sticky;top:0;height:100svh;overflow:hidden;touch-action:pan-y;cursor:grab;background:#1a1d22}
 .bf-gg-stage:active{cursor:grabbing}.bf-gg-stage.is-inspecting{cursor:default}
 .bf-gg-canvas,.bf-gg-canvas canvas,.bf-gg-still{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -1070,7 +1070,7 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
 .bf-gg-all li button{width:100%;text-align:left;padding:.5rem .6rem;background:none;border:0;border-bottom:1px solid #c9a24a22;color:var(--ivory);cursor:pointer;display:grid;gap:.1rem}
 .bf-gg-all li button b{font:600 1.02rem/1.2 'Cormorant Garamond',Georgia,serif}.bf-gg-all li button span{font:.8rem/1.3 system-ui,sans-serif;color:var(--stone)}
 .bf-gg-note{position:absolute;z-index:2;right:1rem;top:4.4rem;max-width:22rem;margin:0;font:.78rem/1.35 system-ui,sans-serif;color:#efe6d2cc;text-shadow:0 1px 6px #000}
-@media(max-width:760px){.bf-gg{height:950vh}.bf-gg-title{bottom:8.5rem}.bf-gg-reveal,.bf-gg-door{left:1rem!important;right:1rem!important;bottom:5.2rem;max-width:none}.bf-gg-inspect{left:1rem;right:1rem;top:auto;bottom:5rem;transform:none;animation:none;max-width:none}.bf-gg-note{display:none}.bf-gg-dock{left:.6rem;right:.6rem;transform:none;border-radius:14px}.bf-gg-bay{top:4.6rem;left:1rem}}
+@media(max-width:760px){.bf-gg{height:600vh}.bf-gg-title{bottom:8.5rem}.bf-gg-reveal,.bf-gg-door{left:1rem!important;right:1rem!important;bottom:5.2rem;max-width:none}.bf-gg-inspect{left:1rem;right:1rem;top:auto;bottom:5rem;transform:none;animation:none;max-width:none}.bf-gg-note{display:none}.bf-gg-dock{left:.6rem;right:.6rem;transform:none;border-radius:14px}.bf-gg-bay{top:4.6rem;left:1rem}}
 @media(prefers-reduced-motion:reduce){.bf-gg-title h2 span,.bf-gg-reveal,.bf-gg-reveal h3,.bf-gg-bay,.bf-gg-door{transition:none}.bf-gg-inspect{animation:none}}
 
 /* ── Restore a masterpiece (Room 700) ── */
@@ -1149,19 +1149,19 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
 
 /* ── After closing: lights out, then the night shift (Become the Guardian) ── */
 @property --out { syntax: '<number>'; inherits: true; initial-value: 0; }
-@property --night { syntax: '<number>'; inherits: true; initial-value: 0; }
-.bf-invite { --out: 0; --night: 0; --flicker: 0; transition: --out .32s cubic-bezier(.3,0,.2,1), --night 1.4s ease; }
+@property --dark { syntax: '<number>'; inherits: true; initial-value: 0; }
+.bf-invite { --out: 0; --dark: 0; --flicker: 0; transition: --out .32s cubic-bezier(.3,0,.2,1), --dark 1.4s ease; }
 .bf-invite-bg { transition: filter .12s; }
 .bf-invite[style*="--flicker: 1"] .bf-invite-bg { filter: saturate(.9) brightness(.55); }
 .bf-ac-night { position: absolute; inset: 0; background: inherit; filter: grayscale(.65) brightness(.36) contrast(1.15);
   /* Dark wherever the lights have gone out, except inside the guard's torch. */
-  -webkit-mask-image: radial-gradient(circle calc(var(--night) * clamp(8rem, 17vw, 15rem)) at var(--tx) var(--ty), transparent 0, transparent 38%, #000 100%), radial-gradient(ellipse calc(var(--out) * 175%) calc(var(--out) * 135%) at 49.7% 62%, #000 72%, transparent 100%);
+  -webkit-mask-image: radial-gradient(circle calc(var(--dark) * clamp(8rem, 17vw, 15rem)) at var(--tx) var(--ty), transparent 0, transparent 38%, #000 100%), radial-gradient(ellipse calc(var(--out) * 175%) calc(var(--out) * 135%) at 49.7% 62%, #000 72%, transparent 100%);
   -webkit-mask-composite: source-in;
-  mask-image: radial-gradient(circle calc(var(--night) * clamp(8rem, 17vw, 15rem)) at var(--tx) var(--ty), transparent 0, transparent 38%, #000 100%), radial-gradient(ellipse calc(var(--out) * 175%) calc(var(--out) * 135%) at 49.7% 62%, #000 72%, transparent 100%);
+  mask-image: radial-gradient(circle calc(var(--dark) * clamp(8rem, 17vw, 15rem)) at var(--tx) var(--ty), transparent 0, transparent 38%, #000 100%), radial-gradient(ellipse calc(var(--out) * 175%) calc(var(--out) * 135%) at 49.7% 62%, #000 72%, transparent 100%);
   mask-composite: intersect; }
 .bf-ac-night::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 45% at 50% 0%, rgba(70, 110, 190, .32), transparent 70%), linear-gradient(rgba(12, 22, 52, .42), rgba(4, 7, 18, .5)); }
-.bf-invite .bf-torch { opacity: calc(var(--night) * .45); }
-.bf-ac-signs { position: absolute; inset: 0; pointer-events: none; opacity: var(--night); }
+.bf-invite .bf-torch { opacity: calc(var(--dark) * .45); }
+.bf-ac-signs { position: absolute; inset: 0; pointer-events: none; opacity: var(--dark); }
 .bf-ac-exit { position: absolute; left: 46.6%; top: 52.5%; width: 1.1%; min-width: 9px; aspect-ratio: 2 / 1; background: #5ff0a0; border-radius: 1px; box-shadow: 0 0 12px 4px rgba(70, 224, 138, .6), 0 0 60px 18px rgba(70, 224, 138, .2); }
 .bf-ac-exit.is-r { left: 52.6%; }
 .bf-ac-led { position: absolute; right: 7%; top: 13%; width: 6px; height: 6px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 8px 2px rgba(255, 59, 48, .7); animation: bf-ac-blink 2.4s steps(1) infinite; }
@@ -1190,3 +1190,13 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
 @keyframes bf-rs-payoff{0%{opacity:0;letter-spacing:.4em;transform:scale(.96)}25%{opacity:1;letter-spacing:.08em;transform:none}70%{opacity:1}100%{opacity:0;letter-spacing:.06em}}
 @media(max-width:860px){.bf-rs-cue{bottom:.6rem;font-size:.85rem;padding:.4rem .75rem}}
 @media(prefers-reduced-motion:reduce){.bf-rs-cue,.bf-rs-payoff{animation:none}.bf-rs-payoff{display:none}}
+
+/* Hero legibility: a soft dark field behind the title block, so the words read over the lit pyramid. */
+.bf-title::before { content: ''; position: absolute; z-index: -1; inset: -3rem -4rem -3rem -6rem; background: radial-gradient(ellipse at 30% 60%, rgba(7, 13, 26, .72), rgba(7, 13, 26, 0) 70%); pointer-events: none; }
+/* The giant word: gilt instead of grey, so it reads as the title rather than a watermark. */
+.bf-giant span { --giant-ink: #c9a24a; text-shadow: 0 0 80px rgba(236, 210, 142, .18); }
+/* Header: History and About drop out first on narrower desktops; the Chapters menu still lists them. */
+@media (max-width: 1280px) { .bf-top-nav .bf-nav-wide { display: none; } }
+@media (min-width: 761px) { .bf-top-nav .bf-nav-short { display: none; } }
+@media (max-width: 760px) { .bf-top-nav .bf-nav-explore, .bf-top-nav .bf-nav-long { display: none; } .bf-top-nav button, .bf-top-nav a { white-space: nowrap; } }
+@media (min-width: 701px) { .bf-giant span { font-size: clamp(5.5rem, 16.5vw, 21rem); } }

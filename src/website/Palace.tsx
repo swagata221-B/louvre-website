@@ -18,7 +18,7 @@ export function WingMap({ playHref }: { playHref: string }) {
     <section id="palace" className="bf-palace" aria-labelledby="bf-palace-title">
       <div className="bf-palace-head">
         <p className="bf-room">The palace</p>
-        <h2 id="bf-palace-title" className="bf-h2">One room in a palace of three wings</h2>
+        <h2 id="bf-palace-title" className="bf-h2">A palace of masterpieces</h2>
         <p className="bf-lede">Room 711 sits in the Denon wing. The museum fills three wings named after three figures from French history, on five levels. Choose a wing to see what it holds.</p>
       </div>
       <div className="bf-palace-body">

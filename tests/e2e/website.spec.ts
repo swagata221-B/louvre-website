@@ -215,7 +215,7 @@ test('Room 711 night shift switches the room off and Begin the night shift start
 test('the palace page: choose a wing with the keyboard, and only Room 711 is called explorable in 3D', async ({ page }) => {
   await page.goto('/more/#palace');
   const palace = page.locator('#palace');
-  await expect(palace.getByRole('heading', { level: 2, name: /three wings/ })).toBeVisible();
+  await expect(palace.getByRole('heading', { level: 2, name: 'A palace of masterpieces' })).toBeVisible();
   await expect(palace.getByRole('heading', { level: 3, name: 'The Denon wing' })).toBeVisible();
   await palace.getByRole('button', { name: 'Sully' }).focus();
   await page.keyboard.press('Enter');
@@ -272,4 +272,11 @@ test('on a phone, the second page keeps its sections one tap away', async ({ bro
   await expect(page.getByRole('navigation', { name: 'Sections on this page' })).toHaveCount(0);
   await expect(page.locator('#palace')).toBeInViewport();
   await ctx.close();
+});
+
+test('both pages keep the night background behind every section', async ({ page }) => {
+  for (const path of ['/', '/more/']) {
+    await page.goto(path);
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), path).toBe('rgb(7, 13, 26)');
+  }
 });

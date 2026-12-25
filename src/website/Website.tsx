@@ -77,11 +77,14 @@ export function Website() {
         <a className="bf-brand" href="#top">Louvre <span>Beyond the Frame</span></a>
         <nav className="bf-top-nav" aria-label="Site">
           <button className="bf-menu-toggle" type="button" aria-expanded={menu} aria-controls="bf-index" onClick={() => setMenu(v => !v)}>Chapters</button>
-          <a href="#exhibition">Exhibition</a>
+          <button type="button" className="bf-nav-explore" onClick={() => openMapRoute({})}>Explore</button>
+          <a href="#exhibition">Collections</a>
+          <a className="bf-nav-wide" href="more/#architecture">History</a>
+          <a href="#restore">Conservation</a>
           <a href="more/#living-canvas">Living Canvas</a>
-          <a href="more/">More</a>
-          <button type="button" onClick={toggleSound} aria-pressed={!muted}>{muted ? 'Enable sound' : 'Sound on'}</button>
-          <a className="bf-play-link" href={GAME_URL}>Play</a>
+          <a className="bf-nav-wide" href="more/#about">About</a>
+          <button type="button" onClick={toggleSound} aria-pressed={!muted}>{muted ? <><span className="bf-nav-long">Enable sound</span><span className="bf-nav-short">Sound</span></> : <><span className="bf-nav-long">Sound on</span><span className="bf-nav-short">Sound ✓</span></>}</button>
+          <a className="bf-play-link" href={GAME_URL}>Play<span className="bf-nav-long"> Guardian</span></a>
         </nav>
       {menu && <nav id="bf-index" className="bf-index" aria-label="Journey chapters" onKeyDown={e => { if (e.key === 'Escape') { setMenu(false); document.querySelector<HTMLElement>('.bf-menu-toggle')?.focus(); } }}><VisitorMap onPick={() => setMenu(false)} /><button type="button" className="bf-index-louvre" onClick={() => { setMenu(false); openMapRoute({}); }}><span>Map</span>Explore the whole Louvre: Denon, Sully, Richelieu</button>{[["#top","01","The arrival"],["#exhibition","02","The masterpieces"],["#cana","03","The Wedding Feast"],["#conservation","04","The painting remembers"],["#restore","05","Restore a masterpiece"],["#quiz","06","Test your eye"],["#learning-study","07","Learning assessment"],["#guardian","08","Become the Guardian"],["more/#palace","09","The palace and its wings"],["more/#history","10","Timeline, guide and Living Canvas"]].map(([href,n,label]) => <a key={href} href={href} onClick={() => setMenu(false)}><span>{n}</span>{label}</a>)}</nav>}
       </header>
@@ -118,7 +121,7 @@ export function Website() {
         <div id="guardian" />
         <Invitation href={GAME_URL} />
         <footer className="bf-foot">
-          <p><strong>Louvre — Beyond the Frame</strong> is a fan-made educational project by Swagata Mallick, not affiliated with or endorsed by the Musée du Louvre.</p>
+          <p><strong>Louvre — Beyond the Frame</strong> is an independent student project by Swagata Mallick, not affiliated with or endorsed by the Musée du Louvre.</p>
           <p>Louvre photograph: Benh LIEU SONG, <a href="https://commons.wikimedia.org/wiki/File:Louvre_Museum_Wikimedia_Commons.jpg" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>. The approach, the hall, the corridor, the doors and the galleries (including Salle des États) are cinematic reconstructions, not photographs of the museum. Paintings: public-domain reproductions from Wikimedia Commons. The reconstructed room includes illustrative artwork placements, not an exact record of the Louvre’s display. Historical notes cite their sources.</p>
           <p><a href="more/#palace">The palace and its wings</a> · <a href="more/#architecture">From fortress to museum</a> · <a href="more/#about">About, credits and sources</a> · <a href={GAME_URL}>Play Louvre Guardian</a></p>
         </footer>

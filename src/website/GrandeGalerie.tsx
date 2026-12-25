@@ -28,7 +28,7 @@ export function GrandeGalerie({ onEnterRoom }: { onEnterRoom: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
 
-  // The gallery starts loading well before it is reached (four screens ahead), or at once when the visitor
+  // The gallery starts loading before it is reached (two screens ahead), or at once when the visitor
   // heads for it from the map; until its first frame a still of the same render stands in.
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -39,7 +39,10 @@ export function GrandeGalerie({ onEnterRoom }: { onEnterRoom: () => void }) {
       if (started) return; started = true; io.disconnect();
       import('./galerieScene').then(m => { if (!cancelled) cleanup = m.mountGalerie(host, section, look.current, api.current, () => setFallback(true)); }).catch(() => setFallback(true));
     };
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) start(); }, { rootMargin: '400% 0px' });
+    // Building the scene is heavy (model, textures, shaders). Begin two screens ahead, when the main thread is idle,
+    // so the film's last chapter above keeps its frame rate; the poster covers any wait.
+    const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200));
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) idle(start); }, { rootMargin: '200% 0px' });
     io.observe(section);
     addEventListener('bf:preload-galerie', start);
     return () => { cancelled = true; io.disconnect(); removeEventListener('bf:preload-galerie', start); cleanup?.(); };

@@ -37,7 +37,7 @@ export function Film() {
     const onPointer = (e: PointerEvent) => { if (e.pointerType === 'touch') return; st.tmx = (e.clientX / window.innerWidth - 0.5) * 2; st.tmy = (e.clientY / window.innerHeight - 0.5) * 2; };
     window.addEventListener('pointermove', onPointer);
     const frame = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0, (now - st.last) / 1000)); st.last = now;
+      const dt = Math.min(0.1, Math.max(0, (now - st.last) / 1000)); st.last = now;
       const el = sectionRef.current;
       if (el) {
         const rect = el.getBoundingClientRect();
@@ -169,12 +169,12 @@ export function Film() {
         <div className="bf-title">
           <p className="bf-kicker">Paris, a few minutes before closing</p>
           <h1 className="bf-name"><span>Louvre</span><span>Beyond the Frame</span></h1>
-          <p className="bf-tagline">Step inside the Louvre. See the paintings up close, then take a turn on duty.</p>
+          <p className="bf-tagline">Discover the art. Uncover its secrets. Protect its legacy.</p>
         </div>
         <p className="bf-cue" aria-hidden="true">Scroll to walk in<i /></p>
         <div className="bf-enter-row">
           <button type="button" className="bf-enter" tabIndex={chapter === 0 ? 0 : -1} onClick={enterLouvre}>Enter the Louvre</button>
-          <button type="button" className="bf-enter-map" tabIndex={chapter === 0 ? 0 : -1} onClick={() => openMapRoute({})}>Open museum map</button>
+          <button type="button" className="bf-enter-map" tabIndex={chapter === 0 ? 0 : -1} onClick={() => openMapRoute({})}>Choose your journey</button>
         </div>
         {/* Under the pyramid: every visit starts with a choice of wing. Denon follows the film into Room 711. */}
         <div className="bf-hall-choice" data-on={chapter === 2 ? '' : undefined} aria-hidden={chapter !== 2}>

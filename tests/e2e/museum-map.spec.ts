@@ -7,7 +7,7 @@ const map = (page: Page) => page.locator('.bf-lm');
 test('Pyramid → map → Denon → Room 711: the visitor walks in and inspects the Cana', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Open museum map' }).click();
+  await page.getByRole('button', { name: 'Choose your journey' }).click();
   await expect(page.getByRole('dialog', { name: 'Explore the Louvre' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Explore the Louvre' })).toBeFocused();
   await map(page).getByRole('button', { name: /^Denon/ }).click();
