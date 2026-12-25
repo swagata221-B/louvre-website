@@ -57,7 +57,7 @@ export const WINGS: Wing[] = [
       { level: 'Level 2', collections: 'French painting, 1650–1850' },
     ],
     highlights: [
-      { title: 'Venus de Milo', room: 'Room 345', reach: 'tour' },
+      { title: 'Venus de Milo', room: 'Room 346', reach: 'tour' },
       { title: 'The medieval Louvre: the fortress foundations', room: 'Level −1', reach: 'tour' },
     ],
     note: 'The east wing, built around the Cour Carrée, where the palace began.',
