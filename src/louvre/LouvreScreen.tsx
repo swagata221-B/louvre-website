@@ -629,7 +629,7 @@ function ConsolePanel() {
   const feedRoom = useLouvre(s => s.feedRoom);
   const store = useLouvre.getState();
   if (feedRoom) return null;
-  const quick = [...new Set([...incidents.filter(i => i.stage !== 'resolved').map(i => i.room), ...(heist?.suspects.map(s => s.room) ?? []), '711', '703', '345', '705', 'hall-napoleon'])].slice(0, 9);
+  const quick = [...new Set([...incidents.filter(i => i.stage !== 'resolved').map(i => i.room), ...(heist?.suspects.map(s => s.room) ?? []), '711', '703', '346', '705', 'hall-napoleon'])].slice(0, 9);
   return (
     <section className="lv-panel lv-console">
       <header><h2>Security Control Room</h2><button className="lv-x" aria-label="Close panel" onClick={() => store.setPanel(null)}>✕</button></header>
@@ -1027,7 +1027,7 @@ function CreditsPanel() {
       <button className="lv-x" aria-label="Close" onClick={() => useLouvre.getState().setPanel('pause')}>✕</button>
       <p className="lv-kicker">Credits & about</p>
       <h2>Louvre Guardian</h2>
-      <p>A fan-made, educational game by Swagata Mallick, inspired by the Musée du Louvre. It is not affiliated with or endorsed by the Louvre. The floor plan is simplified; each painting hangs in the room recorded for it in public collection data (Wikidata, using the Louvre’s collection IDs).</p>
+      <p>An independent student game by Swagata Mallick, inspired by the Musée du Louvre. It is not affiliated with or endorsed by the Louvre. The floor plan is simplified; each painting hangs in the room recorded for it in public collection data (Wikidata, using the Louvre’s collection IDs).</p>
       <h3>Images</h3>
       <ul>
         <li>Louvre courtyard photograph: Benh LIEU SONG, <a href="https://commons.wikimedia.org/wiki/File:Louvre_Museum_Wikimedia_Commons.jpg" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>.</li>

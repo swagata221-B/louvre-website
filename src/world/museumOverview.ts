@@ -21,7 +21,7 @@ export const MUSEUM_OVERVIEW: Record<MuseumFloor, readonly MuseumArea[]> = {
   ],
   0: [
     { wing: 'Richelieu', galleries: ['French sculpture', 'Near Eastern Antiquities'] },
-    { wing: 'Sully', galleries: ['Egyptian Antiquities', 'Venus de Milo · 345'] },
+    { wing: 'Sully', galleries: ['Egyptian Antiquities', 'Venus de Milo · 346'] },
     { wing: 'Denon', galleries: ['Roman Antiquities', 'Arts of Africa, Asia, Oceania and the Americas'] },
   ],
   1: [

@@ -26,5 +26,23 @@ export function scrollToY(y: number, immediate = false, duration?: number) {
     lenis.scrollTo(y, { immediate, force: true, ...timing });
     return;
   }
-  window.scrollTo({ top: y, behavior: immediate ? 'auto' : 'smooth' });
+  if (immediate || duration === undefined) { window.scrollTo({ top: y, behavior: immediate ? 'auto' : 'smooth' }); return; }
+  glide(y, duration);
+}
+
+// A timed scroll for touch screens (where Lenis does not run), so a camera move through the film keeps
+// its pacing on phones too. Any touch, wheel or key from the visitor hands control straight back.
+let glideId = 0;
+function glide(y: number, duration: number) {
+  const id = ++glideId, y0 = scrollY, t0 = performance.now();
+  const stop = () => { glideId++; off(); };
+  const off = () => { removeEventListener('touchstart', stop); removeEventListener('wheel', stop); removeEventListener('keydown', stop); };
+  addEventListener('touchstart', stop, { passive: true }); addEventListener('wheel', stop, { passive: true }); addEventListener('keydown', stop);
+  const step = (now: number) => {
+    if (id !== glideId) return;
+    const t = Math.min(1, (now - t0) / (duration * 1000));
+    window.scrollTo(0, y0 + (y - y0) * (1 - Math.cos(Math.PI * t)) / 2);
+    if (t < 1) requestAnimationFrame(step); else off();
+  };
+  requestAnimationFrame(step);
 }

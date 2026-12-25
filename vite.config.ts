@@ -9,7 +9,7 @@ const base = process.env.BASE_PATH || '/';
 
 /** Prefix absolute public-folder paths written as string literals in code (e.g. '/images/…') with the base path. */
 function publicPathsUnderBase(): Plugin {
-  const pattern = /(['"`(=])\/(artwork|images|fonts|icons|audio|play\/|sw\.js|manifest\.webmanifest)/g;
+  const pattern = /(['"`(=])\/(artwork|images|models|hdri|fonts|icons|audio|play\/|sw\.js|manifest\.webmanifest)/g;
   const prefix = (code: string) => code.replace(pattern, (_m, q: string, p: string) => `${q}${base}${p}`);
   return {
     name: 'public-paths-under-base',

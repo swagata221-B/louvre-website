@@ -89,7 +89,7 @@ export interface GuardState {
   room: string;
 }
 
-const GUARD_POSTS = ['hall-napoleon', '711', '703', '345', '338', '635', '705', '710', '403', '133', '229', '544', '801', '940', '102', '186', '427', '652', '837', '700'];
+const GUARD_POSTS = ['hall-napoleon', '711', '703', '346', '338', '635', '705', '710', '403', '133', '229', '544', '801', '940', '102', '186', '427', '652', '837', '700'];
 const NAMES = ['Amélie Durand', 'Karim Benali', 'Sophie Laurent', 'Hugo Martin', 'Nadia Haddad', 'Lucas Moreau', 'Inès Fournier', 'Thomas Girard', 'Léa Rousseau', 'Mehdi Bouaziz', 'Camille Lefèvre', 'Julien Petit', 'Chloé Bernard', 'Antoine Roux', 'Sarah Cohen', 'Yanis Mercier', 'Manon Blanc', 'Paul Garnier', 'Aïcha Diallo', 'Romain Faure'];
 
 export function createGuards(count = 14): GuardState[] {
@@ -99,7 +99,7 @@ export function createGuards(count = 14): GuardState[] {
 }
 
 const HIGHLIGHT_ROOMS = [...new Set(HIGHLIGHTS.filter(item => item.shape !== 'space').map(item => item.room))];
-const CROWD_ROOMS = ['711', '345', '703', '710', '700'];
+const CROWD_ROOMS = ['711', '346', '703', '710', '700'];
 const NUMBERED = ROOMS.filter(room => room.number !== undefined || room.id === 'hall-napoleon');
 
 const SCRIPTED_ONLY: Response[] = ['climate', 'cover'];

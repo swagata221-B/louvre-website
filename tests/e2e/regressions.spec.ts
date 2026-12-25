@@ -33,7 +33,7 @@ test('a theft empties the display and recovery puts the work back', async ({ pag
   const pick = await page.evaluate(() => {
     const s = (window as unknown as Win).__louvre.getState();
     const busy = new Set(Object.values(s.guardPos).map((g: any) => g.room).concat(s.player?.room));
-    const options: Array<[string, string]> = [['227', 'hammurabi'], ['345', 'venus'], ['635', 'scribe'], ['338', 'sphinx'], ['403', 'dying-slave'], ['703', 'victory']];
+    const options: Array<[string, string]> = [['227', 'hammurabi'], ['346', 'venus'], ['635', 'scribe'], ['338', 'sphinx'], ['403', 'dying-slave'], ['703', 'victory']];
     return options.find(([room]) => !busy.has(room)) ?? null;
   });
   expect(pick).not.toBeNull();

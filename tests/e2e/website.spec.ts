@@ -41,7 +41,8 @@ test('explore the masterpieces: details, inspector, timeline, guide and quiz, th
   await page.evaluate(() => localStorage.clear());
   const story = page.locator('.bf-story-mona-lisa');
   await story.scrollIntoViewIfNeeded();
-  await page.evaluate(() => { const el = document.querySelector('.bf-story-mona-lisa') as HTMLElement; window.scrollTo(0, el.offsetTop + window.innerHeight * 1.3); });
+  // The middle of step 2 of 8 (Sfumato), measured on the story itself so it holds whatever the step height.
+  await page.evaluate(() => { const el = document.querySelector('.bf-story-mona-lisa') as HTMLElement; window.scrollTo(0, el.offsetTop + (el.offsetHeight - window.innerHeight) * 1.5 / 8); });
   await expect(page.locator('.bf-detail.show h3')).toHaveText('Sfumato', { timeout: 10_000 });
   await page.waitForTimeout(1500); // a detail counts once it has been looked at
   await page.evaluate(() => { const el = document.querySelector('.bf-story-mona-lisa') as HTMLElement; window.scrollTo(0, el.offsetTop + el.offsetHeight - window.innerHeight - 5); });
@@ -59,7 +60,7 @@ test('explore the masterpieces: details, inspector, timeline, guide and quiz, th
   await page.goto('/#quiz');
   await page.getByRole('button', { name: 'A poplar wood panel' }).click();
   await expect(page.getByText('Right.')).toBeVisible();
-  const play = page.getByRole('link', { name: 'Play the Security Simulation' });
+  const play = page.getByRole('link', { name: 'Start your shift' }).last();
   await play.scrollIntoViewIfNeeded();
   await expect(play).toHaveAttribute('href', '/play/');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lg-heritage-v1') || '{}'));
@@ -172,7 +173,7 @@ test('the phone exhibit frames the Cana before its touch controls', async ({ pag
   await page.goto('/#room711-cana');
   await page.getByRole('button', { name: 'Inspect the Cana' }).click();
   const stage = page.locator('.bf-layers-stage');
-  await expect(stage.getByRole('heading', { name: 'The painting remembers' })).toBeFocused();
+  await expect(stage.getByRole('heading', { name: 'Beyond the canvas' })).toBeFocused();
   const painting = stage.locator('.bf-frame-target');
   const controls = stage.getByRole('group', { name: 'Parts of this exhibit' });
   await expect(painting).toBeInViewport({ ratio: 0.95 });
@@ -210,4 +211,73 @@ test('Room 711 night shift switches the room off and Begin the night shift start
   await expect(page.locator('.lv-loading')).toBeHidden({ timeout: 240_000 });
   await expect.poll(() => page.evaluate(() => (window as unknown as { __louvre?: { getState(): { mode: string } } }).__louvre?.getState().mode), { timeout: 30_000 }).toBe('story');
   await expect(page.locator('.title-screen')).toHaveCount(0);
+});
+
+test('the palace page: choose a wing with the keyboard, and only Room 711 is called explorable in 3D', async ({ page }) => {
+  await page.goto('/more/#palace');
+  const palace = page.locator('#palace');
+  await expect(palace.getByRole('heading', { level: 2, name: 'A palace of masterpieces' })).toBeVisible();
+  await expect(palace.getByRole('heading', { level: 3, name: 'The Denon wing' })).toBeVisible();
+  await palace.getByRole('button', { name: 'Sully' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(palace.getByRole('button', { name: 'Sully' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(palace.getByRole('heading', { level: 3, name: 'The Sully wing' })).toBeVisible();
+  await expect(palace.getByText('Venus de Milo')).toBeVisible();
+  await expect(palace.getByText('Explorable in 3D on this site')).toHaveCount(0);
+  await palace.getByRole('button', { name: 'Denon' }).click();
+  await expect(palace.getByText('Explorable in 3D on this site')).toHaveCount(1);
+  await expect(page.locator('#architecture li')).toHaveCount(8);
+  for (const href of await page.locator('#architecture a').evaluateAll(as => as.map(a => (a as HTMLAnchorElement).href))) expect(href).toMatch(/louvre\.fr\//);
+  await expect(page.locator('#about').getByRole('heading', { name: 'Credits' })).toBeVisible();
+});
+
+test('on a phone, neither page scrolls sideways and the title fits', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  for (const path of ['/', '/more/']) {
+    await page.goto(path);
+    await page.waitForTimeout(1500);
+    for (const at of [0, 0.25, 0.5, 0.75, 1]) {
+      await page.evaluate(v => window.scrollTo(0, v * (document.documentElement.scrollHeight - innerHeight)), at);
+      await page.waitForTimeout(300);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(wide, `${path} at ${at}`).toBeLessThanOrEqual(1);
+    }
+  }
+  await page.goto('/');
+  const giant = await page.locator('.bf-giant span').evaluate(el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, vw: innerWidth }; });
+  expect(giant.left).toBeGreaterThanOrEqual(0);
+  expect(giant.right).toBeLessThanOrEqual(giant.vw);
+  await ctx.close();
+});
+
+test('pages carry a sharing card and their own descriptions', async ({ page }) => {
+  const descs: string[] = [];
+  for (const path of ['/', '/more/']) {
+    await page.goto(path);
+    expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toMatch(/social-card\.jpg$/);
+    descs.push((await page.locator('meta[name="description"]').getAttribute('content')) ?? '');
+  }
+  expect(new Set(descs).size).toBe(2);
+});
+
+test('on a phone, the second page keeps its sections one tap away', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await page.goto('/more/');
+  const toggle = page.getByRole('button', { name: 'Sections' });
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('navigation', { name: 'Sections on this page' }).getByRole('link', { name: 'The palace' }).click();
+  await expect(page.getByRole('navigation', { name: 'Sections on this page' })).toHaveCount(0);
+  await expect(page.locator('#palace')).toBeInViewport();
+  await ctx.close();
+});
+
+test('both pages keep the night background behind every section', async ({ page }) => {
+  for (const path of ['/', '/more/']) {
+    await page.goto(path);
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), path).toBe('rgb(7, 13, 26)');
+  }
 });

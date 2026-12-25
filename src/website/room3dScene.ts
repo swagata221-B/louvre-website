@@ -9,6 +9,8 @@ export type { RoomApi, StopId };
 
 const ROOM = { w: 30, d: 44, h: 13 };
 const ROUTE_SEGS = 240;
+/** Strength of the baked light, and the live fill that remains beside it (the bake carries most of the room's light). */
+const BAKED_LIGHT = 2.6, AMBIENT = 0.24, SKY_FILL = 0.75;
 const CANA = { w: 9.94, h: 6.77, z: -ROOM.d / 2 + 0.06, bottom: 1.3 };
 const MONA = { w: 0.53, h: 0.77, z: 5.75, cy: 1.6 };
 
@@ -76,11 +78,20 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
     }
   });
   parquet.wrapS = parquet.wrapT = THREE.RepeatWrapping; parquet.repeat.set(14, 20); parquet.anisotropy = Math.min(8, aniso);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), new THREE.MeshStandardMaterial({ map: parquet, roughness: 0.32, metalness: 0.05 }));
+  // Baked light: the floor and walls carry light baked in Blender (Cycles) from the same room and lamps:
+  // warm pools under the picture lights, the soft shadow of the Mona Lisa's wall, the skylight's falloff.
+  // The images hold light only (no colour), so the parquet and the wall paint stay as they are.
+  const baked: { m: THREE.MeshStandardMaterial; base: number }[] = [];
+  const bakedLight = (m: THREE.MeshStandardMaterial, name: string) => {
+    const t = loader.load(`/images/room711/lm-${name}.webp`, onLoad); t.colorSpace = THREE.SRGBColorSpace;
+    m.lightMap = t; m.lightMapIntensity = BAKED_LIGHT; baked.push({ m, base: BAKED_LIGHT });
+  };
+  const floorMat = new THREE.MeshStandardMaterial({ map: parquet, roughness: 0.32, metalness: 0.05 }); bakedLight(floorMat, 'floor');
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), floorMat);
   floor.rotation.x = -Math.PI / 2; scene.add(floor);
-  const wall = (w: number, h: number, x: number, z: number, ry: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat); m.position.set(x, h / 2, z); m.rotation.y = ry; scene.add(m); };
-  wall(ROOM.w, ROOM.h, 0, -ROOM.d / 2, 0); wall(ROOM.w, ROOM.h, 0, ROOM.d / 2, Math.PI);
-  wall(ROOM.d, ROOM.h, -ROOM.w / 2, 0, Math.PI / 2); wall(ROOM.d, ROOM.h, ROOM.w / 2, 0, -Math.PI / 2);
+  const wall = (w: number, h: number, x: number, z: number, ry: number, name: string) => { const mat = wallMat.clone(); bakedLight(mat, name); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, h / 2, z); m.rotation.y = ry; scene.add(m); };
+  wall(ROOM.w, ROOM.h, 0, -ROOM.d / 2, 0, 'back'); wall(ROOM.w, ROOM.h, 0, ROOM.d / 2, Math.PI, 'front');
+  wall(ROOM.d, ROOM.h, -ROOM.w / 2, 0, Math.PI / 2, 'left'); wall(ROOM.d, ROOM.h, ROOM.w / 2, 0, -Math.PI / 2, 'right');
   const sky = canvasTexture(256, 512, c => {
     const skyGlow = c.createRadialGradient(110, 180, 12, 128, 256, 265);
     skyGlow.addColorStop(0, '#ccd8f4');
@@ -168,8 +179,8 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
   scene.userData.pickables = [route, ...rings, mona, cana];
 
   // Light: a cool skylight wash, warm picture lights on the two masterpieces.
-  const skylightWash = new THREE.HemisphereLight('#b1ceff', '#71422c', 1.5);
-  const ambient = new THREE.AmbientLight('#566b9e', 0.62);
+  const skylightWash = new THREE.HemisphereLight('#b1ceff', '#71422c', SKY_FILL);
+  const ambient = new THREE.AmbientLight('#566b9e', AMBIENT);
   scene.add(skylightWash, ambient);
   const spot = (x: number, y: number, z: number, tx: number, ty: number, tz: number, i: number, angle: number) => {
     const s = new THREE.SpotLight('#ffe2b8', i, 40, angle, 0.55, 1.2); s.position.set(x, y, z); s.target.position.set(tx, ty, tz); scene.add(s, s.target); return s;
@@ -178,7 +189,7 @@ function buildScene(renderer: THREE.WebGLRenderer, onLoad: () => void) {
   const monaLight = spot(0, 5, MONA.z - 4.5, 0, MONA.cy, MONA.z, 18, 0.16);
   const wash = [spot(-6, 11, 6, -ROOM.w / 2, 3, -2, 120, 1.0), spot(6, 11, 6, ROOM.w / 2, 3, -2, 145, 1.0), spot(0, 12, 10, 0, 2, -12, 90, 1.1)];
   wash[0].color.set('#8fbaff');
-  scene.userData.lights = { cana: canaLights, mona: monaLight, skylightWash, ambient, wash: wash.map(l => ({ l, base: l.intensity })), ceiling: ceiling.material };
+  scene.userData.lights = { cana: canaLights, mona: monaLight, skylightWash, ambient, wash: wash.map(l => ({ l, base: l.intensity })), ceiling: ceiling.material, baked };
 
   // After closing: red security beams across the front of both masterpieces, hidden by day.
   // Each beam runs from an emitter post (a) to a receiver (b) and is drawn in from the emitter.
@@ -232,7 +243,7 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
   const route = scene.userData.route as THREE.Mesh, monaAt = scene.userData.monaAt as number;
   const curve = scene.userData.curve as THREE.CatmullRomCurve3;
   const pathPoint = new THREE.Vector3();
-  const lights = scene.userData.lights as { cana: THREE.SpotLight[]; mona: THREE.SpotLight; skylightWash: THREE.HemisphereLight; ambient: THREE.AmbientLight; wash: { l: THREE.SpotLight; base: number }[]; ceiling: THREE.MeshBasicMaterial };
+  const lights = scene.userData.lights as { cana: THREE.SpotLight[]; mona: THREE.SpotLight; skylightWash: THREE.HemisphereLight; ambient: THREE.AmbientLight; wash: { l: THREE.SpotLight; base: number }[]; ceiling: THREE.MeshBasicMaterial; baked: { m: THREE.MeshStandardMaterial; base: number }[] };
   const lasers = scene.userData.lasers as { group: THREE.Group; beamMat: THREE.MeshBasicMaterial; glowMat: THREE.MeshBasicMaterial };
   // Night shift: the guard's torch rides with the camera; night eases from 0 (open) to 1 (after closing).
   const torch = new THREE.SpotLight('#fff1d8', 0, 40, 0.3, 0.85, 1.1);
@@ -295,10 +306,14 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
     if (walkingToMona) curve.getPointAt(approach * monaAt, pathPoint);
     const heading = walkingToMona ? THREE.MathUtils.lerp(SHOTS[0].yaw, SHOTS[1].yaw, step(0.26, 0.94, approach)) : c.yaw;
     const yaw = heading + lookYaw, pitch = c.pitch + lookPitch;
-    camera.position.set(walkingToMona ? pathPoint.x : c.pos[0], c.pos[1], walkingToMona ? pathPoint.z : c.pos[2]);
+    // On a portrait screen the Cana (10 m wide) would be cropped at its stop: step back and widen the view
+    // until the whole painting fits the width, with Inspect below it.
+    const portrait = clamp((1 - camera.aspect) / 0.5, 0, 1) * step(0.6, 0.8, p);
+    camera.position.set(walkingToMona ? pathPoint.x : c.pos[0], c.pos[1] + 0.5 * portrait, (walkingToMona ? pathPoint.z : c.pos[2]) + 6.5 * portrait);
     const { x, y, z } = camera.position;
     camera.lookAt(x + Math.sin(yaw) * Math.cos(pitch), y + Math.sin(pitch), z + Math.cos(yaw) * Math.cos(pitch));
-    if (Math.abs(camera.fov - c.fov) > 0.01) { camera.fov = c.fov; camera.updateProjectionMatrix(); }
+    const fov = c.fov + 16 * portrait;
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     // The route: on arrival the segment to the Mona Lisa draws itself; turning to look across the room
     // extends it to the Cana. It never runs past the next stop.
     if (grow < 1) { grow = Math.min(1, grow + dt / 1.6); dirty = true; }
@@ -311,12 +326,13 @@ export function mountRoom(host: HTMLElement, section: HTMLElement, look: Look, a
     if (night !== nightTarget) { night = reduced ? nightTarget : clamp(night + Math.sign(nightTarget - night) * dt / 2.2, 0, 1); dirty = true; }
     const off = (a: number) => step(a, a + 0.22, night);
     lights.wash.forEach((w, i) => { w.l.intensity = w.base * (1 - off(i * 0.1)); });
-    lights.ambient.intensity = 0.62 - 0.5 * off(0.25);
+    lights.ambient.intensity = AMBIENT * (1 - 0.8 * off(0.25));
+    for (const b of lights.baked) b.m.lightMapIntensity = b.base * (1 - 0.9 * off(0.2));
     lights.ceiling.color.copy(dayCeiling).lerp(nightCeiling, off(0.25));
     const pictureLight = 1 - 0.86 * off(0.42);
     lights.mona.intensity = (14 + 10 * (1 - Math.min(1, Math.abs(p - 0.3) / 0.2))) * pictureLight;
     const facingCana = step(0.36, 0.8, p);
-    lights.skylightWash.intensity = (1.6 - 0.25 * facingCana) * (1 - 0.82 * off(0.25));
+    lights.skylightWash.intensity = (SKY_FILL - 0.15 * facingCana) * (1 - 0.82 * off(0.25));
     for (const l of lights.cana) l.intensity = (115 + 80 * facingCana) * pictureLight;
     torch.intensity = 15 * off(0.5); // soft: it should find the painting, not bleach it
     const draw = step(0.62, 0.98, night);

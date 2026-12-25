@@ -1,0 +1,59 @@
+{
+  "about": "High-definition assets for Louvre — Beyond the Frame. Read by scripts/fetch-hd-assets.mjs. 'verified' = the source page was found and read; 'to check' = confirm the page and licence before use. Providers: polyhaven (api.polyhaven.com), commons (Wikimedia Commons API), manual (needs a sign-in or a choice; follow the instructions).",
+  "items": [
+    {
+      "id": "restore-liberty", "gallery": "restore", "priority": 1, "provider": "commons",
+      "file": "Eugène_Delacroix_-_La_liberté_guidant_le_peuple.jpg", "width": 4096,
+      "slot": "restore:liberty", "status": "verified (the source of the current 2048 px copy)",
+      "note": "Photograph taken before the 2024 cleaning. Keep the on-page note that says so. Photographs by GrandPalaisRmn of the 2024 result are copyrighted: do not use them."
+    },
+    {
+      "id": "galerie-parquet", "gallery": "grande-galerie", "priority": 1, "provider": "polyhaven",
+      "asset": "diagonal_parquet", "resolution": "2k",
+      "maps": { "diffuse": "galerie:parquet-albedo", "nor_gl": "galerie:parquet-normal", "rough": "galerie:parquet-rough" },
+      "page": "https://polyhaven.com/a/diagonal_parquet", "license": "CC0", "status": "verified",
+      "note": "Real size about 2.4 m: after importing, set the parquet tile in src/website/galerieScene.ts (now 0.88 m for the procedural set)."
+    },
+    {
+      "id": "galerie-allom", "gallery": "grande-galerie", "priority": 2, "provider": "commons",
+      "file": "Grande_Galerie_Louvre_by_Thomas_Allom.jpg", "width": 3840,
+      "slot": "photo:grande-galerie/allom-1840s", "status": "verified (3,738 × 2,549)",
+      "note": "Historical view for the reference / current / improved side-by-side."
+    },
+    {
+      "id": "galerie-marble", "gallery": "grande-galerie", "priority": 3, "provider": "polyhaven",
+      "asset": "marble_01", "resolution": "1k",
+      "maps": { "diffuse": "galerie:marble-albedo", "nor_gl": "galerie:marble-normal", "rough": "galerie:marble-rough" },
+      "page": "https://polyhaven.com/textures", "license": "CC0", "status": "to check (asset id guessed: if the script reports 404, pick a white marble on polyhaven.com and put its id here)"
+    },
+    {
+      "id": "galerie-plaster", "gallery": "grande-galerie", "priority": 3, "provider": "polyhaven",
+      "asset": "painted_plaster_wall", "resolution": "1k",
+      "maps": { "diffuse": "galerie:plaster-albedo", "nor_gl": "galerie:plaster-normal", "rough": "galerie:plaster-rough" },
+      "page": "https://polyhaven.com/textures", "license": "CC0", "status": "to check (asset id guessed)"
+    },
+    {
+      "id": "sphinx-closeup", "gallery": "crypt-of-the-sphinx", "priority": 1, "provider": "commons",
+      "file": "Great_Sphinx_of_Tanis_Closeup.jpg", "width": 3840,
+      "slot": "photo:sphinx/closeup", "status": "verified (file exists; licence read by the script)"
+    },
+    {
+      "id": "winged-victory-scan", "gallery": "daru-staircase", "priority": 1, "provider": "manual",
+      "page": "https://www.myminifactory.com/object/3d-print-winged-victory-of-samothrace-2073", "slot": "model:winged-victory",
+      "status": "verified page; licence to check on the page (sign-in needed to download)",
+      "instructions": "Sign in, download the STL/OBJ, open it in Blender, decimate to about 150k triangles, export GLB, then: node scripts/import-assets.mjs model:winged-victory <file.glb> --source <page> --license <id> --author <name>. Alternative: Cosmo Wenman's survey of the Basel cast (CC BY, credit required)."
+    },
+    {
+      "id": "marly-horses-scan", "gallery": "cour-marly", "priority": 1, "provider": "manual",
+      "page": "https://www.myminifactory.com/scantheworld", "slot": "model:marly-horse",
+      "status": "to check (search 'Marly Horses' or 'Coustou'; refuse NC or ND licences)",
+      "instructions": "As for the Winged Victory."
+    },
+    {
+      "id": "apollon-ceiling", "gallery": "galerie-dapollon", "priority": 1, "provider": "manual",
+      "page": "https://commons.wikimedia.org/wiki/Category:Galerie_d%27Apollon", "slot": "photo:apollon/<name>",
+      "status": "to check (pick 4K+ photographs; the script can fetch them once their file names are added here as 'commons' items)",
+      "instructions": "Copy the exact File: name from each Commons page into a new item with provider 'commons'."
+    }
+  ]
+}
