@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { holdScroll } from './smooth';
 import { PLAN_SOURCE, STOPS, WINGS, levelLabel, mapHash, placeLine, stopById, type Level, type MuseumStop, type Wing } from './museum';
+import type { PalaceApi } from './palaceTypes';
 
 // Explore the Louvre: the whole museum on one schematic plan. Pick a wing, a floor and a stop;
 // every stop opens an overview with a picture, one line, one thing to notice and the Louvre's
@@ -8,6 +9,8 @@ import { PLAN_SOURCE, STOPS, WINGS, levelLabel, mapHash, placeLine, stopById, ty
 // #louvre-room-711), so refresh, deep links and the browser's Back button all work.
 
 type WingId = Exclude<Wing, 'Pyramid'>;
+/** Where each wing's name sits on the 3D model, in plan coordinates. */
+const WING_LABELS: Array<[WingId, [number, number]]> = [['Richelieu', [40, 3]], ['Denon', [22, 50]], ['Sully', [86, 3]]];
 const LEVELS: Level[] = [2, 1, 0, -1, -2];
 
 export function MuseumMap({ wing: wingProp, stop: stopProp, onClose, onWalkInto, onArrival, onGalerie }: {
@@ -44,6 +47,30 @@ export function MuseumMap({ wing: wingProp, stop: stopProp, onClose, onWalkInto,
   }, []);
 
   const go = (r: { wing?: string; stop?: string }) => openMapRoute(r);
+
+  // The palace in 3D: loaded on demand over the schematic plan, which stays as the fallback. Choosing a wing
+  // (here, in the list or on the model) lights it and moves the camera in; the stops ride on the model.
+  const planRef = useRef<HTMLDivElement>(null);
+  const pinRefs = useRef(new Map<string, HTMLButtonElement>());
+  const labelRefs = useRef(new Map<string, HTMLSpanElement>());
+  const palace = useRef<PalaceApi | null>(null);
+  const [is3d, setIs3d] = useState(false);
+  useEffect(() => {
+    const host = planRef.current; if (!host) return;
+    let cancelled = false;
+    import('./palaceScene').then(m => {
+      if (cancelled) return;
+      const api = m.mountPalace(host, w => { setLevel(null); go({ wing: w }); }, () => setIs3d(false));
+      if (!api) return;
+      palace.current = api; setIs3d(true);
+      api.onFrame = () => {
+        for (const s of STOPS) { const el = pinRefs.current.get(s.id); if (!el) continue; const p = api.project(s.at[0], s.at[1]); el.style.left = `${p.x}%`; el.style.top = `${p.y}%`; el.style.visibility = p.x < 1 || p.x > 99 || p.y < 1 || p.y > 99 ? 'hidden' : ''; }
+        for (const [w, xy] of WING_LABELS) { const el = labelRefs.current.get(w); if (!el) continue; const p = api.project(xy[0], xy[1]); el.style.left = `${p.x}%`; el.style.top = `${p.y}%`; el.style.opacity = p.x < 4 || p.x > 96 || p.y < 4 || p.y > 96 ? '0' : ''; }
+      };
+    }).catch(() => setIs3d(false));
+    return () => { cancelled = true; palace.current?.dispose(); palace.current = null; };
+  }, []);
+  useEffect(() => { palace.current?.setWing(wing); }, [wing, is3d]);
   const visible = useMemo(() => STOPS.filter(s => (!wing || s.wing === wing || s.wing === 'Pyramid') && (level === null || s.level === level)), [wing, level]);
   const inList = (s: MuseumStop) => visible.includes(s);
 
@@ -56,7 +83,8 @@ export function MuseumMap({ wing: wingProp, stop: stopProp, onClose, onWalkInto,
       </div>
 
       <div className="bf-lm-body">
-        <div className="bf-lm-plan">
+        <div ref={planRef} className={`bf-lm-plan${is3d ? ' is-3d' : ''}`}>
+          {is3d && WING_LABELS.map(([w]) => <span key={w} ref={el => { if (el) labelRefs.current.set(w, el); }} className={`bf-lm-3dlabel${wing === w ? ' on' : ''}`} aria-hidden="true">{w}</span>)}
           <svg viewBox="0 0 100 64" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
             <rect className="bf-lmp-seine" x="0" y="59.5" width="100" height="4.5" />
             <text className="bf-lmp-river" x="12" y="62.8">Seine</text>
@@ -68,14 +96,14 @@ export function MuseumMap({ wing: wingProp, stop: stopProp, onClose, onWalkInto,
             <path className="bf-lmp-pyramid" d="M50 27.5l5 8h-10z" />
           </svg>
           {STOPS.map(s => (
-            <button key={s.id} type="button" tabIndex={-1}
+            <button key={s.id} type="button" tabIndex={-1} ref={el => { if (el) pinRefs.current.set(s.id, el); }}
               className={`bf-lm-pin is-${s.kind}${s.id === stop?.id ? ' is-on' : ''}${inList(s) ? '' : ' is-dim'}`}
               style={{ left: `${s.at[0]}%`, top: `${(s.at[1] / 64) * 100}%` }}
               aria-label={`${s.title}, ${placeLine(s)}`} onClick={() => go({ stop: s.id })}>
               <i aria-hidden="true">{s.kind === '3d' ? '3D' : ''}</i>
             </button>
           ))}
-          <p className="bf-lm-plan-note">Schematic, not to scale. <a href={PLAN_SOURCE.url} target="_blank" rel="noreferrer">Official plan</a></p>
+          <p className="bf-lm-plan-note">{is3d ? 'Simplified 3D model, not to scale. Choose a wing on the model or in the list.' : 'Schematic, not to scale.'} <a href={PLAN_SOURCE.url} target="_blank" rel="noreferrer">Official plan</a></p>
         </div>
 
         <div className="bf-lm-side">

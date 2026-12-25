@@ -79,6 +79,17 @@ test('a map deep link survives a refresh, and Escape closes the map', async ({ p
   expect(await page.evaluate(() => location.hash)).toBe('');
 });
 
+test('the palace rises in 3D over the plan; choosing a wing lights it and the flat plan stays underneath', async ({ page }) => {
+  await page.goto('/#louvre');
+  await expect(map(page).locator('.bf-lm-plan.is-3d canvas.bf-lm-3d')).toBeVisible({ timeout: 30_000 });
+  await expect(map(page).locator('.bf-lm-plan > svg')).toBeAttached();
+  await map(page).getByRole('button', { name: /^Sully/ }).click();
+  await expect(page).toHaveURL(/#louvre-sully$/);
+  await expect(map(page).locator('.bf-lm-3dlabel.on')).toHaveText('Sully');
+  await map(page).locator('.bf-lm-list button', { hasText: 'Venus de Milo' }).click();
+  await expect(map(page).getByText('Sully wing · Level 0 · Room 346')).toBeVisible();
+});
+
 test.describe('on a 360px touch screen', () => {
   test.use({ viewport: { width: 360, height: 760 }, hasTouch: true, isMobile: true });
   test('the map is a readable list with large targets and no sideways scrolling', async ({ page }) => {

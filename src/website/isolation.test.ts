@@ -6,7 +6,7 @@ const sources = import.meta.glob(['../website/**/*.{ts,tsx}', '../heritage/**/*.
 // three.js is allowed only in the website's 3D scene files (room3dScene.ts for Room 711,
 // galerieScene.ts for the Grande Galerie), and those may only be loaded with a dynamic import,
 // so the site's first load never includes three.js.
-const THREE_HOMES = ['room3dScene.ts', 'galerieScene.ts'];
+const THREE_HOMES = ['room3dScene.ts', 'galerieScene.ts', 'palaceScene.ts'];
 const FORBIDDEN = [/from ['"][./]*\/(louvre|app|engine|world|ui|cinematic|domain|data)\//, /from ['"]\.\.\/(louvre|app|engine|world|ui|cinematic|domain|data)\//, /@supabase/];
 
 describe('website isolation', () => {
@@ -16,7 +16,7 @@ describe('website isolation', () => {
       const imports = code.split('\n').filter(l => /^\s*import\s/.test(l) || /from\s+['"]/.test(l));
       for (const line of imports) for (const rule of FORBIDDEN) expect(line, `${file}: ${line}`).not.toMatch(rule);
       if (!THREE_HOMES.some(h => file.endsWith(h))) for (const line of imports) expect(line, `${file}: ${line}`).not.toMatch(/from ['"]three/);
-      for (const line of imports) expect(line, `${file} must load the 3D scenes lazily`).not.toMatch(/from ['"]\.\/(room3dScene|galerieScene)['"]/);
+      for (const line of imports) expect(line, `${file} must load the 3D scenes lazily`).not.toMatch(/from ['"]\.\/(room3dScene|galerieScene|palaceScene)['"]/);
     });
   }
 });

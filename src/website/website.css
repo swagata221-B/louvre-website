@@ -1200,3 +1200,11 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
 @media (min-width: 761px) { .bf-top-nav .bf-nav-short { display: none; } }
 @media (max-width: 760px) { .bf-top-nav .bf-nav-explore, .bf-top-nav .bf-nav-long { display: none; } .bf-top-nav button, .bf-top-nav a { white-space: nowrap; } }
 @media (min-width: 701px) { .bf-giant span { font-size: clamp(5.5rem, 16.5vw, 21rem); } }
+/* The palace in 3D over the map's schematic plan. */
+.bf-lm-plan .bf-lm-3d { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 6px; }
+.bf-lm-plan.is-3d { overflow: hidden; border-radius: 6px; }
+.bf-lm-plan.is-3d > svg { opacity: 0; pointer-events: none; }
+.bf-lm-plan.is-3d .bf-lm-pin { transition: none; }
+.bf-lm-3dlabel { position: absolute; transform: translate(-50%, -50%); pointer-events: none; font: 700 clamp(.8rem, 1.2vw, 1.05rem)/1 'Cinzel', Georgia, serif; letter-spacing: .12em; color: #f3ead6; text-shadow: 0 1px 6px #070d1a, 0 0 2px #070d1a; transition: color .4s; }
+.bf-lm-3dlabel.on { color: var(--gilt-hi); }
+.bf-lm-plan.is-3d .bf-lm-plan-note { left: .6rem; bottom: .6rem; max-width: calc(100% - 1.2rem); padding: .3rem .6rem; border-radius: 4px; background: rgba(7,13,26,.78); color: #e7dcc6; }
