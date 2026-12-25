@@ -4,6 +4,7 @@ import { ArtworkInspector } from '../heritage/HeritageUI';
 import type { ArtworkId } from '../heritage/heritageStore';
 import { setMuted, sound } from '../heritage/sound';
 import { ArtworkStory, Invitation, Layers, Quiz } from './Exhibition';
+import { Restore } from './Restore';
 import { Film } from './Film';
 import { MonaGaze } from './MonaGaze';
 import { Catalogue } from './Catalogue';
@@ -82,7 +83,7 @@ export function Website() {
           <button type="button" onClick={toggleSound} aria-pressed={!muted}>{muted ? 'Enable sound' : 'Sound on'}</button>
           <a className="bf-play-link" href={GAME_URL}>Play</a>
         </nav>
-      {menu && <nav id="bf-index" className="bf-index" aria-label="Journey chapters" onKeyDown={e => { if (e.key === 'Escape') { setMenu(false); document.querySelector<HTMLElement>('.bf-menu-toggle')?.focus(); } }}><VisitorMap onPick={() => setMenu(false)} /><button type="button" className="bf-index-louvre" onClick={() => { setMenu(false); openMapRoute({}); }}><span>Map</span>Explore the whole Louvre: Denon, Sully, Richelieu</button>{[["#top","01","The arrival"],["#exhibition","02","The masterpieces"],["#cana","03","The Wedding Feast"],["#conservation","04","The painting remembers"],["#quiz","05","Test your eye"],["#learning-study","06","Learning assessment"],["#guardian","07","Become the Guardian"],["more/#palace","08","The palace and its wings"],["more/#history","09","Timeline, guide and Living Canvas"]].map(([href,n,label]) => <a key={href} href={href} onClick={() => setMenu(false)}><span>{n}</span>{label}</a>)}</nav>}
+      {menu && <nav id="bf-index" className="bf-index" aria-label="Journey chapters" onKeyDown={e => { if (e.key === 'Escape') { setMenu(false); document.querySelector<HTMLElement>('.bf-menu-toggle')?.focus(); } }}><VisitorMap onPick={() => setMenu(false)} /><button type="button" className="bf-index-louvre" onClick={() => { setMenu(false); openMapRoute({}); }}><span>Map</span>Explore the whole Louvre: Denon, Sully, Richelieu</button>{[["#top","01","The arrival"],["#exhibition","02","The masterpieces"],["#cana","03","The Wedding Feast"],["#conservation","04","The painting remembers"],["#restore","05","Restore a masterpiece"],["#quiz","06","Test your eye"],["#learning-study","07","Learning assessment"],["#guardian","08","Become the Guardian"],["more/#palace","09","The palace and its wings"],["more/#history","10","Timeline, guide and Living Canvas"]].map(([href,n,label]) => <a key={href} href={href} onClick={() => setMenu(false)}><span>{n}</span>{label}</a>)}</nav>}
       </header>
       {audioError && <p className="bf-audio-error" role="alert">Audio could not start. Tap Enable sound again or check browser audio permissions.</p>}
       <main id="top">
@@ -110,6 +111,7 @@ export function Website() {
         <ArtworkStory id="cana" onInspect={setInspect} intro="Opposite the Mona Lisa hangs Veronese’s enormous banquet scene, with about 130 figures. Scroll to see the details." />
         <div id="conservation" />
         <Layers onPlay={GAME_URL} livingCanvas="more/#living-canvas" />
+        <Restore />
         <div id="quiz" />
         <Quiz />
         <LearningStudy play={GAME_URL} />
