@@ -53,7 +53,7 @@ export const SEALS: SealStep[] = [
     events: ['watchers', 'radio-static', 'flicker'],
   },
   {
-    id: 'seal-3', anchor: 'venus', room: '345',
+    id: 'seal-3', anchor: 'venus', room: '346',
     riddle: 'She lost both arms on an island, and won the whole world’s gaze.',
     hint: 'Sully wing · Level 0 · Greek Antiquities',
     found: [

@@ -189,7 +189,7 @@ export const useLouvre = create<LouvreState>((set, get) => ({
   intro: false, introScene: 'arrival', inspectId: null, inspectFrom: null, guardianChosen: false, firstIncident: null, briefing: null, climateEvidence: [], caseNotes: [], recovery:'inactive', recoveryWrong:0, missingTitle: null,
 
   start(mode, quality, intro = false) {
-    const target = ['345', '703', '635', '705', '403', '338', '227', '801', '700'][Math.floor(random() * 9)];
+    const target = ['346', '703', '635', '705', '403', '338', '227', '801', '700'][Math.floor(random() * 9)];
     set({
       mode, quality, engine: null, loading: { text: 'Opening the museum…', progress: 0 }, player: null, panel: null, card: null,
       feedRoom: null, toasts: [], dialogue: mode === 'story' ? [...PROLOGUE] : [], time: 0, visited: [], stamps: [], tourIndex: 0,

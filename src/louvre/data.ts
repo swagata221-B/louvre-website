@@ -136,7 +136,7 @@ export const HIGHLIGHTS: Highlight[] = [
   { id: 'archers', title: 'Frieze of Archers', artist: 'Palace of Darius I, Susa', date: 'c. 510 BC', room: '308', shape: 'frieze', size: [8, 2], detail: 'Glazed brick panels of the royal guard in procession, from the palace of Darius the Great.' },
   { id: 'tamutnefret', title: 'Coffin of Tamutnefret', artist: 'Thebes', date: 'c. 1295–1186 BC', room: '321', shape: 'coffin', size: [1, 1], detail: 'A gilded anthropoid coffin made for a lady named Tamutnefret.' },
   { id: 'sphinx', title: 'Great Sphinx of Tanis', artist: 'Ancient Egypt', date: 'Old Kingdom (inscribed later)', room: '338', shape: 'sphinx', size: [1.6, 1.6], detail: 'A colossal granite sphinx, re-inscribed by several pharaohs, guarding the crypt at the entrance to the Egyptian galleries.' },
-  { id: 'venus', title: 'Venus de Milo', artist: 'Unknown Hellenistic sculptor', date: 'c. 150–125 BC', room: '345', shape: 'venus', size: [1.15, 1.15], detail: 'Found on Melos in 1820, the armless marble figure is usually identified as Aphrodite.' },
+  { id: 'venus', title: 'Venus de Milo', artist: 'Unknown Hellenistic sculptor', date: 'c. 150–125 BC', room: '346', shape: 'venus', size: [1.15, 1.15], detail: 'Found on Melos in 1820, the armless marble figure is usually identified as Aphrodite.' },
   { id: 'caryatids', title: 'The Caryatids', artist: 'Jean Goujon', date: '1550', room: '348', shape: 'space', detail: 'Four colossal women support the musicians’ tribune in the oldest room of the palace.' },
   { id: 'scribe', title: 'The Seated Scribe', artist: 'Saqqara', date: 'c. 2600–2350 BC', room: '635', shape: 'scribe', size: [0.55, 0.55], detail: 'A painted limestone scribe with inlaid eyes of rock crystal, unrolling papyrus across his lap.' },
   { id: 'euphronios', title: 'The Euphronios Krater', artist: 'Euphronios', date: 'c. 515–510 BC', room: '652', shape: 'vase', size: [0.7, 0.7], detail: 'A red-figure mixing bowl showing Herakles wrestling the giant Antaios.' },
@@ -158,7 +158,7 @@ export const HIGHLIGHT_BY_ID = Object.fromEntries(HIGHLIGHTS.map(item => [item.i
 export const SPECIAL_ROOM_NAMES: Record<string, string> = {
   '102': 'Cour Marly', '105': 'Cour Puget', '133': 'The Medieval Moat', '137': 'Salle Saint-Louis',
   '186': 'Cour Visconti', '201': 'Romanesque Sculpture', '227': 'Babylon', '229': 'Cour Khorsabad', '308': 'Palace of Darius, Susa',
-  '338': 'Crypt of the Sphinx', '345': 'Salle de la Vénus de Milo', '348': 'Salle des Caryatides',
+  '338': 'Crypt of the Sphinx', '346': 'Salle de la Vénus de Milo', '348': 'Salle des Caryatides',
   '403': 'Galerie Michel-Ange', '410': 'Roman Portraits', '427': 'Pavillon des Sessions', '503': 'Treasury of Saint-Denis',
   '544': 'Grand Salon, Napoléon III Apartments', '635': 'Old Kingdom', '652': 'Galerie Campana',
   '663': 'Etruscan Art', '700': 'Salle Mollien', '701': 'Salle Denon', '702': 'Salle Daru', '703': 'Daru Staircase',
@@ -170,7 +170,7 @@ export const SPECIAL_ROOM_NAMES: Record<string, string> = {
 
 /** Per-room size weights along a wing (1 = ordinary room). */
 export const ROOM_WEIGHTS: Record<string, number> = {
-  '102': 1, '105': 1, '133': 2, '186': 2.4, '345': 1.6, '348': 2.6, '403': 2.6, '427': 1.8,
+  '102': 1, '105': 1, '133': 2, '186': 2.4, '346': 1.6, '348': 2.6, '403': 2.6, '427': 1.8,
   '544': 2.6, '652': 2.4, '700': 2.5, '702': 2.5, '703': 1.5, '705': 2.5, '708': 1.5, '709': 1.5,
   '710': 5, '711': 3, '712': 5, '716': 5, '801': 3.2, '338': 1.4,
 };
