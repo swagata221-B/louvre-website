@@ -83,6 +83,9 @@ test('the palace rises in 3D over the plan; choosing a wing lights it and the fl
   await page.goto('/#louvre');
   await expect(map(page).locator('.bf-lm-plan.is-3d canvas.bf-lm-3d')).toBeVisible({ timeout: 30_000 });
   await expect(map(page).locator('.bf-lm-plan > svg')).toBeAttached();
+  const sleep = map(page).getByRole('button', { name: 'When the museum sleeps' });
+  await sleep.click();
+  await expect(map(page).getByRole('button', { name: 'Back to daylight' })).toHaveAttribute('aria-pressed', 'true');
   await map(page).getByRole('button', { name: /^Sully/ }).click();
   await expect(page).toHaveURL(/#louvre-sully$/);
   await expect(map(page).locator('.bf-lm-3dlabel.on')).toHaveText('Sully');

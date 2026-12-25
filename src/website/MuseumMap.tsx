@@ -55,6 +55,7 @@ export function MuseumMap({ wing: wingProp, stop: stopProp, onClose, onWalkInto,
   const labelRefs = useRef(new Map<string, HTMLSpanElement>());
   const palace = useRef<PalaceApi | null>(null);
   const [is3d, setIs3d] = useState(false);
+  const [night, setNight] = useState(false);
   useEffect(() => {
     const host = planRef.current; if (!host) return;
     let cancelled = false;
@@ -71,6 +72,7 @@ export function MuseumMap({ wing: wingProp, stop: stopProp, onClose, onWalkInto,
     return () => { cancelled = true; palace.current?.dispose(); palace.current = null; };
   }, []);
   useEffect(() => { palace.current?.setWing(wing); }, [wing, is3d]);
+  useEffect(() => { palace.current?.setNight(night); }, [night, is3d]);
   const visible = useMemo(() => STOPS.filter(s => (!wing || s.wing === wing || s.wing === 'Pyramid') && (level === null || s.level === level)), [wing, level]);
   const inList = (s: MuseumStop) => visible.includes(s);
 
@@ -84,6 +86,7 @@ export function MuseumMap({ wing: wingProp, stop: stopProp, onClose, onWalkInto,
 
       <div className="bf-lm-body">
         <div ref={planRef} className={`bf-lm-plan${is3d ? ' is-3d' : ''}`}>
+          {is3d && <button type="button" className="bf-lm-night" aria-pressed={night} onClick={() => setNight(n => !n)}>{night ? 'Back to daylight' : 'When the museum sleeps'}</button>}
           {is3d && WING_LABELS.map(([w]) => <span key={w} ref={el => { if (el) labelRefs.current.set(w, el); }} className={`bf-lm-3dlabel${wing === w ? ' on' : ''}`} aria-hidden="true">{w}</span>)}
           <svg viewBox="0 0 100 64" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
             <rect className="bf-lmp-seine" x="0" y="59.5" width="100" height="4.5" />

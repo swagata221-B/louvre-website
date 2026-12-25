@@ -1208,3 +1208,6 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
 .bf-lm-3dlabel { position: absolute; transform: translate(-50%, -50%); pointer-events: none; font: 700 clamp(.8rem, 1.2vw, 1.05rem)/1 'Cinzel', Georgia, serif; letter-spacing: .12em; color: #f3ead6; text-shadow: 0 1px 6px #070d1a, 0 0 2px #070d1a; transition: color .4s; }
 .bf-lm-3dlabel.on { color: var(--gilt-hi); }
 .bf-lm-plan.is-3d .bf-lm-plan-note { left: .6rem; bottom: .6rem; max-width: calc(100% - 1.2rem); padding: .3rem .6rem; border-radius: 4px; background: rgba(7,13,26,.78); color: #e7dcc6; }
+.bf-lm-night { position: absolute; z-index: 2; top: .7rem; right: .7rem; padding: .45rem .9rem; border: 1px solid #c9a24a99; border-radius: 999px; background: rgba(7,13,26,.8); color: #f3ead6; font: 600 .95rem/1 'Cormorant Garamond', Georgia, serif; cursor: pointer; }
+.bf-lm-night:hover, .bf-lm-night[aria-pressed='true'] { border-color: var(--gilt-hi); color: var(--gilt-hi); }
+.bf-lm-night:focus-visible { outline: 2px solid var(--gilt-hi); outline-offset: 2px; }
