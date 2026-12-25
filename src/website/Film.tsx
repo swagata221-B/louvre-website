@@ -181,7 +181,7 @@ export function Film() {
           <p className="bf-hall-kicker">Hall Napoléon · under the pyramid</p>
           <p className="bf-hall-q">Where to?</p>
           <div className="bf-hall-wings">
-            <button type="button" className="is-main" tabIndex={chapter === 2 ? 0 : -1} onClick={walkIntoRoom711}><strong>Denon</strong><span>Room 711: the Mona Lisa and the Cana, in 3D</span></button>
+            <button type="button" className="is-main" tabIndex={chapter === 2 ? 0 : -1} onClick={() => { dispatchEvent(new Event('bf:preload-galerie')); walkIntoRoom711(); }}><strong>Denon</strong><span>Room 711: the Mona Lisa and the Cana, in 3D</span></button>
             <button type="button" tabIndex={chapter === 2 ? 0 : -1} onClick={() => openMapRoute({ wing: 'Sully' })}><strong>Sully</strong><span>The Great Sphinx, the Venus de Milo</span></button>
             <button type="button" tabIndex={chapter === 2 ? 0 : -1} onClick={() => openMapRoute({ wing: 'Richelieu' })}><strong>Richelieu</strong><span>Cour Marly, Napoleon III Apartments</span></button>
           </div>

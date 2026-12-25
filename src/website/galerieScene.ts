@@ -226,7 +226,7 @@ export function mountGalerie(host: HTMLElement, section: HTMLElement, look: { ya
   const resize = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); dirty = true; };
   resize(); const ro = new ResizeObserver(resize); ro.observe(host);
   let visible = false; const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; dirty = true; }); io.observe(section);
-  let p = 0, last = performance.now(), raf = 0, lx = 0, ly = 0, lookYaw = 0, lookPitch = 0;
+  let p = 0, last = performance.now(), raf = 0, lx = 0, ly = 0, lookYaw = 0, lookPitch = 0, announced = false;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
@@ -255,6 +255,7 @@ export function mountGalerie(host: HTMLElement, section: HTMLElement, look: { ya
     // Artwork reveals: the featured painting of each bay comes up to full light as the camera turns to it.
     for (const sh of GALERIE_SHOTS) if (sh.work) { const m = featuredMats.get(sh.id); if (m) { const k = 1 - clamp(Math.abs(p - sh.s) / 0.06, 0, 1); m.color.setRGB(0.9 + 0.1 * k, 0.88 + 0.12 * k, 0.85 + 0.15 * k); } }
     renderer.render(scene, camera);
+    if (!announced && modelReady) { announced = true; api.ready?.(); }
     if (lx !== host.clientWidth || ly !== host.clientHeight) { lx = host.clientWidth; ly = host.clientHeight; }
   };
   raf = requestAnimationFrame(frame);

@@ -43,6 +43,8 @@ export function Website() {
   const [inspect, setInspect] = useState<ArtworkId | null>(null);
   // The museum map is part of the URL (#louvre, #louvre-denon, #louvre-room-711): refresh, deep links and Back work.
   const [mapRoute, setMapRoute] = useState(() => parseMapHash(location.hash));
+  // Heading for Denon on the map starts loading the 3D Grande Galerie at once.
+  useEffect(() => { if (mapRoute && (mapRoute.wing === 'Denon' || mapRoute.stop === 'grande-galerie' || mapRoute.stop === 'room-711')) dispatchEvent(new Event('bf:preload-galerie')); }, [mapRoute]);
   useEffect(() => {
     const on = () => setMapRoute(parseMapHash(location.hash));
     addEventListener('hashchange', on); addEventListener('popstate', on);

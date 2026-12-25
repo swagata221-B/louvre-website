@@ -38,4 +38,6 @@ export interface GalerieApi {
   pick: ((x: number, y: number) => { mesh: unknown; work: AnyWork } | null) | null;
   findWork: ((ark: string) => unknown) | null;
   progress?: (p: number) => void;
+  /** Called once, after the first frame with the gallery loaded. */
+  ready?: () => void;
 }

@@ -28,15 +28,21 @@ export function GrandeGalerie({ onEnterRoom }: { onEnterRoom: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
 
+  // The gallery starts loading well before it is reached (four screens ahead), or at once when the visitor
+  // heads for it from the map; until its first frame a still of the same render stands in.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     const host = hostRef.current, section = sectionRef.current; if (!host || !section) return;
-    let cleanup: (() => void) | null = null, cancelled = false;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return; io.disconnect();
+    let cleanup: (() => void) | null = null, cancelled = false, started = false;
+    api.current.ready = () => setReady(true);
+    const start = () => {
+      if (started) return; started = true; io.disconnect();
       import('./galerieScene').then(m => { if (!cancelled) cleanup = m.mountGalerie(host, section, look.current, api.current, () => setFallback(true)); }).catch(() => setFallback(true));
-    }, { rootMargin: '120% 0px' });
+    };
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) start(); }, { rootMargin: '400% 0px' });
     io.observe(section);
-    return () => { cancelled = true; io.disconnect(); cleanup?.(); };
+    addEventListener('bf:preload-galerie', start);
+    return () => { cancelled = true; io.disconnect(); removeEventListener('bf:preload-galerie', start); cleanup?.(); };
   }, []);
   useEffect(() => {
     const el = sectionRef.current; if (!el) return;
@@ -81,6 +87,12 @@ export function GrandeGalerie({ onEnterRoom }: { onEnterRoom: () => void }) {
         onPointerMove={onPointerMove} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerLeave={() => { look.current.px = 0; look.current.py = 0; look.current.dragging = false; }}>
         <div ref={hostRef} className="bf-gg-canvas" aria-hidden="true" />
         {fallback && <img className="bf-gg-still" src="/images/cinematic/19_grand_gallery-960.webp" alt="The Grande Galerie, a cinematic reconstruction" />}
+        {!fallback && (
+          <picture className="bf-gg-poster" data-hide={ready ? '' : undefined} aria-hidden="true">
+            <source media="(max-aspect-ratio: 3/4)" srcSet="/images/galerie/poster-portrait.webp" />
+            <img src="/images/galerie/poster.webp" alt="" decoding="async" />
+          </picture>
+        )}
 
         <div className="bf-gg-title" data-on={s < 0.07 ? '' : undefined}>
           <p className="bf-gg-kicker">Denon wing · Level 1 · Rooms 710 to 716</p>
