@@ -172,7 +172,7 @@ test('the phone exhibit frames the Cana before its touch controls', async ({ pag
   await page.goto('/#room711-cana');
   await page.getByRole('button', { name: 'Inspect the Cana' }).click();
   const stage = page.locator('.bf-layers-stage');
-  await expect(stage.getByRole('heading', { name: 'The painting remembers' })).toBeFocused();
+  await expect(stage.getByRole('heading', { name: 'Beyond the canvas' })).toBeFocused();
   const painting = stage.locator('.bf-frame-target');
   const controls = stage.getByRole('group', { name: 'Parts of this exhibit' });
   await expect(painting).toBeInViewport({ ratio: 0.95 });

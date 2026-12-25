@@ -137,7 +137,7 @@ export function MuseumMap({ wing: wingProp, stop: stopProp, onClose, onWalkInto,
             )}
         </div>
       </div>
-      <p className="bf-lm-foot">An unofficial student reconstruction, not affiliated with the Musée du Louvre. Rooms and levels from the Louvre’s pages and its <a href={PLAN_SOURCE.url} target="_blank" rel="noreferrer">visitor plan (May 2026)</a>.</p>
+      <p className="bf-lm-foot">An independent student project, not affiliated with the Musée du Louvre. Rooms and levels from the Louvre’s pages and its <a href={PLAN_SOURCE.url} target="_blank" rel="noreferrer">visitor plan (May 2026)</a>.</p>
     </div>
   );
 }

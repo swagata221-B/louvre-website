@@ -1027,7 +1027,7 @@ function CreditsPanel() {
       <button className="lv-x" aria-label="Close" onClick={() => useLouvre.getState().setPanel('pause')}>✕</button>
       <p className="lv-kicker">Credits & about</p>
       <h2>Louvre Guardian</h2>
-      <p>A fan-made, educational game by Swagata Mallick, inspired by the Musée du Louvre. It is not affiliated with or endorsed by the Louvre. The floor plan is simplified; each painting hangs in the room recorded for it in public collection data (Wikidata, using the Louvre’s collection IDs).</p>
+      <p>An independent student game by Swagata Mallick, inspired by the Musée du Louvre. It is not affiliated with or endorsed by the Louvre. The floor plan is simplified; each painting hangs in the room recorded for it in public collection data (Wikidata, using the Louvre’s collection IDs).</p>
       <h3>Images</h3>
       <ul>
         <li>Louvre courtyard photograph: Benh LIEU SONG, <a href="https://commons.wikimedia.org/wiki/File:Louvre_Museum_Wikimedia_Commons.jpg" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>.</li>

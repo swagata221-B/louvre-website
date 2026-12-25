@@ -128,7 +128,7 @@ export function LoginScreen() {
 
       <footer className="title-foot">
         <span>Plays on phone, tablet and laptop. Add it to your home screen to play like an app.</span>
-        <span>A fan-made game, not affiliated with the Musée du Louvre. Photo: Benh LIEU SONG, CC BY-SA 3.0.</span>
+        <span>An independent student game, not affiliated with the Musée du Louvre. Photo: Benh LIEU SONG, CC BY-SA 3.0.</span>
       </footer>
     </main>
   );

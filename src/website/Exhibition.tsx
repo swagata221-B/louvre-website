@@ -277,7 +277,7 @@ export function Layers({ onPlay, livingCanvas }: { onPlay: string; livingCanvas:
     <section ref={ref} className={`bf-layers-sec view-${view}${instant ? ' is-instant' : ''}`} data-layer={view === 'room' ? 'room' : L.key} aria-labelledby="bf-layers-title">
       <div className="bf-layers-stage" style={{ ['--e' as string]: e }}>
         <div className="bf-layers-copy">
-          <h2 id="bf-layers-title" className="bf-h2" tabIndex={-1}>The painting remembers</h2>
+          <h2 id="bf-layers-title" className="bf-h2" tabIndex={-1}>Beyond the canvas</h2>
           <div className="bf-ex-tabs" role="group" aria-label="Parts of this exhibit">
             <button type="button" aria-pressed={view === 'layers'} onClick={() => { setView('layers'); setOpened(true); }}>See the layers</button>
             <button type="button" aria-pressed={view === 'room'} onClick={() => setView('room')}>Change the room</button>

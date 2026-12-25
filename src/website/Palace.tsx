@@ -99,7 +99,7 @@ export function About() {
       <div className="bf-about-grid">
         <div>
           <p className="bf-lede">Louvre — Beyond the Frame is a student project made for InnovArt 2027. The website teaches two paintings in Room 711. The game, Louvre Guardian, puts you on a security shift in the same room. Living Canvas shows what your decisions did.</p>
-          <p>Made by Swagata Mallick, Computer Science and Engineering, Military Institute of Science and Technology, Bangladesh. It is a fan-made educational project and is not affiliated with or endorsed by the Musée du Louvre.</p>
+          <p>Made by Swagata Mallick, Computer Science and Engineering, Military Institute of Science and Technology, Bangladesh. It is an independent student project and is not affiliated with or endorsed by the Musée du Louvre.</p>
         </div>
         <div>
           <h3>Credits</h3>

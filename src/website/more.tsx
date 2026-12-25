@@ -51,7 +51,7 @@ function More() {
         <LivingCanvas play={GAME_URL} />
         <About />
         <footer className="bf-foot">
-          <p><strong>Louvre — Beyond the Frame</strong> is a fan-made educational project by Swagata Mallick, not affiliated with or endorsed by the Musée du Louvre.</p>
+          <p><strong>Louvre — Beyond the Frame</strong> is an independent student project by Swagata Mallick, not affiliated with or endorsed by the Musée du Louvre.</p>
           <p><a href="../">Back to the journey</a> · <a href="#about">Credits and sources</a></p>
         </footer>
       </main>
