@@ -56,6 +56,8 @@ export const sound = {
   footstep: (v = 0.5) => { noise(0.05 + v * 0.02, 0.015 + v * 0.025, 900 + Math.random() * 700); tone(90 + Math.random() * 25, 0.07, 'sine', 0.01 + v * 0.015); },
   /** Heavy door on its hinges: a low creak and a breath of air. */
   door: () => { tone(70, 1.6, 'sawtooth', 0.025, 0, 52); noise(1.4, 0.05, 420, 0.7); tone(140, 0.9, 'triangle', 0.015, 0.25, 110); },
+  /** A bank of gallery lights switching off: a dull relay click. */
+  lightsOff: () => { noise(0.05, 0.035, 320); tone(58, 0.2, 'sine', 0.028); },
   /** Light passing through glass. */
   shimmer: () => { [1568, 2093, 2637].forEach((f, i) => tone(f, 1.4, 'sine', 0.018, i * 0.07)); },
 };

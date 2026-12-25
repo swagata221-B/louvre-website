@@ -1146,3 +1146,39 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
   .bf-rs-fact p{font-size:1rem}
 }
 @media(prefers-reduced-motion:reduce){.bf-rs-tool[data-next],.bf-rs-flash{animation:none}.bf-rs-title span{animation:none}}
+
+/* ── After closing: lights out, then the night shift (Become the Guardian) ── */
+@property --out { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --night { syntax: '<number>'; inherits: true; initial-value: 0; }
+.bf-invite { --out: 0; --night: 0; --flicker: 0; transition: --out .32s cubic-bezier(.3,0,.2,1), --night 1.4s ease; }
+.bf-invite-bg { transition: filter .12s; }
+.bf-invite[style*="--flicker: 1"] .bf-invite-bg { filter: saturate(.9) brightness(.55); }
+.bf-ac-night { position: absolute; inset: 0; background: inherit; filter: grayscale(.65) brightness(.36) contrast(1.15);
+  /* Dark wherever the lights have gone out, except inside the guard's torch. */
+  -webkit-mask-image: radial-gradient(circle calc(var(--night) * clamp(8rem, 17vw, 15rem)) at var(--tx) var(--ty), transparent 0, transparent 38%, #000 100%), radial-gradient(ellipse calc(var(--out) * 175%) calc(var(--out) * 135%) at 49.7% 62%, #000 72%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: radial-gradient(circle calc(var(--night) * clamp(8rem, 17vw, 15rem)) at var(--tx) var(--ty), transparent 0, transparent 38%, #000 100%), radial-gradient(ellipse calc(var(--out) * 175%) calc(var(--out) * 135%) at 49.7% 62%, #000 72%, transparent 100%);
+  mask-composite: intersect; }
+.bf-ac-night::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 45% at 50% 0%, rgba(70, 110, 190, .32), transparent 70%), linear-gradient(rgba(12, 22, 52, .42), rgba(4, 7, 18, .5)); }
+.bf-invite .bf-torch { opacity: calc(var(--night) * .45); }
+.bf-ac-signs { position: absolute; inset: 0; pointer-events: none; opacity: var(--night); }
+.bf-ac-exit { position: absolute; left: 46.6%; top: 52.5%; width: 1.1%; min-width: 9px; aspect-ratio: 2 / 1; background: #5ff0a0; border-radius: 1px; box-shadow: 0 0 12px 4px rgba(70, 224, 138, .6), 0 0 60px 18px rgba(70, 224, 138, .2); }
+.bf-ac-exit.is-r { left: 52.6%; }
+.bf-ac-led { position: absolute; right: 7%; top: 13%; width: 6px; height: 6px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 8px 2px rgba(255, 59, 48, .7); animation: bf-ac-blink 2.4s steps(1) infinite; }
+@keyframes bf-ac-blink { 50% { opacity: .15; } }
+.bf-ac-kicker { margin: 0; font: 600 .8rem/1.2 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #e6cf98; }
+.bf-ac-row { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; }
+.bf-ac-close { position: relative; display: inline-flex; align-items: center; gap: .7rem; padding: .85rem 1.3rem .85rem .9rem; font: 600 1.15rem/1 'Cormorant Garamond', Georgia, serif; color: var(--ivory); background: rgba(7, 13, 26, .55); border: 1px solid rgba(239, 230, 210, .45); border-radius: 999px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; backdrop-filter: blur(6px); }
+.bf-ac-close:hover { border-color: var(--gilt-hi); }
+.bf-ac-ring { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: conic-gradient(var(--gilt-hi) calc(var(--hold) * 360deg), rgba(239, 230, 210, .18) 0); -webkit-mask: radial-gradient(circle, transparent 52%, #000 56%); mask: radial-gradient(circle, transparent 52%, #000 56%); }
+.bf-ac-howto { margin: -.3rem 0 0; font: italic 500 1rem/1.3 'Cormorant Garamond', Georgia, serif; color: rgba(239, 230, 210, .7); }
+.bf-invite[data-stage=open] .bf-triad, .bf-invite[data-stage=closing] .bf-triad { opacity: .75; }
+.bf-invite .bf-monument { transition: opacity 1.2s, letter-spacing 1.6s, text-shadow 1.6s; }
+.bf-invite[data-stage=night] .bf-monument, .bf-invite[data-stage=handover] .bf-monument { text-shadow: 0 0 40px rgba(236, 210, 142, .35); }
+.bf-ac-radio { position: absolute; z-index: 2; left: 50%; bottom: clamp(3.5rem, 9vh, 5.5rem); transform: translateX(-50%); margin: 0; max-width: min(40rem, 88vw); text-align: center; font: italic 500 1.12rem/1.35 'Cormorant Garamond', Georgia, serif; color: #f3e2b4; text-shadow: 0 1px 12px #000; opacity: 0; transition: opacity .8s; }
+.bf-invite[data-stage=night] .bf-ac-radio, .bf-invite[data-stage=handover] .bf-ac-radio { opacity: 1; }
+.bf-invite::after { content: ''; position: absolute; inset: 0; z-index: 1; background: #020408; opacity: 0; pointer-events: none; transition: opacity 1.9s ease-in .2s; }
+.bf-invite[data-stage=handover]::after { opacity: .96; }
+.bf-invite[data-stage=handover] .bf-ac-radio { z-index: 3; }
+@media (max-width: 760px) { .bf-ac-exit { left: 45%; top: 55%; } .bf-ac-exit.is-r { left: 53.5%; } .bf-ac-radio { bottom: 3rem; font-size: 1rem; } }
+@media (prefers-reduced-motion: reduce) { .bf-invite { transition: none; } .bf-ac-led { animation: none; } }

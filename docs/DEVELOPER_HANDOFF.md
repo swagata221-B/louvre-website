@@ -34,7 +34,7 @@ can reach Wikimedia Commons, Poly Haven, ambientCG, Sketchfab and MyMiniFactory.
 | `main` (= production) | `0e66dfb` | Last deployed release |
 | `polish/innovart-audit` | `c670173` | Swagata's wing plan, palace history, credits, social card |
 | `feature/museum-map` | pushed, on top of `polish/innovart-audit` | Everything below in "Completed" (not deployed) |
-| `fix/venus-room-346` | on top of `feature/museum-map` | Game data: Venus de Milo Room 345 → 346, with tests (not deployed) |
+| `fix/venus-room-346` | branched from `feature/museum-map` at `ee6ef26` | Game data: Venus de Milo Room 345 → 346, with tests (not deployed). Bring it in with `git merge fix/venus-room-346` (no rebase: it is already pushed) |
 
 ## 3. Setup on Windows
 
@@ -73,7 +73,8 @@ performance there and label numbers with the device and browser used.
 | `3a235b2` | Grande Galerie in 3D: Blender-built, Cycles-baked lightmaps, scroll-driven walk through three bays (rooms 710, 712, 716), reveals, inspection, doorway into Room 711; 23 works checked on collections.louvre.fr |
 | `de5b902` | Gallery loading poster (a still of its own render), early preload from the map and the Denon choice |
 | `4b7ef94`, `ee6ef26` | **Restore a masterpiece** (Room 700): soft brush → solvent swab → UV lamp on *Liberty Leading the People*; simulated dust, varnish, cracks and 1949 retouches drawn by a WebGL shader over the photograph; automatic finish, before/after slider, "Clean it for me" for keyboard users, no-WebGL fallback; labelled as an educational simulation; facts from the Louvre's 30 April 2024 article |
-| (this commit) | HD asset manifest, Windows-ready download/import scripts, recorder, this handoff |
+| `c8ad208` | HD asset manifest, Windows-ready download/import scripts, recorder, this handoff |
+| (next) | **After closing → Become the Guardian**: press and hold *Close the museum*; eight banks of lights go out towards the visitor; night layer, exit lights, camera LED, a torch that reveals the gallery; *Start your shift* plays a radio line and fades into `/play/` |
 
 Last verified: unit tests all pass; `restore`, `grande-galerie`, `museum-map` specs pass; full suite of 35 passed
 on `48df864`. See `docs/` and the latest suite log before merging.
@@ -82,15 +83,14 @@ on `48df864`. See `docs/` and the latest suite log before merging.
 
 1. **Run the full suite** on the branch to be released; fix anything red. Then ask Swagata before merging.
 2. **Venus de Milo, game side**: `fix/venus-room-346` changes the room in game data, story, patrols and the
-   regression test. Run `npx playwright test tests/e2e/regressions.spec.ts` and the full suite, then fast-forward
-   `feature/museum-map` to it.
+   regression test. Run `npx playwright test tests/e2e/regressions.spec.ts` and the full suite, then merge it
+   into `feature/museum-map`.
 3. **HD assets** (this laptop can reach the sources): `powershell -ExecutionPolicy Bypass -File scripts\fetch-hd-assets.ps1`
    (dry run, shows licences), then add `-Go`. Check every "to check" item in `assets/hd-assets.json` on its page
    first. After importing, rebuild and compare screenshots before and after.
 4. **Cinematic chapters** from the creative brief, one polished at a time (quality before quantity):
    - Create a Masterpiece (canvas, brushes and colours; an educational painting sequence).
    - From Stone to Sculpture (stages of carving).
-   - After Closing (visitor-triggered day-to-night), then Become the Guardian (seamless hand-over to `/play/`).
    - Discover Hidden Layers: cinematic transitions for the existing conservation layers (Cana).
 5. **Galleries, in order**: Crypt of the Sphinx (Sully 338), Cour Marly (Richelieu 102), Daru Staircase with the
    Winged Victory (703), Galerie d'Apollon (705, only with good photographs). Sculptures: a licensed scan, or a

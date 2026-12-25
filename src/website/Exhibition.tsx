@@ -467,10 +467,15 @@ export function Quiz() {
 export function Invitation({ href }: { href: string }) {
   const ref = useRef<HTMLElement>(null);
   const aim = useRef({ x: 0.62, y: 0.45, t: -1e9 });
-  // A guard's torch: it follows the pointer or finger, and drifts slowly along the gallery when left alone.
+  // After closing: the visitor closes the museum, the lights go out bank by bank from the far end of the
+  // gallery, and the night shift begins with a torch that follows the pointer or finger.
+  const [stage, setStage] = useState<'open' | 'closing' | 'night' | 'handover'>('open');
+  const [hold, setHold] = useState(0);
+  const holdRef = useRef<{ raf: number; t0: number } | null>(null);
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   useEffect(() => {
     const el = ref.current; if (!el) return;
-    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0; let on = false; let x = 0.62; let y = 0.45; let last = performance.now();
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
@@ -484,19 +489,60 @@ export function Invitation({ href }: { href: string }) {
     const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; cancelAnimationFrame(raf); if (on) { last = performance.now(); raf = requestAnimationFrame(tick); } });
     io.observe(el);
     return () => { io.disconnect(); cancelAnimationFrame(raf); };
-  }, []);
+  }, [reduced]);
+
+  // The closing sequence: a flicker, then eight banks of lights switch off towards the visitor.
+  const close = () => {
+    const el = ref.current; if (!el || stage !== 'open') return;
+    setStage('closing');
+    if (reduced) { el.style.setProperty('--out', '1'); el.style.setProperty('--night', '1'); setStage('night'); return; }
+    const steps = [[300, 0.06], [700, 0.18], [1050, 0.3], [1400, 0.42], [1750, 0.55], [2100, 0.68], [2450, 0.82], [2800, 1]];
+    el.style.setProperty('--flicker', '1'); setTimeout(() => el.style.setProperty('--flicker', '0'), 260);
+    for (const [t, v] of steps) setTimeout(() => { el.style.setProperty('--out', String(v)); sound.lightsOff(); }, t);
+    setTimeout(() => { el.style.setProperty('--night', '1'); setStage('night'); }, 3300);
+  };
+  const startHold = () => {
+    if (stage !== 'open') return;
+    const t0 = performance.now();
+    const step = () => { const k = Math.min(1, (performance.now() - t0) / 900); setHold(k); if (k >= 1) { holdRef.current = null; setHold(0); close(); } else holdRef.current = { raf: requestAnimationFrame(step), t0 }; };
+    holdRef.current = { raf: requestAnimationFrame(step), t0 };
+  };
+  const endHold = () => { if (holdRef.current) { cancelAnimationFrame(holdRef.current.raf); holdRef.current = null; setHold(0); } };
+
+  // Into the game: the torch narrows, the radio speaks, then Louvre Guardian opens.
+  const handover = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || reduced) return;
+    e.preventDefault(); setStage('handover');
+    const el = ref.current; el?.style.setProperty('--out', '1'); el?.style.setProperty('--night', '1');
+    setTimeout(() => { location.href = href; }, 2300);
+  };
+
   return (
-    <section ref={ref} className="bf-invite" aria-labelledby="bf-invite-title" onPointerMove={e => { const r = e.currentTarget.getBoundingClientRect(); aim.current = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, t: performance.now() }; }}>
-      <div className="bf-invite-bg" aria-hidden="true" />
+    <section ref={ref} className="bf-invite" data-stage={stage} aria-labelledby="bf-invite-title" onPointerMove={e => { const r = e.currentTarget.getBoundingClientRect(); aim.current = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, t: performance.now() }; }}>
+      <div className="bf-invite-bg" aria-hidden="true"><div className="bf-ac-night" /></div>
+      <div className="bf-ac-signs" aria-hidden="true"><i className="bf-ac-exit" /><i className="bf-ac-exit is-r" /><i className="bf-ac-led" /></div>
       <div className="bf-torch" aria-hidden="true" />
-      <p className="bf-torch-hint" aria-hidden="true">Night shift. Move your torch along the gallery.</p>
+      <p className="bf-torch-hint" aria-hidden="true">{stage === 'open' ? 'The last visitors are leaving.' : 'Night shift. Move your torch along the gallery.'}</p>
       <div className="bf-invite-body">
+        <p className="bf-ac-kicker">{stage === 'open' ? 'Closing time' : 'After closing'}</p>
         <p className="bf-triad"><span>Discover art</span><span>Understand art</span><span>Protect art</span></p>
         <h2 id="bf-invite-title" className="bf-monument">Become the Guardian</h2>
         <p className="bf-lede">Your first shift begins in Room 711. A humidity alarm has gone off near the Cana. Can you protect the painting without turning visitors away?</p>
-        <a className="bf-btn bf-btn-big" href={href}>Start your shift</a>
+        <div className="bf-ac-row">
+          {stage === 'open' && (
+            <button type="button" className="bf-ac-close" style={{ ['--hold' as string]: hold }}
+              onPointerDown={startHold} onPointerUp={endHold} onPointerLeave={endHold} onPointerCancel={endHold}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); } }}
+              aria-describedby="bf-ac-howto">
+              <span className="bf-ac-ring" aria-hidden="true" />Close the museum
+            </button>
+          )}
+          <a className="bf-btn bf-btn-big" href={href} onClick={handover}>Start your shift</a>
+        </div>
+        {stage === 'open' && <p id="bf-ac-howto" className="bf-ac-howto">Press and hold to switch off the galleries.</p>}
         <p className="bf-note">Opens Louvre Guardian, a separate playable 3D game. It loads only now, when you choose to play.</p>
       </div>
+      <p className="bf-ac-radio" role="status" aria-live="polite">{stage === 'handover' ? 'Control to all posts: humidity alarm, Room 711. Guard, take the Denon wing.' : stage === 'night' ? 'The galleries are dark. Cameras and night lights only.' : ''}</p>
     </section>
   );
 }
