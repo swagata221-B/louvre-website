@@ -41,7 +41,8 @@ test('explore the masterpieces: details, inspector, timeline, guide and quiz, th
   await page.evaluate(() => localStorage.clear());
   const story = page.locator('.bf-story-mona-lisa');
   await story.scrollIntoViewIfNeeded();
-  await page.evaluate(() => { const el = document.querySelector('.bf-story-mona-lisa') as HTMLElement; window.scrollTo(0, el.offsetTop + window.innerHeight * 1.3); });
+  // The middle of step 2 of 8 (Sfumato), measured on the story itself so it holds whatever the step height.
+  await page.evaluate(() => { const el = document.querySelector('.bf-story-mona-lisa') as HTMLElement; window.scrollTo(0, el.offsetTop + (el.offsetHeight - window.innerHeight) * 1.5 / 8); });
   await expect(page.locator('.bf-detail.show h3')).toHaveText('Sfumato', { timeout: 10_000 });
   await page.waitForTimeout(1500); // a detail counts once it has been looked at
   await page.evaluate(() => { const el = document.querySelector('.bf-story-mona-lisa') as HTMLElement; window.scrollTo(0, el.offsetTop + el.offsetHeight - window.innerHeight - 5); });
