@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CleaningMask, RETOUCH, autoPath, type Dab, type Tool } from './restore';
 import { createRenderer, type RestoreRenderer } from './restoreGL';
 
-const IMAGE = '/artwork/liberty.jpg';
+// A slot of its own (restore:liberty), so a higher-resolution scan can replace it without touching the game's copy.
+const IMAGE = '/images/restore/liberty.webp';
 const ASPECT = 2048 / 1621;
 const LOUVRE_STORY = 'https://www.louvre.fr/decouvrir/vie-du-musee/la-restauration-de-la-liberte-rend-justice-au-travail-d-un-coloriste-de-genie';
 const RADIUS: Record<Tool, number> = { brush: 0.085, swab: 0.055, uv: 0.05 };

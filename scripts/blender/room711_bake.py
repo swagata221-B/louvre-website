@@ -5,7 +5,7 @@
 import bpy, math, sys, os, numpy as np
 from mathutils import Vector
 
-OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/home/claude/bake/out'
+OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.join('build', 'blender', 'room711')
 SAMPLES = int(os.environ.get('SAMPLES', '96'))
 os.makedirs(OUT, exist_ok=True)
 W, D, H = 30.0, 44.0, 13.0
