@@ -40,9 +40,9 @@ export function Restore() {
   const [failed, setFailed] = useState(false);
   const [auto, setAuto] = useState(false);
   const live = useRef({ tool: null as Tool | null, phase: 'waiting' as Phase, split: -1, mouse: [0.5, 0.45] as [number, number], over: false,
-    down: false, userSplit: false, last: null as Dab | null, intro: 0, light: [0.15, 0.4] as [number, number], uvSeen: false, uvHinted: false, kick: () => {} });
+    down: false, userSplit: false, last: null as Dab | null, intro: 0, light: [0.15, 0.4] as [number, number], auto: false, uvSeen: false, uvHinted: false, kick: () => {} });
   const mask = useRef<CleaningMask | null>(null);
-  live.current.tool = tool; live.current.split = split;
+  live.current.tool = tool; live.current.split = split; live.current.auto = auto;
 
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const go = useCallback((p: Phase) => { live.current.phase = p; setPhase(p); }, []);
@@ -89,6 +89,9 @@ export function Restore() {
         const [u, v] = L.mouse;
         if (u > 0.49 && u < 0.63 && v > 0.33 && v < 0.64 && m.coverage().retouch < 0.9) { L.uvSeen = true; setHint(HINT.found); }
       }
+      // The instrument in the conservator's hand follows the work, the user's or the automatic cleaning's.
+      frame.style.setProperty('--ix', `${(L.mouse[0] * 100).toFixed(2)}%`); frame.style.setProperty('--iy', `${(L.mouse[1] * 100).toFixed(2)}%`);
+      frame.dataset.hand = L.over && L.tool ? (L.down || L.auto ? 'work' : 'hover') : '';
       r.draw({ mouse: L.mouse, light: L.light, radius: RADIUS[L.tool ?? 'brush'] * radiusScale(), tool: 0, intro: L.intro,
         split: L.split, cursor: L.over && (L.tool === 'brush' || L.tool === 'swab') ? 1 : 0, lens });
       if (busy || L.down) raf = requestAnimationFrame(tick); else running = false;
@@ -212,6 +215,7 @@ export function Restore() {
             <input className="bf-rs-split" type="range" min={0} max={100} value={Math.round(split * 100)} aria-label="Compare the surface as found with the cleaned painting"
               onChange={e => { const s = Number(e.target.value) / 100; live.current.userSplit = true; setSplit(s); live.current.split = s; live.current.kick(); }} />
           </>}
+          {!failed && (tool === 'brush' || tool === 'swab') && <Instrument tool={tool} soil={cov.varnish} />}
           {phase === 'finale' && <div className="bf-rs-flash" aria-hidden="true" />}
           {!failed && <p className="bf-rs-cue" aria-hidden="true" key={cue}>{cue}</p>}
           {finished && !failed && <p className="bf-rs-payoff" aria-hidden="true">Cleaned</p>}
@@ -220,6 +224,22 @@ export function Restore() {
       <p className="bf-rs-note">Educational simulation. The dust, varnish and retouches are drawn by this page over a photograph of the painting taken before its 2024 cleaning. They show the kind of change cleaning makes, not the Louvre’s result.</p>
     </section>
   );
+}
+
+/** The brush or swab in hand over the canvas. The swab's cotton picks up the yellowed varnish as it works, as a real one does. */
+function Instrument({ tool, soil }: { tool: 'brush' | 'swab'; soil: number }) {
+  if (tool === 'brush') return (
+    <svg className="bf-rs-hand is-brush" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M44 76 L110 10 L116 16 L50 82 Z" fill="#7a4a24" /><path d="M46 74 L110 10 L112 12 L48 76 Z" fill="#a8703f" />
+      <path d="M30 86 L44 72 L54 82 L40 96 Z" fill="#b9b2a4" /><path d="M31 87 L44 74 L46 76 L33 89 Z" fill="#e8e3d8" />
+      <path d="M30 86 L40 96 L14 116 Q6 118 6 110 Z" fill="#e5d3ae" /><path d="M30 86 L22 98 L10 112" stroke="#b79c6c" strokeWidth="1" fill="none" /><path d="M36 92 L22 106" stroke="#b79c6c" strokeWidth="1" fill="none" />
+    </svg>);
+  const cotton = `color-mix(in srgb, #b07f2a ${Math.round(Math.min(1, soil * 1.7) * 88)}%, #f5f0e4)`;
+  return (
+    <svg className="bf-rs-hand is-swab" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M20 98 L112 6 L116 10 L24 102 Z" fill="#d8bf8f" /><path d="M20 98 L112 6 L113.5 7.5 L21.5 99.5 Z" fill="#efdcb5" />
+      <ellipse cx="15" cy="105" rx="15" ry="9" transform="rotate(-45 15 105)" fill={cotton} stroke="#00000033" strokeWidth=".8" /><ellipse cx="11" cy="102" rx="6" ry="3.5" transform="rotate(-45 11 102)" fill="#fff" opacity=".3" />
+    </svg>);
 }
 
 function ToolIcon({ id }: { id: Tool }) {

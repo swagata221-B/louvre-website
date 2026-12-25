@@ -1211,3 +1211,11 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
 .bf-lm-night { position: absolute; z-index: 2; top: .7rem; right: .7rem; padding: .45rem .9rem; border: 1px solid #c9a24a99; border-radius: 999px; background: rgba(7,13,26,.8); color: #f3ead6; font: 600 .95rem/1 'Cormorant Garamond', Georgia, serif; cursor: pointer; }
 .bf-lm-night:hover, .bf-lm-night[aria-pressed='true'] { border-color: var(--gilt-hi); color: var(--gilt-hi); }
 .bf-lm-night:focus-visible { outline: 2px solid var(--gilt-hi); outline-offset: 2px; }
+/* Restore: the instrument in hand. Its tip sits on the point being cleaned. */
+.bf-rs-hand { position: absolute; z-index: 3; left: var(--ix, 50%); top: var(--iy, 50%); width: clamp(110px, 11vw, 170px); height: auto; aspect-ratio: 1; pointer-events: none;
+  transform-origin: 6% 94%; transform: translate(-6%, -94%) rotate(6deg); opacity: 0; transition: opacity .25s, transform .25s; filter: drop-shadow(4px 8px 6px rgba(0,0,0,.45)); }
+.bf-rs-frame[data-hand='hover'] .bf-rs-hand { opacity: 1; }
+.bf-rs-frame[data-hand='work'] .bf-rs-hand { opacity: 1; transform: translate(-6%, -94%) rotate(-6deg); }
+.bf-rs-frame[data-hand] .bf-rs-canvas { cursor: none; }
+.bf-rs-frame[data-hand=''] .bf-rs-canvas { cursor: auto; }
+@media (hover: none) { .bf-rs-frame[data-hand='hover'] .bf-rs-hand { opacity: 0; } }
