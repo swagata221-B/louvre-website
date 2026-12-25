@@ -334,7 +334,7 @@ a { color: var(--gilt-hi); }
 .bf-giant span { font: 700 clamp(5.5rem, 22vw, 26rem)/.78 'Cinzel', 'Trajan Pro', Georgia, serif; letter-spacing: var(--title-spread); text-transform: uppercase; color: var(--giant-ink, #5d5967); filter: blur(var(--title-blur)); transform: translate3d(calc(var(--mx) * -.45%), calc(var(--my) * -.3%), 0); white-space: nowrap; }
 .bf-name span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .bf-name span:last-child { font-size: clamp(1.9rem, 3.6vw, 3rem); }
-@media (max-width: 700px) { .bf-giant { --giant-top: 22svh; } .bf-giant span { font-size: 24vw; } }
+@media (max-width: 700px) { .bf-giant { --giant-top: 22svh; } .bf-giant span { font-size: 17vw; } }
 .bf-name { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--ivory); }
 
 /* ── A painting is built in layers: the Cana's stack pulled apart by scroll ── */
@@ -489,13 +489,13 @@ a { color: var(--gilt-hi); }
 .bf-cover { height: 100%; box-sizing: border-box; display: grid; align-content: center; justify-items: center; gap: .9rem; padding: 12% 10%; text-align: center; color: #e6c77a; border: 1px solid rgba(230, 199, 122, .45); outline: 1px solid rgba(230, 199, 122, .25); outline-offset: -12px; }
 .bf-cover h3 { margin: 0; font: 600 clamp(1.4rem, 2.6vw, 2.2rem)/1.15 'Cinzel', Georgia, serif; letter-spacing: .04em; }
 .bf-cover p { margin: 0; font: italic 500 clamp(.95rem, 1.3vw, 1.15rem)/1.2 'Cormorant Garamond', Georgia, serif; }
-.bf-cover small { margin-top: 1.4rem; font: 600 .72rem/1 'Cinzel', Georgia, serif; letter-spacing: .14em; opacity: .7; }
+.bf-cover small { margin-top: 1.4rem; font: 600 .8rem/1 'Cinzel', Georgia, serif; letter-spacing: .14em; opacity: .7; }
 .bf-cover-rule { width: 40%; height: 1px; background: currentColor; opacity: .6; }
 .bf-endpaper { height: 100%; display: grid; place-items: end center; padding: 0 10% 14%; box-sizing: border-box; background: radial-gradient(circle at 20% 30%, #233761 0 12%, transparent 13%), radial-gradient(circle at 70% 60%, #2d4573 0 16%, transparent 17%), radial-gradient(circle at 40% 80%, #1c2c50 0 10%, transparent 11%), repeating-radial-gradient(circle at 50% 50%, #1a2948 0 6px, #22365f 6px 11px); }
 .bf-endpaper p { margin: 0; padding: .7rem 1rem; background: #f2ecdd; color: #3a2e1c; font: italic 500 .95rem/1.35 'Cormorant Garamond', Georgia, serif; text-align: center; box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
 .bf-page { position: relative; height: 100%; box-sizing: border-box; padding: 11% 10% 14%; display: flex; flex-direction: column; font-family: 'Cormorant Garamond', Georgia, serif; }
 .bf-page h3 { margin: .2rem 0 .5rem; font: 600 clamp(1.2rem, 1.9vw, 1.7rem)/1.15 'Cormorant Garamond', Georgia, serif; color: #1f1a12; }
-.bf-page-room { margin: 0; font: 600 .7rem/1 'Cinzel', Georgia, serif; letter-spacing: .16em; color: #8a6a2a; }
+.bf-page-room { margin: 0; font: 600 .78rem/1 'Cinzel', Georgia, serif; letter-spacing: .16em; color: #8a6a2a; }
 .bf-page-by { margin: 0; font: italic 500 1.05rem/1.3 'Cormorant Garamond', Georgia, serif; }
 .bf-page-facts { margin: .35rem 0 0; font-size: .95rem; color: #5a4e3c; }
 .bf-page-body { margin: 1rem 0 .8rem; font-size: clamp(1rem, 1.25vw, 1.14rem); line-height: 1.5; }
@@ -867,3 +867,74 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
   to { clip-path: inset(0 0 0 0 round 0 0 0 0); }
 }
 @keyframes bfDoorOut { from { opacity: 1; } to { opacity: .3; } }
+
+/* ── The palace (more/): wing plan, architecture timeline, about ── */
+.bf-palace, .bf-arch, .bf-about { padding: clamp(4rem, 10vh, 7rem) clamp(1.2rem, 6vw, 5.5rem); }
+.bf-palace { background: linear-gradient(180deg, var(--night), #0c1526); }
+.bf-palace-head { max-width: 46rem; }
+.bf-palace-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; margin-top: 2.2rem; }
+.bf-plan { margin: 0; }
+.bf-plan svg { display: block; width: 100%; height: auto; }
+.bf-plan-wing path { fill: rgba(21, 35, 61, .85); stroke: rgba(201, 162, 74, .45); stroke-width: 1.5; cursor: pointer; transition: fill .25s, stroke .25s; }
+.bf-plan-wing text { font: 700 20px 'Cinzel', Georgia, serif; letter-spacing: .08em; fill: rgba(239, 230, 210, .75); text-anchor: middle; pointer-events: none; }
+.bf-plan-wing.is-hover path { fill: rgba(40, 60, 98, .95); }
+.bf-plan-wing.is-on path { fill: rgba(201, 162, 74, .28); stroke: #ecd28e; stroke-width: 2.5; }
+.bf-plan-wing.is-on text { fill: #f8e7b3; }
+.bf-plan-street { font: italic 500 18px 'Cormorant Garamond', Georgia, serif; fill: rgba(239, 230, 210, .6); text-anchor: middle; }
+.bf-plan-court { font: italic 500 16px 'Cormorant Garamond', Georgia, serif; fill: rgba(239, 230, 210, .55); text-anchor: middle; }
+.bf-plan-pyramid { fill: rgba(236, 210, 142, .2); stroke: #ecd28e; stroke-width: 1.5; }
+.bf-plan-711 circle { fill: #ecd28e; }
+.bf-plan-711 text { font: 600 15px 'Cinzel', Georgia, serif; fill: #ecd28e; }
+.bf-plan figcaption { margin-top: .6rem; font: italic 500 1rem/1.4 'Cormorant Garamond', Georgia, serif; color: rgba(239, 230, 210, .7); }
+.bf-wing-pick { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+.bf-wing-pick button { font: 600 1rem/1 'Cinzel', Georgia, serif; letter-spacing: .06em; color: var(--ivory); background: transparent; border: 1px solid rgba(239, 230, 210, .3); border-radius: 999px; padding: .65rem 1.1rem; min-height: 44px; cursor: pointer; }
+.bf-wing-pick button[aria-pressed="true"] { color: var(--night); background: linear-gradient(180deg, #f3dc95, #c9a24a); border-color: transparent; }
+.bf-wing-panel h3 { margin: 0 0 .5rem; font: 700 1.6rem/1.1 'Cinzel', Georgia, serif; color: var(--gilt-hi); }
+.bf-wing-panel h4 { margin: 1.3rem 0 .5rem; font: 600 1.05rem/1 'Cinzel', Georgia, serif; letter-spacing: .06em; color: var(--gilt-hi); }
+.bf-wing-named { margin: 0 0 1rem; font-size: 1.12rem; line-height: 1.5; color: rgba(239, 230, 210, .88); }
+.bf-wing-levels { margin: 0; display: grid; gap: .45rem; }
+.bf-wing-levels div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .8rem; padding-bottom: .45rem; border-bottom: 1px solid rgba(239, 230, 210, .12); }
+.bf-wing-levels dt { font: 600 .95rem/1.4 'Cinzel', Georgia, serif; color: rgba(239, 230, 210, .7); }
+.bf-wing-levels dd { margin: 0; font-size: 1.08rem; line-height: 1.4; }
+.bf-wing-highlights { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.bf-wing-highlights li { font-size: 1.12rem; line-height: 1.35; }
+.bf-wing-highlights small { color: rgba(239, 230, 210, .65); font-size: 1rem; }
+.bf-reach { display: inline-block; margin-left: .3rem; padding: .12rem .5rem; border-radius: 999px; font: italic 500 .95rem/1.3 'Cormorant Garamond', Georgia, serif; border: 1px solid rgba(239, 230, 210, .3); color: rgba(239, 230, 210, .85); }
+.bf-reach-explore { border-color: #ecd28e; color: #ecd28e; }
+.bf-wing-cta { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: 1.5rem 0 0; }
+.bf-palace-key { max-width: 52rem; margin: 2.4rem 0 0; font-size: 1.12rem; line-height: 1.55; color: rgba(239, 230, 210, .8); }
+.bf-arch { background: #0c1526; }
+.bf-arch-list { list-style: none; margin: 2.2rem 0 0; padding: 0; max-width: 54rem; border-left: 1px solid rgba(201, 162, 74, .45); }
+.bf-arch-list li { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 1.4rem; padding: 0 0 2rem 1.6rem; position: relative; }
+.bf-arch-list li::before { content: ''; position: absolute; left: -5px; top: .45rem; width: 9px; height: 9px; border-radius: 50%; background: var(--gilt); }
+.bf-arch-year { margin: 0; font: 700 1.25rem/1.2 'Cinzel', Georgia, serif; color: var(--gilt-hi); }
+.bf-arch-list h3 { margin: 0 0 .3rem; font: 600 1.25rem/1.2 'Cinzel', Georgia, serif; color: var(--ivory); }
+.bf-arch-list p { margin: 0 0 .4rem; font-size: 1.15rem; line-height: 1.5; }
+.bf-arch-list a { font: italic 500 1rem/1.3 'Cormorant Garamond', Georgia, serif; }
+.bf-about { background: #070c17; }
+.bf-about-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); margin-top: 1.6rem; }
+.bf-about-grid p { font-size: 1.12rem; line-height: 1.55; }
+.bf-about-grid h3 { margin: 0 0 .7rem; font: 600 1.15rem/1 'Cinzel', Georgia, serif; letter-spacing: .06em; color: var(--gilt-hi); }
+.bf-about-list { margin: 0; padding-left: 1.1rem; display: grid; gap: .5rem; font-size: 1.05rem; line-height: 1.45; color: rgba(239, 230, 210, .85); }
+@media (max-width: 900px) {
+  .bf-palace-body, .bf-about-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .bf-arch-list li { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+  .bf-wing-levels div { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+  .bf-top-nav a, .bf-top-nav button { padding: .5rem .7rem; }
+}
+@media (prefers-reduced-motion: reduce) { .bf-plan-wing path { transition: none; } }
+/* /more/ on phones: the page's sections behind one Sections button. */
+.bf-sections-toggle { display: none; }
+.bf-sections { position: absolute; top: 100%; right: clamp(.8rem, 3vw, 2.6rem); display: grid; gap: .15rem; min-width: 15rem; padding: .6rem; background: rgba(7, 13, 26, .96); border: 1px solid rgba(201, 162, 74, .45); border-radius: 6px; pointer-events: auto; }
+.bf-sections a { display: block; padding: .7rem .8rem; min-height: 44px; font: 500 1.12rem/1.2 'Cormorant Garamond', Georgia, serif; color: var(--ivory); text-decoration: none; border-radius: 4px; }
+.bf-sections a:hover, .bf-sections a:focus-visible { background: rgba(201, 162, 74, .16); }
+@media (max-width: 760px) { .bf-more .bf-sections-toggle { display: inline-block; } }
+@media (min-width: 761px) { .bf-sections { display: none; } }
+@media (max-width: 560px) {
+  .bf-plan-wing text { font-size: 30px; }
+  .bf-plan-street { font-size: 26px; }
+  .bf-plan-court { display: none; }
+  .bf-plan-711 text { font-size: 24px; }
+}

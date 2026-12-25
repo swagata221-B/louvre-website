@@ -319,7 +319,7 @@ export function Layers({ onPlay, livingCanvas }: { onPlay: string; livingCanvas:
                 <label className="bf-slider"><span>Look ahead</span><output>{years === 0 ? 'Now' : `${years} year${years === 1 ? '' : 's'}`}</output><input type="range" min={0} max={10} step={1} value={years} onChange={ev => setYears(Number(ev.target.value))} /></label>
               </details>
               <p className="bf-note">Illustrative numbers from a teaching model, not conservation science. Visitors add moisture too: humidity at the surface {a.effectiveRh.toFixed(0)}%.{informed ? ' You have already studied the Cana’s canvas.' : ''}</p>
-              <div className="bf-ex-cta"><a className="bf-btn" href={onPlay}>Play the conservation mission</a><a className="bf-link" href={livingCanvas}>See what your shifts changed</a></div>
+              <div className="bf-ex-cta"><a className="bf-btn" href={onPlay}>Start your shift</a><a className="bf-link" href={livingCanvas}>See what your shifts changed</a></div>
             </div>
           )}
         </div>
@@ -494,7 +494,7 @@ export function Invitation({ href }: { href: string }) {
         <p className="bf-triad"><span>Discover art</span><span>Understand art</span><span>Protect art</span></p>
         <h2 id="bf-invite-title" className="bf-monument">Become the Guardian</h2>
         <p className="bf-lede">Your first shift begins in Room 711. A humidity alarm has gone off near the Cana. Can you protect the painting without turning visitors away?</p>
-        <a className="bf-btn bf-btn-big" href={href}>Play the Security Simulation</a>
+        <a className="bf-btn bf-btn-big" href={href}>Start your shift</a>
         <p className="bf-note">Opens Louvre Guardian, a separate playable 3D game. It loads only now, when you choose to play.</p>
       </div>
     </section>

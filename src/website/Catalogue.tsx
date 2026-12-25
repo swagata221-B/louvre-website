@@ -141,7 +141,7 @@ export function Catalogue({ playHref }: { playHref: string }) {
         <div className="bf-page bf-end">
           <h3>The doors close at six.</h3>
           <p>After that, Room 711 is yours to guard.</p>
-          <a className="bf-btn" href={playHref} tabIndex={tab}>Become the Guardian</a>
+          <a className="bf-btn" href={playHref} tabIndex={tab}>Start your shift</a>
         </div>
       );
       default: return <div className="bf-page" />;
