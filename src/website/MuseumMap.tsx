@@ -10,13 +10,15 @@ import { PLAN_SOURCE, STOPS, WINGS, levelLabel, mapHash, placeLine, stopById, ty
 type WingId = Exclude<Wing, 'Pyramid'>;
 const LEVELS: Level[] = [2, 1, 0, -1, -2];
 
-export function MuseumMap({ wing: wingProp, stop: stopProp, onClose, onWalkInto, onArrival }: {
+export function MuseumMap({ wing: wingProp, stop: stopProp, onClose, onWalkInto, onArrival, onGalerie }: {
   wing?: WingId; stop?: string;
   onClose: () => void;
   /** Leave the map and walk into Room 711 in 3D. */
   onWalkInto: () => void;
   /** Leave the map at the arrival under the pyramid. */
   onArrival: () => void;
+  /** Leave the map at the start of the 3D Grande Galerie. */
+  onGalerie: () => void;
 }) {
   const stop = stopProp ? stopById(stopProp) : undefined;
   const wing: WingId | undefined = wingProp ?? (stop && stop.wing !== 'Pyramid' ? stop.wing : undefined);
@@ -77,7 +79,7 @@ export function MuseumMap({ wing: wingProp, stop: stopProp, onClose, onWalkInto,
         </div>
 
         <div className="bf-lm-side">
-          {stop ? <StopDetail stop={stop} headingRef={detailRef} onBack={() => go({ wing })} onWalk={id => go({ stop: id })} onWalkInto={onWalkInto} onArrival={onArrival} />
+          {stop ? <StopDetail stop={stop} headingRef={detailRef} onBack={() => go({ wing })} onWalk={id => go({ stop: id })} onWalkInto={stop.id === 'grande-galerie' ? onGalerie : onWalkInto} onArrival={onArrival} />
             : (
               <>
                 <nav className="bf-lm-wings" aria-label="Wings">
@@ -87,7 +89,7 @@ export function MuseumMap({ wing: wingProp, stop: stopProp, onClose, onWalkInto,
                     </button>
                   ))}
                 </nav>
-                {wing && <p className="bf-lm-where">{wing === 'Denon' ? 'Start with Room 711: the Mona Lisa and The Wedding Feast at Cana, in 3D.' : `In ${wing}, each stop opens an overview with the Louvre’s own page.`}</p>}
+                {wing && <p className="bf-lm-where">{wing === 'Denon' ? 'Walk the Grande Galerie into Room 711, where the Mona Lisa faces The Wedding Feast at Cana. Both in 3D.' : `In ${wing}, each stop opens an overview with the Louvre’s own page.`}</p>}
                 <div className="bf-lm-levels" role="group" aria-label="Floor">
                   <button type="button" aria-pressed={level === null} onClick={() => setLevel(null)}>All floors</button>
                   {LEVELS.map(l => <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)}>{l}</button>)}
@@ -127,7 +129,7 @@ function StopDetail({ stop, headingRef, onBack, onWalk, onWalkInto, onArrival }:
       <p>{stop.line}</p>
       <p className="bf-lm-notice"><b>Notice</b> {stop.notice}</p>
       <div className="bf-lm-actions">
-        {stop.kind === '3d' && <button type="button" className="bf-btn" onClick={onWalkInto}>Walk into Room {stop.room}</button>}
+        {stop.kind === '3d' && <button type="button" className="bf-btn" onClick={onWalkInto}>{stop.id === 'grande-galerie' ? 'Walk the Grande Galerie' : `Walk into Room ${stop.room}`}</button>}
         {stop.id === 'hall-napoleon' && <button type="button" className="bf-btn" onClick={onArrival}>Watch the arrival</button>}
         <a className="bf-link" href={stop.source.url} target="_blank" rel="noreferrer">{stop.source.label} <span aria-hidden="true">↗</span></a>
       </div>

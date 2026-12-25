@@ -12,9 +12,9 @@ describe('the museum registry', () => {
     }
     expect(new Set(STOPS.map(s => s.id)).size).toBe(STOPS.length);
   });
-  it('covers all three wings and marks only Room 711 as walkable in 3D', () => {
+  it('covers all three wings and marks the Grande Galerie and Room 711 as walkable in 3D', () => {
     for (const w of WINGS) expect(STOPS.some(s => s.wing === w.id)).toBe(true);
-    expect(STOPS.filter(s => s.kind === '3d').map(s => s.room)).toEqual(['711']);
+    expect(STOPS.filter(s => s.kind === '3d').map(s => s.room).sort()).toEqual(['710', '711']);
   });
   it('only links walking routes to stops that exist, in the same wing or from the pyramid', () => {
     for (const s of STOPS) for (const id of s.walk) {

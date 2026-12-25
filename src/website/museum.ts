@@ -3,7 +3,7 @@
 //
 // Rooms, wings and levels are taken from the Louvre's own pages (each stop links its source),
 // cross-checked with the visitor plan dated May 2026. The map drawing is schematic, not to scale.
-// Room 711 is the only stop you can walk through in 3D; every other stop opens an overview.
+// The Grande Galerie and Room 711 can be walked in 3D; every other stop opens an overview.
 
 export type Wing = 'Denon' | 'Sully' | 'Richelieu' | 'Pyramid';
 export type Level = -2 | -1 | 0 | 1 | 2;
@@ -61,8 +61,8 @@ export const STOPS: MuseumStop[] = [
     walk: ['hall-napoleon', 'grande-galerie'], at: [63, 48],
   },
   {
-    id: 'grande-galerie', title: 'The Grande Galerie', wing: 'Denon', level: 1, room: '710', kind: 'overview',
-    line: 'The long skylit gallery of Italian paintings beside the Seine.',
+    id: 'grande-galerie', title: 'The Grande Galerie', wing: 'Denon', level: 1, room: '710', kind: '3d',
+    line: 'The long skylit gallery of Italian paintings beside the Seine. Walk three of its nine bays.',
     notice: 'La Belle Ferronnière, another portrait by Leonardo, hangs here.',
     image: { src: '/artwork/la-belle-ferronniere.jpg', alt: 'La Belle Ferronnière by Leonardo da Vinci', credit: REPRO, photo: true },
     source: { label: 'Louvre — Treasures of the Italian Renaissance (Room 710)', url: 'https://www.louvre.fr/en/explore/visitor-trails/the-louvre-s-masterpieces/treasures-of-the-italian-renaissance' },

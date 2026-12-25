@@ -9,12 +9,13 @@ import { MonaGaze } from './MonaGaze';
 import { Catalogue } from './Catalogue';
 import { Loader } from './Loader';
 import { Room3D } from './Room3D';
+import { GrandeGalerie } from './GrandeGalerie';
 import { VisitorMap } from './VisitorMap';
 import { MuseumMap, closeMap, openMapRoute } from './MuseumMap';
 import { parseMapHash } from './museum';
-import { toArrival, walkIntoRoom711 } from './journey';
+import { toArrival, toGalerie, walkIntoRoom711 } from './journey';
 import { Cursor } from './Cursor';
-import { holdScroll, startSmoothScroll } from './smooth';
+import { holdScroll, scrollToY, startSmoothScroll } from './smooth';
 import { startAmbience } from './ambience';
 import { knowledgeFor, useHeritage } from '../heritage/heritageStore';
 
@@ -86,6 +87,7 @@ export function Website() {
         <Loader />
         <Film />
         <div className="bf-study-entry"><a className="bf-link" href="more/#living-canvas">Living Canvas — check your painting after a shift</a> <a className="bf-link" href="#learning-study">Participating in the optional learning study? Start the pre-test before exploring.</a></div>
+        <GrandeGalerie onEnterRoom={() => { const r = document.querySelector<HTMLElement>('.bf-room3d'); if (r) { history.pushState(null, '', '#room711-entrance'); scrollToY(r.getBoundingClientRect().top + scrollY + 1, matchMedia('(prefers-reduced-motion: reduce)').matches, 2.2); } }} />
         <div id="exhibition" />
         <Room3D playUrl={GAME_URL}>
           <details className="bf-r3-details">
@@ -117,7 +119,7 @@ export function Website() {
           <p><a href="more/#palace">The palace and its wings</a> · <a href="more/#architecture">From fortress to museum</a> · <a href="more/#about">About, credits and sources</a> · <a href={GAME_URL}>Play Louvre Guardian</a></p>
         </footer>
       </main>
-      {mapRoute && <MuseumMap wing={mapRoute.wing} stop={mapRoute.stop} onClose={closeMap} onWalkInto={() => leaveMap('#room711-entrance', walkIntoRoom711)} onArrival={() => leaveMap('', toArrival)} />}
+      {mapRoute && <MuseumMap wing={mapRoute.wing} stop={mapRoute.stop} onClose={closeMap} onWalkInto={() => leaveMap('#room711-entrance', walkIntoRoom711)} onArrival={() => leaveMap('', toArrival)} onGalerie={() => leaveMap('', toGalerie)} />}
       {inspect && <ArtworkInspector id={inspect} onClose={() => setInspect(null)} closeLabel="Back to the exhibition" />}
     </div>
   );
