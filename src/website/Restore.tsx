@@ -5,8 +5,8 @@ import { createRenderer, type RestoreRenderer } from './restoreGL';
 const IMAGE = '/artwork/liberty.jpg';
 const ASPECT = 2048 / 1621;
 const LOUVRE_STORY = 'https://www.louvre.fr/decouvrir/vie-du-musee/la-restauration-de-la-liberte-rend-justice-au-travail-d-un-coloriste-de-genie';
-const RADIUS: Record<Tool, number> = { brush: 0.06, swab: 0.038, uv: 0.05 };
-const STRENGTH: Record<Tool, number> = { brush: 0.4, swab: 0.28, uv: 0 };
+const RADIUS: Record<Tool, number> = { brush: 0.085, swab: 0.055, uv: 0.05 };
+const STRENGTH: Record<Tool, number> = { brush: 0.55, swab: 0.42, uv: 0 };
 
 type Phase = 'waiting' | 'dust' | 'varnish' | 'finale' | 'done';
 
@@ -19,6 +19,7 @@ const TOOLS: { id: Tool; name: string; does: string }[] = [
 const HINT: Record<string, string> = {
   start: 'Pick up the soft brush and sweep the canvas.',
   dustFirst: 'Dust first. The solvent cannot reach varnish under dirt.',
+  brushing: 'Sweep pass after pass. The dust lifts a little each time.',
   dustDone: 'The dust is off. Beneath it the varnish has yellowed. Take the solvent swab.',
   tryUv: 'Try the UV lamp over Liberty’s dress. Old varnish glows green; later retouches stay dark.',
   found: 'Dark strokes in the folds: retouches added long after Delacroix. They dissolve with the varnish.',
@@ -79,9 +80,9 @@ export function Restore() {
       if (m.dirty) {
         r.setMask(m.pack(), m.w, m.h);
         const c = m.coverage(); setCov(c);
-        if (L.phase === 'dust' && c.dust > 0.8 && !sweep) sweep = { layer: 'dust', t: 0, dur: reduced ? 0.01 : 1 };
-        if (L.phase === 'varnish' && c.varnish > 0.3 && !L.uvHinted && !L.uvSeen) { L.uvHinted = true; setHint(HINT.tryUv); }
-        if (L.phase === 'varnish' && c.varnish > 0.72 && !sweep) { go('finale'); setHint(HINT.finale); sweep = { layer: 'varnish', t: 0, dur: reduced ? 0.01 : 2.2 }; }
+        if (L.phase === 'dust' && c.dust > 0.72 && !sweep) sweep = { layer: 'dust', t: 0, dur: reduced ? 0.01 : 1 };
+        if (L.phase === 'varnish' && c.varnish > 0.22 && !L.uvHinted && !L.uvSeen) { L.uvHinted = true; setHint(HINT.tryUv); }
+        if (L.phase === 'varnish' && c.varnish > 0.62 && !sweep) { go('finale'); setHint(HINT.finale); sweep = { layer: 'varnish', t: 0, dur: reduced ? 0.01 : 2.2 }; }
       }
       if (L.tool === 'uv' && L.over && !L.uvSeen && L.phase !== 'waiting') {
         const [u, v] = L.mouse;
@@ -91,7 +92,7 @@ export function Restore() {
         split: L.split, cursor: L.over && (L.tool === 'brush' || L.tool === 'swab') ? 1 : 0, lens });
       if (busy || L.down) raf = requestAnimationFrame(tick); else running = false;
     };
-    const radiusScale = () => { const w = frame.clientWidth; return Math.max(1, Math.min(1.7, 640 / Math.max(w, 1))); };
+    const radiusScale = () => { const w = frame.clientWidth; return Math.max(1, Math.min(1.5, 560 / Math.max(w, 1))); };
     const kick = () => { if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(tick); } };
     L.kick = kick;
     ro.observe(frame); size();
@@ -136,7 +137,7 @@ export function Restore() {
       if (L.tool !== s.tool) { setTool(s.tool); L.tool = s.tool; prev = null; }
       for (let k = 0; k < 2 && i < s.path.length; k++, i++) {
         const p = s.path[i]; L.mouse = [p.u, p.v]; L.over = true;
-        if (s.tool !== 'uv' && prev) m.stroke(s.tool, prev, p, RADIUS[s.tool], STRENGTH[s.tool] * 1.4);
+        if (s.tool !== 'uv' && prev) m.stroke(s.tool, prev, p, RADIUS[s.tool], STRENGTH[s.tool]);
         prev = p;
       }
       L.kick();
@@ -150,6 +151,7 @@ export function Restore() {
   const pick = (t: Tool) => {
     setTool(cur => cur === t ? null : t);
     if (t === 'swab' && live.current.phase === 'dust' && cov.dust < 0.5) setHint(HINT.dustFirst);
+    if (t === 'brush' && live.current.phase === 'dust') setHint(HINT.brushing);
   };
 
   const restart = () => {
