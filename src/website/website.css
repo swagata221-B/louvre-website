@@ -1265,3 +1265,9 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
 .bf-rz-bar a { color: var(--gilt-hi); }
 .bf-rz-btns { display: flex; gap: .5rem; }
 .bf-rz-btns button { min-height: 44px; min-width: 44px; padding: 0 1rem; border-radius: 999px; border: 1px solid #efe6d266; background: transparent; color: var(--ivory); font: 600 1rem/1 'Cormorant Garamond', Georgia, serif; cursor: pointer; }
+/* Phones: the dock wraps, so the list opens centred on the dock (itself centred on the screen), not from the
+   button's right edge, and never wider or taller than the room above the dock. */
+@media(max-width:760px){
+  .bf-gg-all{position:static}
+  .bf-gg-all ul{left:50%;right:auto;transform:translateX(-50%);width:calc(100vw - 1.5rem);max-width:24rem;max-height:min(55vh,calc(100svh - 12rem));box-sizing:border-box}
+}
