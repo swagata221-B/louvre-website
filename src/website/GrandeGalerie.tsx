@@ -64,9 +64,12 @@ export function GrandeGalerie({ onEnterRoom }: { onEnterRoom: () => void }) {
   const inspectWork = (w: AnyWork) => {
     returnTo.current = document.activeElement as HTMLElement | null;
     const mesh = api.current.findWork?.(w.ark); if (mesh) api.current.inspect?.(mesh);
-    setOpen(w);
+    setOpen(w); openedAt.current = performance.now();
   };
-  const close = () => { api.current.inspect?.(null); setOpen(null); returnTo.current?.focus({ preventScroll: true }); };
+  const openedAt = useRef(0);
+  const close = () => {
+    if (performance.now() - openedAt.current < 400) return;   // the click of the tap that opened it
+    api.current.inspect?.(null); setOpen(null); returnTo.current?.focus({ preventScroll: true }); };
 
   const onPointerMove = (e: React.PointerEvent) => {
     const r = e.currentTarget.getBoundingClientRect(); const L = look.current;
@@ -76,7 +79,9 @@ export function GrandeGalerie({ onEnterRoom }: { onEnterRoom: () => void }) {
   const onPointerDown = (e: React.PointerEvent) => { if (open) return; const L = look.current; L.dragging = true; L.moved = false; L.x0 = e.clientX; L.y0 = e.clientY; L.yaw = 0; L.pitch = 0; };
   const onPointerUp = (e: React.PointerEvent) => {
     const L = look.current; const wasDrag = L.moved; L.dragging = false; L.yaw = 0; L.pitch = 0;
-    if (open || wasDrag) return;
+    // A tap on a button is the button's: picking the painting behind it as well would open the inspect panel
+    // under the finger, and on a phone the tap's click would land on its close button.
+    if (open || wasDrag || (e.target as HTMLElement).closest('button, a, input')) return;
     const hit = api.current.pick?.(e.clientX, e.clientY); if (hit) inspectWork(hit.work);
   };
 

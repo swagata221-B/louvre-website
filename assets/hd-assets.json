@@ -28,11 +28,13 @@
       "id": "galerie-716-ornament",
       "gallery": "grande-galerie",
       "priority": 2,
-      "provider": "manual",
-      "page": "(the Room 716 ornamentation photograph from the brief, 7,360 × 4,912, CC0)",
+      "provider": "commons",
+      "file": "Ornamentation_of_Grande_Galerie,_Louvre.jpg",
+      "width": 7360,
       "slot": "photo:grande-galerie/room716-ornament",
-      "status": "to check (file name not yet known here)",
-      "instructions": "Paste the exact Commons File: name into a new 'commons' item, run the fetch script, and use the photograph as the reference for the ceiling ornament in scripts/blender/grande_galerie.py."
+      "status": "verified (7,360 × 4,912, CC0 1.0)",
+      "license": "CC0 1.0",
+      "note": "Reference for the ceiling ornament in scripts/blender/grande_galerie.py and for the reference / current / improved side-by-side."
     },
     {
       "id": "restore-liberty",
@@ -59,7 +61,7 @@
       },
       "page": "https://polyhaven.com/a/herringbone_parquet",
       "license": "CC0",
-      "status": "to check (Poly Haven id from the brief 'Herringbone Parquet'; confirm the id on the page)",
+      "status": "verified (Poly Haven herringbone_parquet, CC0; 2k diffuse, nor_gl, rough)",
       "note": "Replaces the diagonal parquet. After importing, set the parquet tile size in src/website/galerieScene.ts to the real size given on the Poly Haven page."
     },
     {
