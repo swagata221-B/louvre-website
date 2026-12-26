@@ -41,3 +41,19 @@ test('swiping walks the gallery, before and after a painting is opened and close
   expect(d.y).toBeGreaterThan(c.y + 200);
   expect(d.z!).toBeLessThan(c.z!);
 });
+
+test('after Enter the Louvre, the gallery answers the first swipe on a tall phone', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto('/');
+  await expect(page.locator('.bf-stage')).toHaveAttribute('data-reveal', 'done', { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Enter the Louvre' }).tap();
+  await expect(page.locator('.bf-door2')).toHaveCount(0, { timeout: 30_000 });
+  await expect.poll(async () => (await state(page)).z, { timeout: 60_000 }).not.toBeNull();
+  await page.waitForTimeout(1500);
+  const a = await state(page);
+  await swipe(page, 560); await page.waitForTimeout(1500);
+  const b = await state(page);
+  expect(b.y).toBeGreaterThan(a.y + 200);
+  expect(b.z!).toBeLessThan(a.z! - 1);
+});

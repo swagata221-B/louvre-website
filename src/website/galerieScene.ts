@@ -225,14 +225,19 @@ export function mountGalerie(host: HTMLElement, section: HTMLElement, look: { ya
 
   const resize = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); dirty = true; };
   resize(); const ro = new ResizeObserver(resize); ro.observe(host);
-  let visible = false; const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; dirty = true; }); io.observe(section);
+  // On screen or not, measured every frame: an observer's first report can arrive after a jump (the doorway)
+  // and leave the gallery thinking it is still off screen.
+  let visible = false;
   let p = 0, last = performance.now(), raf = 0, lx = 0, ly = 0, lookYaw = 0, lookPitch = 0, announced = false;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!visible || disposed) return;
+    if (disposed) return;
     const r = section.getBoundingClientRect();
+    const onScreen = r.bottom > 0 && r.top < innerHeight;
+    if (onScreen !== visible) { visible = onScreen; dirty = true; }
+    if (!visible) return;
     const target = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
     const np = reduced ? target : damp(p, target, 5, dt);
     if (Math.abs(np - p) > 1e-5) { p = np; dirty = true; }
@@ -260,7 +265,7 @@ export function mountGalerie(host: HTMLElement, section: HTMLElement, look: { ya
   };
   raf = requestAnimationFrame(frame);
   return () => {
-    disposed = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
+    disposed = true; cancelAnimationFrame(raf); ro.disconnect();
     api.inspect = null; api.pick = null; api.findWork = null;
     scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); const mm = m.material as THREE.Material & { map?: THREE.Texture }; mm.map?.dispose(); mm.dispose(); } });
     renderer.dispose(); renderer.domElement.remove();
