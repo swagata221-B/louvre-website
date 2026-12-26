@@ -687,3 +687,8 @@ html, body, #root { height: 100dvh; overscroll-behavior: none; -webkit-tap-highl
 @media (max-width: 760px) {
   .lv-controls-hint { top: calc(env(safe-area-inset-top, 0px) + 11rem); white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 2rem); font-size: .9rem; }
 }
+.lv-fail { align-content: center; gap: .8rem; padding: 2rem; }
+.lv-fail h1, .lv-fail p { margin: 0; max-width: 34rem; }
+.lv-fail-actions { display: flex; flex-wrap: wrap; gap: .7rem; justify-content: center; margin-top: .6rem; }
+.lv-fail-actions a, .lv-fail-actions button { min-height: 44px; display: inline-flex; align-items: center; padding: 0 1.1rem; border-radius: 999px; text-decoration: none; }
+.lv-fail-actions .ghost-button { color: #eee; background: transparent; border: 1px solid #ffffff66; cursor: pointer; font: inherit; }

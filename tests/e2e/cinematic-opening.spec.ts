@@ -24,7 +24,7 @@ test('the game opening plays forward and back, opens a masterpiece and hands ove
   await page.goto('/play/');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.getByRole('button', { name: 'Start playing' }).click();
+  await page.getByRole('button', { name: 'Start your first shift' }).click();
   await expect(page.getByRole('heading', { name: 'Your First Security Shift' })).toBeVisible({ timeout: 200_000 });
   await expect(page.getByRole('button', { name: 'Skip intro' })).toBeVisible();
   await scrollTo(page, 0.34);
@@ -56,7 +56,7 @@ test('the game opening plays forward and back, opens a masterpiece and hands ove
 test('skip intro goes straight to the first shift', async ({ page }) => {
   test.setTimeout(360_000); // covers the 200 s wait for Skip intro plus the 120 s wait for the HUD
   await page.goto('/play/');
-  await page.getByRole('button', { name: 'Start playing' }).click();
+  await page.getByRole('button', { name: 'Start your first shift' }).click();
   await page.getByRole('button', { name: 'Skip intro' }).click({ timeout: 200_000 });
   await expect(page.locator('.lv-minimap')).toBeVisible({ timeout: 120_000 });
   await readBriefing(page);

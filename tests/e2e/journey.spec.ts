@@ -16,7 +16,7 @@ test('website → first shift → decision → Living Canvas, in a fresh profile
   await page.waitForURL(/\/play\/$/, { timeout: 15_000 });
 
   await expect(page.getByRole('heading', { name: 'Louvre Guardian' })).toBeVisible({ timeout: 60_000 });
-  await page.getByRole('button', { name: 'Start playing' }).click();
+  await page.getByRole('button', { name: 'Start your first shift' }).click();
   await page.getByRole('button', { name: 'Skip intro' }).click({ timeout: 200_000 });
   await expect(page.locator('.lv-minimap')).toBeVisible({ timeout: 120_000 });
   const radio = page.locator('.lv-dialogue');

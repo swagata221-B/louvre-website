@@ -112,7 +112,18 @@ export function LouvreScreen() {
   const [quiet, setQuiet] = useState(false);
   useEffect(() => { setQuiet(false); const t = setTimeout(() => setQuiet(true), 15000); return () => clearTimeout(t); }, [mode]);
 
-  if (failed) return <main className="lv-fail"><h1>WebGL 2 is unavailable</h1><p>Enable hardware acceleration in your browser to enter the museum.</p><button className="primary-button" onClick={exit}>Back to menu</button></main>;
+  if (failed) return (
+    <main className="lv-fail">
+      <h1>This browser cannot open the 3D museum</h1>
+      <p>Louvre Guardian needs WebGL 2. Turn on hardware acceleration in the browser settings, or open this page in Chrome, Edge, Firefox or Safari on another device.</p>
+      <p>The exhibition and your shift results still work here.</p>
+      <div className="lv-fail-actions">
+        <a className="primary-button" href="../">Return to the exhibition</a>
+        <a className="ghost-button" href="../more/#living-canvas">See your shift results</a>
+        <button className="ghost-button" onClick={exit}>Back to menu</button>
+      </div>
+    </main>
+  );
 
   return (
     <main aria-label="Louvre Guardian game" className={`lv-shell mode-${mode} ${feedRoom ? 'is-feed' : ''} ${touch ? 'touch' : 'desktop'} ${quiet ? 'quiet' : ''} ${briefing ? 'briefing' : ''}`}>

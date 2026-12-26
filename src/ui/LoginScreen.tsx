@@ -4,6 +4,7 @@ import { primeAudio } from '../engine/audio';
 import { caseNumber, dayKey, msToNextCase } from '../louvre/daily';
 import { score } from '../louvre/music';
 import { sfx } from '../louvre/sound';
+import { useHeritage } from '../heritage/heritageStore';
 import './title.css';
 
 const TEASERS = [
@@ -60,6 +61,8 @@ export function LoginScreen() {
   // straight into Night Shift (story mode). A guest starts at once; a cloud sign-in still asks first.
   const wantsNight = typeof location !== 'undefined' && new URLSearchParams(location.search).get('mode') === 'night';
   const autoStarted = useRef(false);
+  // A newcomer is told what the button does: the first shift, not a menu of modes.
+  const firstTime = useHeritage(st => st.decisions.length === 0);
   useEffect(() => {
     if (!wantsNight || connected || autoStarted.current) return;
     autoStarted.current = true;
@@ -100,7 +103,7 @@ export function LoginScreen() {
           )}
           <button className="title-play" disabled={loading} type="submit">
             <span className="title-play-icon" aria-hidden="true">▶</span>
-            {loading ? 'Opening the doors…' : wantsNight ? (connected ? 'Sign in and begin the night shift' : 'Begin the night shift') : connected ? 'Sign in and play' : 'Start playing'}
+            {loading ? 'Opening the doors…' : wantsNight ? (connected ? 'Sign in and begin the night shift' : 'Begin the night shift') : connected ? 'Sign in and play' : firstTime ? 'Start your first shift' : 'Start your shift'}
           </button>
           {!connected && (
             <p className="title-guard">
