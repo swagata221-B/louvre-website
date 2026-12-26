@@ -10,3 +10,4 @@ tmp/
 *.log
 *.tsbuildinfo
 assets/downloads/
+output/recordings/
