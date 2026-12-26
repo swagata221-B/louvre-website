@@ -50,7 +50,8 @@ export class CleaningMask {
     const y0 = Math.max(0, Math.floor(cy - rr)), y1 = Math.min(h - 1, Math.ceil(cy + rr));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / rr; if (d >= 1) continue;
-      const a = strength * (1 - d * d) * (0.6 + 0.4 * (1 - d)), i = y * w + x;
+      // The swab's touch fades softly to its edge, so passes blend instead of leaving parallel bands.
+      const a = strength * (tool === 'swab' ? (1 - d * d) * (1 - d * d) * 1.35 : (1 - d * d) * (0.6 + 0.4 * (1 - d))), i = y * w + x;
       touched++;
       if (tool === 'brush') { this.dust[i] += (1 - this.dust[i]) * a; continue; }
       // Solvent only reaches varnish once the dust above it is gone; it softens retouches more slowly.

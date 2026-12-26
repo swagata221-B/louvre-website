@@ -51,9 +51,11 @@ test('dust first, then varnish: the visitor cleans the painting and compares bef
   for (let k = 0; k < 5 && (await phase(page)) === 'varnish'; k++) await sweep(page, 12, async () => (await phase(page)) !== 'varnish');
   await expect.poll(() => phase(page), { timeout: 10_000 }).toBe('done');
   expect(await cov(page)).toEqual({ dust: 1, varnish: 1, retouch: 1 });
-  const slider = section.getByRole('slider', { name: /Compare the surface as found/ });
+  const slider = section.getByRole('slider', { name: /Compare the simulated surface/ });
   await expect(slider).toBeVisible();
-  await expect(section.getByText('As found')).toBeVisible();
+  await expect(section.locator('.bf-rs-tag.is-before')).toHaveText('Simulated surface');
+  await expect(section.locator('.bf-rs-tag.is-after')).toHaveText('Photograph');
+  await expect(section.locator('.bf-rs-tools')).toBeHidden();
   await slider.focus(); await page.keyboard.press('Home');
   await expect(slider).toHaveValue('0');
   await expect(section.getByRole('link', { name: /Louvre’s account/ })).toHaveAttribute('href', /^https:\/\/www\.louvre\.fr\//);
@@ -68,7 +70,7 @@ test('a keyboard visitor can have it cleaned automatically', async ({ page }) =>
   const auto = page.getByRole('button', { name: 'Clean it for me' });
   await auto.focus(); await page.keyboard.press('Enter');
   await expect.poll(() => phase(page), { timeout: 60_000 }).toBe('done');
-  await expect(page.getByRole('slider', { name: /Compare the surface as found/ })).toBeVisible();
+  await expect(page.getByRole('slider', { name: /Compare the simulated surface/ })).toBeVisible();
 });
 
 test.describe('on a 390px touch screen', () => {
@@ -83,4 +85,10 @@ test.describe('on a 390px touch screen', () => {
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
+});
+
+test('the soft brush is already in hand, with one instruction on the painting', async ({ page }) => {
+  await reach(page);
+  await expect(page.getByRole('button', { name: /Soft brush/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.bf-rs-cue')).toHaveText('Drag to lift the dust');
 });

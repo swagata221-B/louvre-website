@@ -18,7 +18,7 @@ float crack(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 8., d2 = 8.;
 
 void main(){
   vec2 q = vUv*vec2(uAspect, 1.);
-  if (uPass < .5) gl_FragColor = vec4(.25 + .5*fbm(q*9.), .25 + .5*fbm(q*5. + 3.),
+  if (uPass < .5) gl_FragColor = vec4(.25 + .5*fbm(q*9.), .18 + .64*fbm(q*3.1 + 3.),
     (.78 + .32*fbm(q*2.6) + .22*smoothstep(.25, .75, length((vUv-.5)*vec2(1.,1.2)))) / 1.4, 1. - smoothstep(0., .035, crack(q*46.)));
   else gl_FragColor = vec4(smoothstep(.3, .8, fbm(q*4.5 + 11.)), smoothstep(.972, .994, noise(q*240.)), fbm(q*70.), .8 + .3*fbm(q*7.) - .3);
 }`;
@@ -40,7 +40,7 @@ float crack(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 8., d2 = 8.;
     if (d < d1){ d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
   return sqrt(d2) - sqrt(d1); }
 float lum(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
-float front(float x, float n){ return smoothstep(n-.16, n+.16, x); }
+float front(float x, float n){ return smoothstep(n-.24, n+.24, x); }
 // Where the simulated retouches sit: thin strokes along the folds of the dress.
 float retArea(vec2 uv){ float a = 0.;
   for (int i = 0; i < 5; i++){ vec2 A = uSeg[i].xy*vec2(uAspect,1.), B = uSeg[i].zw*vec2(uAspect,1.), p = uv*vec2(uAspect,1.);

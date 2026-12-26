@@ -1219,3 +1219,9 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
 .bf-rs-frame[data-hand] .bf-rs-canvas { cursor: none; }
 .bf-rs-frame[data-hand=''] .bf-rs-canvas { cursor: auto; }
 @media (hover: none) { .bf-rs-frame[data-hand='hover'] .bf-rs-hand { opacity: 0; } }
+/* Polish: names only in the tool list; the reveal gives the painting the stage. */
+.bf-rs-tool-does{display:none}
+.bf-rs{transition:grid-template-columns .9s cubic-bezier(.2,.7,.1,1)}
+.bf-rs[data-phase=done]{--rs-panel:clamp(15rem,19vw,18rem)}
+.bf-rs[data-phase=done] .bf-rs-tools,.bf-rs[data-phase=done] .bf-rs-lede{display:none}
+.bf-rs-tag{background:#f3e6c4e6}

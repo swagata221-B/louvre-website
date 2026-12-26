@@ -17,15 +17,16 @@ const TOOLS: { id: Tool; name: string; does: string }[] = [
   { id: 'uv', name: 'UV lamp', does: 'Shows what the eye misses' },
 ];
 
+// The side panel explains; the single instruction lives on the painting itself (the cue, below).
 const HINT: Record<string, string> = {
-  start: 'Pick up the soft brush and sweep the canvas.',
-  dustFirst: 'Dust first. The solvent cannot reach varnish under dirt.',
-  brushing: 'Sweep pass after pass. The dust lifts a little each time.',
-  dustDone: 'The dust is off. Beneath it the varnish has yellowed. Take the solvent swab.',
-  tryUv: 'Try the UV lamp over Liberty’s dress. Old varnish glows green; later retouches stay dark.',
+  start: 'Grime and yellowed varnish hide Delacroix’s colours.',
+  dustFirst: 'Dust first: the solvent cannot reach varnish under dirt.',
+  brushing: 'The soft brush lifts the dust a little with each pass.',
+  dustDone: 'The dust is off. Beneath it, the varnish has turned yellow.',
+  tryUv: 'Under ultraviolet light, old varnish glows green and later retouches stay dark.',
   found: 'Dark strokes in the folds: retouches added long after Delacroix. They dissolve with the varnish.',
   finale: 'The last of the varnish comes away.',
-  done: 'Before and after. Drag the line to compare.',
+  done: 'Left of the line, the simulated surface. Right of it, the photograph.',
 };
 
 declare global { interface Window { __restore?: { cov: () => { dust: number; varnish: number; retouch: number }; phase: () => Phase } } }
@@ -71,7 +72,7 @@ export function Restore() {
       if (Math.abs(want[0] - L.light[0]) + Math.abs(want[1] - L.light[1]) > 0.002) busy = true;
       if (sweep) {
         sweep.t = Math.min(1, sweep.t + dt / sweep.dur); m.sweep(sweep.layer, sweep.t); busy = true;
-        if (sweep.t >= 1) { const done = sweep.layer; sweep = null; if (done === 'dust') { go('varnish'); setHint(HINT.dustDone); } else { go('done'); setHint(HINT.done); glide = 0; } }
+        if (sweep.t >= 1) { const done = sweep.layer; sweep = null; if (done === 'dust') { go('varnish'); setHint(HINT.dustDone); setTool(cur => cur === 'brush' ? 'swab' : cur); } else { go('done'); setHint(HINT.done); glide = 0; } }
       }
       if (glide >= 0 && L.userSplit) glide = -1;
       if (glide >= 0) { glide = Math.min(1, glide + dt / 1.6); const s = 0.98 - 0.48 * (1 - Math.pow(1 - glide, 3)); setSplit(s); L.split = s; if (glide >= 1) glide = -1; busy = true; }
@@ -87,7 +88,7 @@ export function Restore() {
       }
       if (L.tool === 'uv' && L.over && !L.uvSeen && L.phase !== 'waiting') {
         const [u, v] = L.mouse;
-        if (u > 0.49 && u < 0.63 && v > 0.33 && v < 0.64 && m.coverage().retouch < 0.9) { L.uvSeen = true; setHint(HINT.found); }
+        if (u > 0.49 && u < 0.63 && v > 0.33 && v < 0.64 && m.coverage().retouch < 0.9) { L.uvSeen = true; setHint(HINT.found); setTimeout(() => setTool(cur => cur === 'uv' && live.current.phase === 'varnish' ? 'swab' : cur), 2600); }
       }
       // The instrument in the conservator's hand follows the work, the user's or the automatic cleaning's.
       frame.style.setProperty('--ix', `${(L.mouse[0] * 100).toFixed(2)}%`); frame.style.setProperty('--iy', `${(L.mouse[1] * 100).toFixed(2)}%`);
@@ -101,7 +102,7 @@ export function Restore() {
     L.kick = kick;
     ro.observe(frame); size();
 
-    const io = new IntersectionObserver(([e]) => { if (e.intersectionRatio > 0.35 && L.phase === 'waiting') { if (reduced) L.intro = 1; kick(); io.disconnect(); setTimeout(() => { if (L.phase === 'waiting') go('dust'); }, reduced ? 0 : 2600); } }, { threshold: [0, 0.35, 0.6] });
+    const io = new IntersectionObserver(([e]) => { if (e.intersectionRatio > 0.35 && L.phase === 'waiting') { if (reduced) L.intro = 1; kick(); io.disconnect(); setTimeout(() => { if (L.phase === 'waiting') { go('dust'); setTool('brush'); setHint(HINT.brushing); } }, reduced ? 0 : 2600); } }, { threshold: [0, 0.35, 0.6] });
     io.observe(frame);
 
     const at = (e: PointerEvent): Dab => { const b = canvas.getBoundingClientRect(); return { u: (e.clientX - b.left) / b.width, v: (e.clientY - b.top) / b.height }; };
@@ -153,7 +154,7 @@ export function Restore() {
   }, [auto]);
 
   const pick = (t: Tool) => {
-    setTool(cur => cur === t ? null : t);
+    setTool(t);
     if (t === 'swab' && live.current.phase === 'dust' && cov.dust < 0.5) setHint(HINT.dustFirst);
     if (t === 'brush' && live.current.phase === 'dust') setHint(HINT.brushing);
   };
@@ -163,14 +164,14 @@ export function Restore() {
     m.dust.fill(0); m.varnish.fill(0); m.wet.fill(0);
     for (let i = 0; i < m.retouch.length; i++) m.retouch[i] = m.retouchArea[i] ? 0 : 1;
     m.dirty = true; Object.assign(live.current, { uvSeen: false, uvHinted: false, userSplit: false });
-    setSplit(-1); live.current.split = -1; setTool(null); go('dust'); setHint(HINT.start); live.current.kick();
+    setSplit(-1); live.current.split = -1; setTool('brush'); go('dust'); setHint(HINT.brushing); live.current.kick();
   };
 
   const pct = (x: number) => Math.round(x * 100);
   // One verb on the painting itself, for the step at hand.
-  const cue = phase === 'waiting' ? '' : phase === 'finale' ? '' : phase === 'done' ? 'Drag to compare'
-    : tool === 'uv' ? 'Look for dark strokes' : phase === 'dust' ? (tool === 'brush' ? 'Sweep the dust away' : 'Pick up the soft brush')
-    : tool === 'swab' ? 'Dissolve the yellow varnish' : 'Take the solvent swab';
+  const cue = phase === 'waiting' || phase === 'finale' ? '' : phase === 'done' ? 'Drag to compare'
+    : phase === 'dust' ? (tool === 'brush' ? 'Drag to lift the dust' : 'Pick up the soft brush')
+    : tool === 'uv' ? 'Scan the folds of Liberty’s dress' : tool === 'swab' ? 'Drag to dissolve the varnish' : 'Take the solvent swab';
   const finished = phase === 'done';
 
   return (
@@ -210,9 +211,9 @@ export function Restore() {
             aria-label={finished ? 'Liberty Leading the People, cleaned, beside the surface as found' : `Liberty Leading the People under simulated dust and varnish. Dust cleared ${pct(cov.dust)} percent, varnish ${pct(cov.varnish)} percent.`} />}
           {failed && <Fallback />}
           {split >= 0 && !failed && <>
-            <span className="bf-rs-tag is-before" style={{ left: `${split * 100}%` }}>As found</span>
-            <span className="bf-rs-tag is-after" style={{ left: `${split * 100}%` }}>Cleaned</span>
-            <input className="bf-rs-split" type="range" min={0} max={100} value={Math.round(split * 100)} aria-label="Compare the surface as found with the cleaned painting"
+            <span className="bf-rs-tag is-before" style={{ left: `${split * 100}%` }}>Simulated surface</span>
+            <span className="bf-rs-tag is-after" style={{ left: `${split * 100}%` }}>Photograph</span>
+            <input className="bf-rs-split" type="range" min={0} max={100} value={Math.round(split * 100)} aria-label="Compare the simulated surface with the photograph"
               onChange={e => { const s = Number(e.target.value) / 100; live.current.userSplit = true; setSplit(s); live.current.split = s; live.current.kick(); }} />
           </>}
           {!failed && (tool === 'brush' || tool === 'swab') && <Instrument tool={tool} soil={cov.varnish} />}
@@ -221,7 +222,7 @@ export function Restore() {
           {finished && !failed && <p className="bf-rs-payoff" aria-hidden="true">Cleaned</p>}
         </div>
 
-      <p className="bf-rs-note">Educational simulation. The dust, varnish and retouches are drawn by this page over a photograph of the painting taken before its 2024 cleaning. They show the kind of change cleaning makes, not the Louvre’s result.</p>
+      <p className="bf-rs-note">Educational simulation. The dust, varnish and retouches are drawn by this page over a photograph of the painting taken before its 2024 cleaning. The comparison shows the kind of change cleaning makes, not the Louvre’s result.</p>
     </section>
   );
 }
