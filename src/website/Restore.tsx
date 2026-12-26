@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CleaningMask, RETOUCH, autoPath, type Dab, type Tool } from './restore';
 import { createRenderer, type RestoreRenderer } from './restoreGL';
+import { RestoredZoom, useRestoredAvailable } from './RestoredZoom';
+import { scrollToY } from './smooth';
 
 // A slot of its own (restore:liberty), so a higher-resolution scan can replace it without touching the game's copy.
 const IMAGE = '/images/restore/liberty.webp';
@@ -40,6 +42,7 @@ export function Restore() {
   const [split, setSplit] = useState(-1);
   const [failed, setFailed] = useState(false);
   const [auto, setAuto] = useState(false);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const live = useRef({ tool: null as Tool | null, phase: 'waiting' as Phase, split: -1, mouse: [0.5, 0.45] as [number, number], over: false,
     down: false, userSplit: false, last: null as Dab | null, intro: 0, light: [0.15, 0.4] as [number, number], auto: false, uvSeen: false, uvHinted: false, kick: () => {} });
   const mask = useRef<CleaningMask | null>(null);
@@ -168,6 +171,9 @@ export function Restore() {
   };
 
   const pct = (x: number) => Math.round(x * 100);
+  const restoredReady = useRestoredAvailable(phase === 'done');
+  // On to After Closing: the visitor who has saved one painting is asked to watch over the rest tonight.
+  const toClosing = () => { const el = document.querySelector<HTMLElement>('.bf-invite'); if (el) scrollToY(el.getBoundingClientRect().top + scrollY + 1, reduced, 2.2); };
   // One verb on the painting itself, for the step at hand.
   const cue = phase === 'waiting' || phase === 'finale' ? '' : phase === 'done' ? 'Drag to compare'
     : phase === 'dust' ? (tool === 'brush' ? 'Drag to lift the dust' : 'Pick up the soft brush')
@@ -203,6 +209,8 @@ export function Restore() {
             <div className="bf-rs-fact">
               <p>The real cleaning took the painting off the wall from September 2023 to May 2024, the first since 1949. Conservators thinned the varnish back to Delacroix’s surface and removed retouches added to the dress in 1949.</p>
               <a className="bf-link" href={LOUVRE_STORY} target="_blank" rel="noreferrer">Read the Louvre’s account (in French)</a>
+              {restoredReady && <button type="button" className="bf-link bf-rs-zoom" onClick={() => setZoomOpen(true)}>View the restored painting</button>}
+              <button type="button" className="bf-btn bf-rs-next" onClick={toClosing}>The museum is closing</button>
             </div>
           )}
         </div>
@@ -222,6 +230,7 @@ export function Restore() {
           {finished && !failed && <p className="bf-rs-payoff" aria-hidden="true">Cleaned</p>}
         </div>
 
+      {zoomOpen && <RestoredZoom onClose={() => setZoomOpen(false)} />}
       <p className="bf-rs-note">Educational simulation. The dust, varnish and retouches are drawn by this page over a photograph of the painting taken before its 2024 cleaning. The comparison shows the kind of change cleaning makes, not the Louvre’s result.</p>
     </section>
   );

@@ -29,6 +29,8 @@ export function Loader() {
   }, [phase]);
   useEffect(() => {
     if (phase !== 'open') return;
+    // The film's opening (the letters of LOUVRE) starts as the glass faces part.
+    dispatchEvent(new Event('bf:loader-open'));
     const t = setTimeout(() => setPhase('done'), 1100);
     return () => clearTimeout(t);
   }, [phase]);

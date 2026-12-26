@@ -73,6 +73,36 @@ test('a keyboard visitor can have it cleaned automatically', async ({ page }) =>
   await expect(page.getByRole('slider', { name: /Compare the simulated surface/ })).toBeVisible();
 });
 
+test('after the cleaning: the restored painting opens zoomable, and the visitor moves on to closing time', async ({ page }) => {
+  test.setTimeout(90_000);
+  // Stand-in for the slot restore:liberty-2024, which is filled from Wikimedia Commons on a machine that can reach it.
+  const fs = await import('node:fs');
+  const body = fs.readFileSync('public/images/restore/liberty.webp');
+  await page.route('**/restore/liberty-2024-*.webp', r => r.fulfill({ contentType: 'image/webp', body }));
+  await reach(page);
+  await page.getByRole('button', { name: 'Clean it for me' }).click();
+  await expect.poll(() => phase(page), { timeout: 60_000 }).toBe('done');
+  await page.getByRole('button', { name: 'View the restored painting' }).click();
+  const dialog = page.getByRole('dialog', { name: /after its 2024 restoration/ });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('not the simulation');
+  await dialog.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(dialog.locator('img')).toHaveAttribute('src', /liberty-2024-4800\.webp$/);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'The museum is closing' }).click();
+  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.bf-invite')!.getBoundingClientRect().top)), { timeout: 10_000 }).toBeLessThan(4);
+});
+
+test('without the restored file, no button for it appears', async ({ page }) => {
+  test.setTimeout(90_000);
+  await reach(page);
+  await page.getByRole('button', { name: 'Clean it for me' }).click();
+  await expect.poll(() => phase(page), { timeout: 60_000 }).toBe('done');
+  await expect(page.getByRole('button', { name: 'The museum is closing' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'View the restored painting' })).toHaveCount(0);
+});
+
 test.describe('on a 390px touch screen', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test('the painting, tools and note fit the width', async ({ page }) => {

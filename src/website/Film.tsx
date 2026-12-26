@@ -1,6 +1,7 @@
 import { RoomView } from './RoomView';
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../heritage/sound';
+import { HeroReveal } from './HeroReveal';
 import { enterLouvre, walkIntoRoom711 } from './journey';
 import { openMapRoute } from './MuseumMap';
 import { FILM_CHAPTERS, SHOTS, chapterAt, damp, ease, easeIn, range, window4, passageAt } from './motion';
@@ -164,6 +165,7 @@ export function Film() {
           <div className="bf-vignette" />
           <div className="bf-shade" />
         </div>
+        <HeroReveal stage={stageRef} />
         <p className="bf-ai">Cinematic reconstruction · not a photograph</p>
 
         <div className="bf-title">

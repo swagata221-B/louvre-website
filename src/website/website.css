@@ -1225,3 +1225,43 @@ a.bf-r3-action { display: inline-flex; align-items: center; justify-content: cen
 .bf-rs[data-phase=done]{--rs-panel:clamp(15rem,19vw,18rem)}
 .bf-rs[data-phase=done] .bf-rs-tools,.bf-rs[data-phase=done] .bf-rs-lede{display:none}
 .bf-rs-tag{background:#f3e6c4e6}
+
+/* ── Opening: the photograph through the letters of LOUVRE, then the letters open around the pyramid ── */
+.bf-reveal-wrap { position: absolute; inset: 0; z-index: 6; pointer-events: none; --sweep: 0; }
+.bf-reveal { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 60%, #0b1120 0%, #04060c 70%); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; transition: opacity .6s ease; }
+/* A band of warm light crosses the letters once, left to right, before they open. */
+.bf-reveal-sheen { position: absolute; inset: 0; background: linear-gradient(100deg, transparent calc(var(--sweep) * 140% - 40%), rgba(255, 226, 160, .34) calc(var(--sweep) * 140% - 22%), transparent calc(var(--sweep) * 140% - 4%)); mix-blend-mode: screen; transition: opacity .5s; }
+.bf-reveal-wrap.is-done .bf-reveal-sheen { opacity: 0; }
+.bf-stage[data-reveal=on] .bf-title, .bf-stage[data-reveal=on] .bf-enter-row, .bf-stage[data-reveal=on] .bf-cue, .bf-stage[data-reveal=on] .bf-giant { opacity: 0 !important; transform: translateY(14px); }
+.bf-stage[data-reveal=done] .bf-title, .bf-stage[data-reveal=done] .bf-enter-row, .bf-stage[data-reveal=done] .bf-cue { transition: opacity 1s ease .15s, transform 1s cubic-bezier(.2,.7,.1,1) .15s; }
+.bf-stage[data-reveal=done] .bf-giant { transition: opacity 1.4s ease .5s; }
+/* The HD photograph, when present in the hero slot, in AVIF or WebP at the size the screen needs. */
+.bf-shot-photo { background-image: image-set(url('/images/hero/louvre-1600.avif') type('image/avif') 1x, url('/images/hero/louvre-1600.webp') type('image/webp') 1x, url('/images/louvre-hero.jpg') 1x); }
+@media (min-width: 1200px) { .bf-shot-photo { background-image: image-set(url('/images/hero/louvre-2560.avif') type('image/avif'), url('/images/hero/louvre-2560.webp') type('image/webp'), url('/images/louvre-hero.jpg')); } }
+@media (min-width: 2200px), (min-resolution: 2dppx) and (min-width: 1200px) { .bf-shot-photo { background-image: image-set(url('/images/hero/louvre-3840.avif') type('image/avif'), url('/images/hero/louvre-3840.webp') type('image/webp'), url('/images/louvre-hero.jpg')); } }
+@media (max-aspect-ratio: 4/5) { .bf-shot-photo { background-image: image-set(url('/images/hero/louvre-portrait-1440.avif') type('image/avif'), url('/images/hero/louvre-portrait-1440.webp') type('image/webp'), url('/images/louvre-hero.jpg')); background-position: 50% 50%; } }
+
+/* ── Enter the Louvre: through a doorway into the Grande Galerie ── */
+.bf-door2 { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; --in: 0; --push: 0; --cap: 0; opacity: var(--in); transition: opacity .8s ease; background: #050403; }
+.bf-door2.is-out { opacity: 0 !important; }
+.bf-door2 > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bf-door2-far { object-fit: cover; transform-origin: 50% 60%; transform: scale(calc(1.32 - var(--push) * .32)); filter: brightness(calc(.45 + var(--push) * .55)) saturate(calc(.8 + var(--push) * .2)); }
+.bf-door2-glow { background: radial-gradient(26% 40% at 50% 50%, rgba(255, 240, 210, calc(.32 - var(--push) * .32)), transparent 70%); mix-blend-mode: screen; }
+.bf-door2-wall { transform-origin: 50% 64%; transform: scale(calc(1 + var(--push) * 7)); }
+.bf-door2-jamb { transform-origin: 50% 64%; transform: scale(calc(1.35 + var(--push) * 14)); opacity: calc(1 - var(--push) * .4); }
+.bf-door2-cap { inset: auto 0 12vh 0 !important; height: auto !important; margin: 0; text-align: center; font: 700 clamp(1.4rem, 3vw, 2.6rem)/1.1 'Cinzel', Georgia, serif; letter-spacing: .06em; color: #fff4dc; text-shadow: 0 2px 24px #000; opacity: var(--cap); }
+.bf-door2-cap span { display: block; margin-bottom: .5rem; font: 600 .8rem/1 system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #e6cf98; }
+
+.bf-rs-fact { display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; }
+.bf-rs-zoom { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+.bf-rs-next { margin-top: .4rem; }
+/* The restored painting, zoomable */
+.bf-rz { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-rows: 1fr auto; background: rgba(4, 4, 6, .96); color: var(--ivory); }
+.bf-rz-view { overflow: hidden; display: grid; place-items: center; cursor: grab; touch-action: none; }
+.bf-rz-view:active { cursor: grabbing; }
+.bf-rz-view img { max-width: 94vw; max-height: 80vh; transition: transform .25s ease-out; user-select: none; }
+.bf-rz-bar { display: flex; flex-wrap: wrap; gap: .8rem 1.5rem; align-items: center; justify-content: space-between; padding: .9rem clamp(1rem, 3vw, 2rem) 1.2rem; border-top: 1px solid #efe6d22a; }
+.bf-rz-bar p { margin: 0; max-width: 44rem; font: 500 1rem/1.4 'Cormorant Garamond', Georgia, serif; }
+.bf-rz-bar a { color: var(--gilt-hi); }
+.bf-rz-btns { display: flex; gap: .5rem; }
+.bf-rz-btns button { min-height: 44px; min-width: 44px; padding: 0 1rem; border-radius: 999px; border: 1px solid #efe6d266; background: transparent; color: var(--ivory); font: 600 1rem/1 'Cormorant Garamond', Georgia, serif; cursor: pointer; }

@@ -1,0 +1,21 @@
+[
+  {
+    "slot": "hero:louvre",
+    "files": [
+      "public/images/hero/louvre-3840.webp",
+      "public/images/hero/louvre-3840.avif",
+      "public/images/hero/louvre-2560.webp",
+      "public/images/hero/louvre-2560.avif",
+      "public/images/hero/louvre-1600.webp",
+      "public/images/hero/louvre-1600.avif",
+      "public/images/hero/louvre-portrait-1440.webp",
+      "public/images/hero/louvre-portrait-1440.avif",
+      "public/images/hero/louvre-portrait-900.webp",
+      "public/images/hero/louvre-portrait-900.avif"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:Louvre_Museum_Wikimedia_Commons.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Benh LIEU SONG",
+    "imported": "2026-12-26"
+  }
+]

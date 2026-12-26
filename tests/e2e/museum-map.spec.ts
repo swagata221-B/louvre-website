@@ -32,10 +32,22 @@ test('Pyramid → map → Denon → Room 711: the visitor walks in and inspects 
   await expect(page.getByText(/Woven linen/)).toBeVisible();
 });
 
-test('Enter the Louvre arrives under the pyramid with a choice of wing', async ({ page }) => {
+test('Enter the Louvre passes through a doorway into the Grande Galerie', async ({ page }) => {
   test.setTimeout(90_000);
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto('/');
   await page.getByRole('button', { name: 'Enter the Louvre' }).click();
+  await expect(page.locator('.bf-door2')).toBeAttached();
+  await expect(page.locator('.bf-door2')).toHaveCount(0, { timeout: 15_000 });
+  await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.bf-gg')!.getBoundingClientRect().top))).toBeLessThan(4);
+  await expect(page.getByRole('heading', { name: 'The Grande Galerie' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('scrolling on from the courtyard arrives under the pyramid with a choice of wing', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await page.evaluate(() => { const f = document.querySelector<HTMLElement>('.bf-film')!; scrollTo(0, f.offsetTop + 0.405 * (f.offsetHeight - innerHeight) + 2); });
   const choice = page.locator('.bf-hall-choice');
   await expect(choice).toHaveAttribute('data-on', '', { timeout: 20_000 });
   await expect(choice.getByText('Where to?')).toBeVisible();

@@ -1,3 +1,4 @@
+import { doorwayToGalerie } from './doorway';
 import { scrollToY } from './smooth';
 
 // The visit's camera moves, all made by scrolling the page, so the film, the 3D room and the
@@ -11,8 +12,10 @@ export const HALL_AT = 0.405;
 /** Film progress at the doors from the hall into the Denon galleries. */
 const DOORS_AT = 0.545;
 
-/** Enter the Louvre: a short camera move from the courtyard, through the pyramid, into Hall Napoléon. */
-export function enterLouvre() { scrollToY(filmY(HALL_AT), reduced(), 3.2); }
+/** Enter the Louvre: through a doorway straight into the 3D Grande Galerie. */
+export function enterLouvre() { doorwayToGalerie(); }
+/** Scrolling on from the courtyard: the camera move through the pyramid into Hall Napoléon. */
+export function toHall() { scrollToY(filmY(HALL_AT), reduced(), 3.2); }
 /** Back to the arrival under the pyramid without the camera move (from the map). */
 export function toArrival() { scrollToY(filmY(HALL_AT), true); }
 

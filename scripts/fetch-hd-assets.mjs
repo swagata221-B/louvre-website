@@ -63,7 +63,8 @@ for (const it of items) {
       console.log(`  ${info.width} × ${info.height} · licence: ${lic} · author: ${author || 'not given'}\n  ${info.descriptionurl}`);
       if (!acceptable(lic)) { console.log('  REFUSED: this licence is not suitable for the entry. Choose another file.'); failed++; continue; }
       if (!go) continue;
-      const url = info.thumburl && info.width > (it.width ?? 3840) ? info.thumburl : info.url;
+      // Keep originals as master assets: the full file unless the item asks for a smaller width.
+      const url = info.thumburl && info.width > (it.width ?? 3840) + 1 ? info.thumburl : info.url;
       const f = await save(url, join(dl, it.file.replace(/[^\w.-]+/g, '_')));
       importSlot(it.slot, f, info.descriptionurl, lic, author);
     }
