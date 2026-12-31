@@ -44,10 +44,16 @@ test('the game opening plays forward and back, opens a masterpiece and hands ove
   await readBriefing(page);
   // The hint waits for the player, not a clock: it is still there after the briefing and goes once they walk.
   await expect(page.locator('.lv-controls-hint')).toHaveText('WASD to move · E to inspect');
+  // Walk until the guard has moved: backwards first; if a wall or a visitor is in the way, another direction.
   await page.locator('canvas').first().focus().catch(() => {});
-  await page.keyboard.down('s');
-  await expect(page.locator('.lv-controls-hint')).toHaveCount(0, { timeout: 30_000 });
-  await page.keyboard.up('s');
+  const hint = page.locator('.lv-controls-hint');
+  for (const key of ['s', 'w', 'a', 'd']) {
+    await page.keyboard.down(key);
+    const gone = await hint.waitFor({ state: 'detached', timeout: 8_000 }).then(() => true, () => false);
+    await page.keyboard.up(key);
+    if (gone) break;
+  }
+  await expect(hint).toHaveCount(0);
   await expect(page.getByText('Humidity swing near a canvas').first()).toBeVisible();
   await expect(page.getByText('Room 711 · Salle des États').first()).toBeVisible();
   expect(errors).toEqual([]);

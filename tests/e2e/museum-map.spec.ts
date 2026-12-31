@@ -124,7 +124,13 @@ test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('Walk into Room 711 goes straight to the room', async ({ page }) => {
     await page.goto('/#louvre-room-711');
+    // Every scroll position the page passes through: with reduced motion there is a jump, not a glide.
+    await page.evaluate(() => { const w = window as unknown as { seen: number[] }; w.seen = []; addEventListener('scroll', () => w.seen.push(Math.round(scrollY)), { passive: true }); });
     await map(page).getByRole('button', { name: 'Walk into Room 711' }).click();
-    await expect.poll(() => roomAtTop(page), { timeout: 3_000 }).toBeLessThan(4);
+    // The end of the move is checked, not the wall clock: a busy CI runner can take a few seconds to draw the page.
+    await expect.poll(() => roomAtTop(page), { timeout: 15_000 }).toBeLessThan(4);
+    await page.waitForTimeout(500);
+    const seen = await page.evaluate(() => [...new Set((window as unknown as { seen: number[] }).seen)]);
+    expect(seen.length, `scroll positions passed through: ${seen.join(', ')}`).toBeLessThanOrEqual(2);
   });
 });
