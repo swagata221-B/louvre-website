@@ -163,7 +163,7 @@ export function ArtworkStory({ id, onInspect, intro }: { id: ArtworkId; onInspec
                   <p className="bf-comp-src">Source: <a href={line.source.url} target="_blank" rel="noreferrer">{line.source.label}</a></p>
                 </div>
               ) : (
-                <p className="bf-comp-hint" aria-live="polite">The painting as it is. Choose a line to draw it over the reproduction; the lines are our annotations, not marks on the painting.</p>
+                <p className="bf-comp-hint" aria-live="polite">Choose a line to draw it on the painting.</p>
               )}
             </div>
           );
@@ -296,7 +296,7 @@ export function Layers({ onPlay, livingCanvas }: { onPlay: string; livingCanvas:
                 <h3>{L.name}</h3>
                 <p key={L.key}>{L.text}</p>
               </div>
-              <p className="bf-layers-src">General workshop practice for a Venetian canvas, not a technical study of the Cana. The layers are an illustration.</p>
+              <p className="bf-layers-src">An illustration of Venetian workshop practice.</p>
               <div className="bf-ex-cta">
                 {last
                   ? <button type="button" className="bf-btn" onClick={() => setView('room')}>Change the room</button>
@@ -525,9 +525,8 @@ export function Invitation({ href }: { href: string }) {
       <p className="bf-torch-hint" aria-hidden="true">{stage === 'open' ? 'The last visitors are leaving.' : 'Night shift. Move your torch along the gallery.'}</p>
       <div className="bf-invite-body">
         <p className="bf-ac-kicker">{stage === 'open' ? 'Closing time' : 'When the museum sleeps'}</p>
-        <p className="bf-triad"><span>Discover art</span><span>Understand art</span><span>Protect art</span></p>
         <h2 id="bf-invite-title" className="bf-monument">Become the Guardian</h2>
-        <p className="bf-lede">Your first shift begins in Room 711. A humidity alarm has gone off near the Cana. Can you protect the painting without turning visitors away?</p>
+        <p className="bf-lede">A humidity alarm near the Cana. Your shift starts now.</p>
         <div className="bf-ac-row">
           {stage === 'open' && (
             <button type="button" className="bf-ac-close" style={{ ['--hold' as string]: hold }}
@@ -540,7 +539,6 @@ export function Invitation({ href }: { href: string }) {
           <a className="bf-btn bf-btn-big" href={href} onClick={handover}>Start your shift</a>
         </div>
         {stage === 'open' && <p id="bf-ac-howto" className="bf-ac-howto">Press and hold to switch off the galleries.</p>}
-        <p className="bf-note">Opens Louvre Guardian, a separate playable 3D game. It loads only now, when you choose to play.</p>
       </div>
       <p className="bf-ac-radio" role="status" aria-live="polite">{stage === 'handover' ? 'Control to all posts: humidity alarm, Room 711. Guard, take the Denon wing.' : stage === 'night' ? 'The galleries are dark. Cameras and night lights only.' : ''}</p>
     </section>

@@ -64,7 +64,7 @@ export function WingMap({ playHref }: { playHref: string }) {
           </div>
         </div>
       </div>
-      <p className="bf-palace-key"><b>How far you can go:</b> Room 711 is a detailed 3D room on this site. The game’s Virtual Tour lets you walk every floor of a simplified model of the museum, with the works named above in their rooms. Everything else here is a preview of the collections, with links to the Louvre.</p>
+      <p className="bf-palace-key">Room 711 is in 3D here; the game’s Virtual Tour walks every floor.</p>
     </section>
   );
 }

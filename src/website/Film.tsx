@@ -37,7 +37,8 @@ export function Film() {
     const onPointer = (e: PointerEvent) => { if (e.pointerType === 'touch') return; st.tmx = (e.clientX / window.innerWidth - 0.5) * 2; st.tmy = (e.clientY / window.innerHeight - 0.5) * 2; };
     window.addEventListener('pointermove', onPointer);
     const frame = (now: number) => {
-      const dt = Math.min(0.1, Math.max(0, (now - st.last) / 1000)); st.last = now;
+      // A long frame (a 3D scene building, a slow machine) may move the film up to a quarter-second at once, so it catches up instead of lagging behind the scroll.
+      const dt = Math.min(0.25, Math.max(0, (now - st.last) / 1000)); st.last = now;
       const el = sectionRef.current;
       if (el) {
         const rect = el.getBoundingClientRect();
