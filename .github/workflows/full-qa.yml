@@ -3,7 +3,7 @@ name: Full gameplay QA
 # The Pages deployment (deploy.yml) gates on unit tests, the build and the website
 # browser tests. This workflow runs every browser suite, including the game
 # (Day Shift, Night Shift, Forgery Hunt, tour and the regression suite), which
-# takes 10–15 minutes on a software renderer. It does not block deployment, so a
+# takes 35–50 minutes on a GitHub runner's software renderer (60 browser tests, one at a time). It does not block deployment, so a
 # failure here shows up as a red check on the commit rather than an outage.
 
 on:
@@ -21,7 +21,8 @@ concurrency:
 jobs:
   all-suites:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The suite has grown to 60 browser tests; 45 minutes cut the run short on 1 January 2027.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
