@@ -121,7 +121,7 @@ export function Website() {
         <div id="guardian" />
         <Invitation href={GAME_URL} />
         <footer className="bf-foot">
-          <p><strong>Louvre — Beyond the Frame</strong> is an independent student project by Swagata Mallick, not affiliated with or endorsed by the Musée du Louvre.</p>
+          <p><strong>Louvre — Beyond the Frame</strong> is an independent student project by Swagata Mallick with teammate MD. Akhlak Ud Jaman, not affiliated with or endorsed by the Musée du Louvre.</p>
           <p>Louvre photograph: Benh LIEU SONG, <a href="https://commons.wikimedia.org/wiki/File:Louvre_Museum_Wikimedia_Commons.jpg" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>. Interiors are reconstructions; paintings are public-domain reproductions from Wikimedia Commons.</p>
           <p><a href="more/#palace">The palace</a> · <a href="more/#architecture">History</a> · <a href="more/#about">About and credits</a> · <a href={GAME_URL}>Play Louvre Guardian</a></p>
         </footer>
