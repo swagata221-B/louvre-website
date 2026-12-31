@@ -47,9 +47,10 @@ test('the game opening plays forward and back, opens a masterpiece and hands ove
   // Walk until the guard has moved: backwards first; if a wall or a visitor is in the way, another direction.
   await page.locator('canvas').first().focus().catch(() => {});
   const hint = page.locator('.lv-controls-hint');
+  // A guard walks slowly where frames are scarce (a software renderer), so each direction gets time.
   for (const key of ['s', 'w', 'a', 'd']) {
     await page.keyboard.down(key);
-    const gone = await hint.waitFor({ state: 'detached', timeout: 8_000 }).then(() => true, () => false);
+    const gone = await hint.waitFor({ state: 'detached', timeout: 40_000 }).then(() => true, () => false);
     await page.keyboard.up(key);
     if (gone) break;
   }

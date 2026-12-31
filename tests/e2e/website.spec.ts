@@ -112,9 +112,9 @@ test('Room 711 stops lead from the entrance to the Mona Lisa, across the room to
   await expect(here()).toHaveAttribute('aria-label', 'The Wedding Feast at Cana', { timeout: 10_000 });
   await dock.getByRole('button', { name: 'Inspect the Cana' }).click();
   await expect(page).toHaveURL(/#conservation$/);
-  await expect(page.locator('#bf-layers-title')).toBeInViewport({ timeout: 10_000 });
-  // Through the frame: focus lands on the exhibit, which shows one layer at a time.
-  await expect(page.locator('#bf-layers-title')).toBeFocused({ timeout: 10_000 });
+  // Through the frame: focus lands on the exhibit once the passage has played (slower where frames are scarce).
+  await expect(page.locator('#bf-layers-title')).toBeInViewport({ timeout: 30_000 });
+  await expect(page.locator('#bf-layers-title')).toBeFocused({ timeout: 30_000 });
   await page.getByRole('tab', { name: /Varnish/ }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('tab', { name: /Paint/ })).toHaveAttribute('aria-selected', 'true');

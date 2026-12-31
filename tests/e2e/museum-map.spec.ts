@@ -38,7 +38,7 @@ test('Enter the Louvre passes through a doorway into the Grande Galerie', async 
   await page.goto('/');
   await page.getByRole('button', { name: 'Enter the Louvre' }).click();
   await expect(page.locator('.bf-door2')).toBeAttached();
-  await expect(page.locator('.bf-door2')).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('.bf-door2')).toHaveCount(0, { timeout: 25_000 });
   await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.bf-gg')!.getBoundingClientRect().top))).toBeLessThan(4);
   await expect(page.getByRole('heading', { name: 'The Grande Galerie' })).toBeVisible();
   expect(errors).toEqual([]);

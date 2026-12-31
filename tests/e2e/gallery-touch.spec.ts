@@ -15,7 +15,7 @@ const swipe = async (page: Page, px = 520) => {
 const state = (page: Page) => page.evaluate(() => ({ y: scrollY, z: (window as unknown as { __galerie?: { camera: { position: { z: number } } } }).__galerie?.camera.position.z ?? null }));
 
 test('swiping walks the gallery, before and after a painting is opened and closed', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   await page.goto('/');
   await page.evaluate(() => { const g = document.querySelector<HTMLElement>('.bf-gg')!; scrollTo(0, g.getBoundingClientRect().top + scrollY + g.offsetHeight * 0.12); });
   await expect.poll(async () => (await state(page)).z, { timeout: 60_000 }).not.toBeNull();
@@ -27,7 +27,8 @@ test('swiping walks the gallery, before and after a painting is opened and close
   expect(b.z!).toBeLessThan(a.z!);                       // the camera walks down the gallery (towards −z)
 
   const look = page.locator('.bf-gg-reveal[data-on] .bf-btn');  // the card that is showing (hidden ones are aria-hidden)
-  await expect.poll(async () => { if (await look.first().isVisible()) return true; await swipe(page, 300); await page.waitForTimeout(700); return false; }, { timeout: 60_000 }).toBe(true);
+  // On to the next painting card: a swipe at a time, checking after each (slow machines draw late).
+  await expect.poll(async () => { if (await look.first().isVisible()) return true; await swipe(page, 220); await page.waitForTimeout(1500); return look.first().isVisible(); }, { timeout: 150_000, intervals: [500] }).toBe(true);
   await look.first().tap();
   await expect(page.getByRole('button', { name: 'Back to the gallery' })).toBeVisible();
   await page.waitForTimeout(700);

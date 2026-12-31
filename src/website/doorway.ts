@@ -44,7 +44,11 @@ export function doorwayToGalerie(onArrive?: () => void) {
     <svg class="bf-door2-jamb" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><path d="${JAMB}" fill="#070605" fill-rule="evenodd"/></svg>
     <p class="bf-door2-cap"><span>Denon wing</span> The Grande Galerie</p>`;
   document.body.appendChild(el);
-  let t0 = 0, jumped = false;
+  let t0 = 0, jumped = false, ended = false;
+  const jump = () => { if (!jumped) { jumped = true; scrollToY(top(), true); } };
+  // The doorway finishes on time even when frames are scarce (a slow phone busy decoding the gallery):
+  // timers back up the frame loop, so the visitor is never left behind the overlay.
+  const finish = () => { if (ended) return; ended = true; jump(); el.classList.add('is-out'); onArrive?.(); setTimeout(() => el.remove(), 900); };
   // Start once the gallery's still is decoded (it usually is already), or after 1.2 s at most.
   const far = el.querySelector<HTMLImageElement>('.bf-door2-far')!;
   const begin = () => requestAnimationFrame(tick);
@@ -56,10 +60,15 @@ export function doorwayToGalerie(onArrive?: () => void) {
     el.style.setProperty('--push', String(push));
     el.style.setProperty('--cap', String(Math.max(0, Math.min(1, (k - 0.2) / 0.15)) * (1 - Math.max(0, (k - 0.7) / 0.15))));
     // Once the arch fills the screen, the page moves to the gallery behind it.
-    if (!jumped && push > 0.55) { jumped = true; scrollToY(top(), true); }
+    if (push > 0.55) jump();
+    if (ended) return;
     if (k < 1) requestAnimationFrame(tick);
     // Fade out only once the gallery has had two frames on screen after the jump.
-    else requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { el.classList.add('is-out'); onArrive?.(); setTimeout(() => el.remove(), 900); }, 120)));
+    else requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(finish, 120)));
   };
-  Promise.race([far.decode().catch(() => undefined), new Promise(r => setTimeout(r, 1200))]).then(begin);
+  Promise.race([far.decode().catch(() => undefined), new Promise(r => setTimeout(r, 1200))]).then(() => {
+    begin();
+    setTimeout(jump, DURATION * 0.75);
+    setTimeout(finish, DURATION + 1200);
+  });
 }
