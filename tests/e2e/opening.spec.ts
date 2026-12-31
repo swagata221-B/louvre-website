@@ -23,8 +23,12 @@ test.describe('with reduced motion', () => {
   test('there is no opening sequence and Enter goes straight to the gallery', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.bf-stage')).toHaveAttribute('data-reveal', 'done');
+    await page.evaluate(() => { const w = window as unknown as { seen: number[] }; w.seen = []; addEventListener('scroll', () => w.seen.push(Math.round(scrollY)), { passive: true }); });
     await page.getByRole('button', { name: 'Enter the Louvre' }).click();
     await expect(page.locator('.bf-door2')).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.bf-gg')!.getBoundingClientRect().top))).toBeLessThan(4);
+    await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.bf-gg')!.getBoundingClientRect().top)), { timeout: 15_000 }).toBeLessThan(4);
+    // A jump, not a glide through the page.
+    const seen = await page.evaluate(() => [...new Set((window as unknown as { seen: number[] }).seen)]);
+    expect(seen.length, `scroll positions passed through: ${seen.join(', ')}`).toBeLessThanOrEqual(2);
   });
 });

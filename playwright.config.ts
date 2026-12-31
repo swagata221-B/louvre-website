@@ -3,6 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 240_000,
+  // GitHub's runners draw 3D in software, often several seconds a frame: there every check may wait three
+  // times as long. What is checked stays the same; only how long a slow machine may take to show it.
+  expect: { timeout: (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.CI ? 15_000 : 5_000 },
   use: {
     baseURL: 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',
