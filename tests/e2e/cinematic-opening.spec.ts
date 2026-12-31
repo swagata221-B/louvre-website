@@ -14,11 +14,11 @@ const readBriefing = async (page: Page) => {
 const scrollTo = (page: Page, p: number) => page.evaluate(v => { const el = document.querySelector('.ci-scroll')!; el.scrollTop = v * (el.scrollHeight - el.clientHeight); }, p);
 
 test('the game opening plays forward and back, opens a masterpiece and hands over to gameplay', async ({ page }) => {
-  // The step timeouts below add up to about 6.5 minutes: GitHub's software-rendered
+  // The step timeouts below add up to about 9 minutes: GitHub's software-rendered
   // runner can spend over 3 minutes loading the game and several seconds per frame in
   // the opening. The test budget has to cover the steps it allows, or a slow runner
   // fails the test while every step is still within its own limit.
-  test.setTimeout(420_000);
+  test.setTimeout(720_000);   // walking the guard until the hint goes can take up to 160 s more there
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto('/play/');
