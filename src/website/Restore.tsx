@@ -186,7 +186,7 @@ export function Restore() {
         <header className="bf-rs-head">
           <p className="bf-rs-kicker">Room 700 · Salle Mollien</p>
           <h2 id="bf-rs-title" className="bf-rs-title"><span>Restore</span> <span>a masterpiece</span></h2>
-          <p className="bf-rs-lede">Delacroix’s <i>Liberty Leading the People</i> spent decades under yellowed varnish and grime. Clean it the way conservators work: dust first, then varnish, a little at a time.</p>
+          <p className="bf-rs-lede">Clean Delacroix’s <i>Liberty Leading the People</i>: dust first, then the yellowed varnish.</p>
         </header>
           <p className="bf-rs-hint" role="status" aria-live="polite">{hint}</p>
           <div className="bf-rs-tools" role="toolbar" aria-label="Conservation tools">
@@ -207,7 +207,7 @@ export function Restore() {
           </div>
           {finished && (
             <div className="bf-rs-fact">
-              <p>The real cleaning took the painting off the wall from September 2023 to May 2024, the first since 1949. Conservators thinned the varnish back to Delacroix’s surface and removed retouches added to the dress in 1949.</p>
+              <p>The real cleaning ran from September 2023 to May 2024, the first since 1949.</p>
               <a className="bf-link" href={LOUVRE_STORY} target="_blank" rel="noreferrer">Read the Louvre’s account (in French)</a>
               {restoredReady && <button type="button" className="bf-link bf-rs-zoom" onClick={() => setZoomOpen(true)}>View the restored painting</button>}
               <button type="button" className="bf-btn bf-rs-next" onClick={toClosing}>The museum is closing</button>
@@ -231,7 +231,7 @@ export function Restore() {
         </div>
 
       {zoomOpen && <RestoredZoom onClose={() => setZoomOpen(false)} />}
-      <p className="bf-rs-note">Educational simulation. The dust, varnish and retouches are drawn by this page over a photograph of the painting taken before its 2024 cleaning. The comparison shows the kind of change cleaning makes, not the Louvre’s result.</p>
+      <p className="bf-rs-note">Educational simulation on a photograph taken before the 2024 cleaning.</p>
     </section>
   );
 }

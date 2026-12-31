@@ -105,7 +105,7 @@ export function GrandeGalerie({ onEnterRoom }: { onEnterRoom: () => void }) {
         <div className="bf-gg-title" data-on={s < 0.07 ? '' : undefined}>
           <p className="bf-gg-kicker">Denon wing · Level 1 · Rooms 710 to 716</p>
           <h2 id="bf-gg-title"><span>The Grande</span> <span>Galerie</span></h2>
-          <p className="bf-gg-lede">Italian painting under the skylights. Scroll to walk the gallery.</p>
+          <p className="bf-gg-lede">Scroll to walk the gallery.</p>
         </div>
         {BAYS.map(b => (
           <p key={b.room} className="bf-gg-bay" data-on={bay === b ? '' : undefined}><b>Room {b.room} · {b.label}</b> <span>{b.line}</span></p>
@@ -146,7 +146,7 @@ export function GrandeGalerie({ onEnterRoom }: { onEnterRoom: () => void }) {
             <ul>{[FERRONNIERE as AnyWork, ...GALERIE_WORKS].map(w => <li key={w.ark}><button type="button" onClick={() => inspectWork(w)}><b>{w.title}</b> <span>{w.artist} · Room {w.room}</span></button></li>)}</ul>
           </details>
         </nav>
-        <p className="bf-gg-note">Simplified reconstruction: three of the nine bays, with paintings the Louvre lists in rooms 710, 712 and 716. Their order on the walls, the proportions and the doorway to Room 711 are this film’s.</p>
+        <p className="bf-gg-note">Simplified reconstruction · 3 of 9 bays</p>
       </div>
     </section>
   );

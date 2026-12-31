@@ -135,11 +135,11 @@ export function MonaGaze() {
       <div className="bf-gaze-copy">
         <p className="bf-room">The Mona Lisa effect</p>
         <h2 id="bf-gaze-title" className="bf-h2">Is she watching you?</h2>
-        <p className="bf-lede">Many visitors feel her eyes follow them across the room. Psychologists call this the Mona Lisa effect: a face that looks straight out of a picture seems to look at you wherever you stand.</p>
+        <p className="bf-lede">Her eyes seem to follow you around the room.</p>
         <p className="bf-gaze-p">Yet when researchers tested the painting itself, viewers judged that she looks about 15 degrees to their right, past them rather than into their eyes. <a className="bf-link" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6327345/" target="_blank" rel="noreferrer">Horstmann &amp; Loth, i-Perception, 2019</a></p>
-        <p className="bf-gaze-try">Move your pointer, or drag a finger. On this page, her eyes really do follow you.</p>
+        <p className="bf-gaze-try">Move your pointer or finger. Here, they really do.</p>
         <button type="button" className="bf-btn bf-gaze-toggle" aria-pressed={still} onClick={() => setStill(s => !s)}>{still ? 'Let her eyes follow me' : 'Show the painting unchanged'}</button>
-        <p className="bf-note">A digital effect drawn on a photograph of the painting. Only this close-up moves; the painting does not.</p>
+        <p className="bf-note">A digital effect on a photograph.</p>
       </div>
       <figure className="bf-gaze-art">
         <svg className="bf-gaze-ring" viewBox="0 0 200 200" aria-hidden="true">

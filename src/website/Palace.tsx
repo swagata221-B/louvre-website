@@ -64,7 +64,7 @@ export function WingMap({ playHref }: { playHref: string }) {
           </div>
         </div>
       </div>
-      <p className="bf-palace-key"><b>How far you can go:</b> Room 711 is a detailed 3D room on this site. The game’s Virtual Tour lets you walk every floor of a simplified model of the museum, with the works named above in their rooms. Everything else here is a preview of the collections, with links to the Louvre.</p>
+      <p className="bf-palace-key">Room 711 is in 3D here; the game’s Virtual Tour walks every floor.</p>
     </section>
   );
 }
@@ -99,7 +99,7 @@ export function About() {
       <div className="bf-about-grid">
         <div>
           <p className="bf-lede">Louvre — Beyond the Frame is a student project made for InnovArt 2027. The website teaches two paintings in Room 711. The game, Louvre Guardian, puts you on a security shift in the same room. Living Canvas shows what your decisions did.</p>
-          <p>Made by Swagata Mallick, Computer Science and Engineering, Military Institute of Science and Technology, Bangladesh. It is an independent student project and is not affiliated with or endorsed by the Musée du Louvre.</p>
+          <p>Made by Swagata Mallick, Computer Science and Engineering, Military Institute of Science and Technology, Bangladesh, with teammate MD. Akhlak Ud Jaman. It is an independent student project and is not affiliated with or endorsed by the Musée du Louvre.</p>
         </div>
         <div>
           <h3>Credits</h3>
